@@ -863,7 +863,7 @@
       <div class="hp" id="h-more">
         <h4>生存</h4>
         <ul>
-          <li>晚上黑暗的地方會出現怪物;火把附近不會生怪,白天怪物會被太陽燒掉</li>
+          <li>晚上黑暗的地方會出現怪物;挖出來的地道裡(頭上至少 3 格土或石頭)白天也會有;火把附近不會生怪,白天怪物會被太陽燒掉</li>
           <li>怪物有四種:一般的怪物、會遠遠放箭的骷髏射手、跑得快的影子、又大又痛的石巨人</li>
           <li>地圖分成五個地區:中間是草原,東邊森林、南邊沙漠、西邊火山、北邊雪山;走進新的地區,畫面上方會顯示名字</li>
           <li>每個地區晚上還有自己的怪物:草原史萊姆、森林樹精、沙漠木乃伊、火山熔岩怪、雪山雪怪,打倒會掉那個地區的素材</li>
@@ -3375,14 +3375,26 @@ function mobMove(m, dx, dy, dz) {             // axis-separated AABB move
   if (mobHits(m)) { m.y -= dy; if (dy < 0) m.gr = 1; m.vy = 0; }
   else m.gr = 0;
 }
-function spawnMob() {                         // night only, on solid ground, in the dark, 10–30 blocks from the player
-  if (mobs.length >= MOB_MAX) return;
-  for (let tries = 8; tries--;) {
+// under the ground: at least 3 blocks of earth or rock somewhere above (a tunnel someone dug; the world has no caves of its
+// own). A house's roof, a tree's leaves or a wooden floor don't count, so homes stay safe by day.
+const GROUND = new Uint8Array(256);
+for (const b of [GRASS, DIRT, STONE, SAND, COAL, IRON, DIAMOND, SNOWB, BASALT, MAGMA]) GROUND[b] = 1;
+function underground(x, y, z) {
+  let n = 0;
+  for (let k = y + 2; k < SY && n < 3; k++) if (GROUND[blockAt(x, k, z)]) n++;
+  return n >= 3;
+}
+function spawnMob(under) {                    // in the dark, 10–30 blocks from a player · night: on top of the ground ·
+  if (mobs.length >= MOB_MAX) return;         // under (day and night): in a tunnel, within 8 blocks up or down of that player
+  for (let tries = under ? 16 : 8; tries--;) {
     const a = Math.random() * 6.2832, r = 10 + Math.random() * 20;
     const c = someone(), x = c.x + Math.cos(a) * r | 0, z = c.z + Math.sin(a) * r | 0;   // around a player (alone: you)
     if (x < 1 || z < 1 || x > SX - 2 || z > SZ - 2) continue;
     let y = -1;
-    for (let k = SY - 3; k > 0; k--) if (solidAt(x, k, z) && !solidAt(x, k + 1, z) && !solidAt(x, k + 2, z)) { y = k + 1; break; }
+    if (under) {
+      for (let k = Math.min(SY - 3, (c.y | 0) + 8); k > Math.max(0, (c.y | 0) - 8); k--)
+        if (solidAt(x, k, z) && !solidAt(x, k + 1, z) && !solidAt(x, k + 2, z) && lightAt(x, k + 1, z) <= 6 && underground(x, k + 1, z)) { y = k + 1; break; }
+    } else for (let k = SY - 3; k > 0; k--) if (solidAt(x, k, z) && !solidAt(x, k + 1, z) && !solidAt(x, k + 2, z)) { y = k + 1; break; }
     if (y < 0 || lightAt(x, y, z) > 6 || blockAt(x, y, z) === WATER) continue;   // torchlight keeps them away
     if (SHAPE[blockAt(x, y - 1, z)]) continue;                       // not on roofs and half slabs
     if (petNear('dragon', x + .5, y, z + .5, 16, 16)) continue;       // and so does a tamed dragon
@@ -3559,8 +3571,15 @@ function tickEntities(h) {                    // one sub-step of h seconds (need
   }
   tickSelf(h);
   spawnT -= h;
-  if (spawnT <= 0) { spawnT = 2.5; if (dayf < .25 && (!creative || net.players.size) && !settings.peace) spawnMob(); }
-  if (dayf > .6 && mobs.length && !mobK(mobs[mobs.length - 1]).boss && Math.random() < h * .15) mobs.pop();
+  if (spawnT <= 0) {
+    spawnT = 2.5;
+    if ((!creative || net.players.size) && !settings.peace) {
+      if (dayf < .25) spawnMob();             // at night, on top of the ground
+      spawnMob(true);                         // in tunnels, day and night
+    }
+  }
+  const last = mobs[mobs.length - 1];         // by day the ones left over from the night go, now and then (not in tunnels, not a boss)
+  if (dayf > .6 && last && !mobK(last).boss && !underground(last.x | 0, last.y | 0, last.z | 0) && Math.random() < h * .15) mobs.pop();
 }
 
 // ---- bosses: one in each region, called with its 召喚石 and only there; not in 和平模式 (nor in creative mode, where no
@@ -3622,9 +3641,9 @@ function bossTick(m, K, tg, h) {               // host: a boss's own moves
   if (K.sk === 'slam') { if (m.gr) { m.vy = 10; m.sl = 2; } else m.sc = .5; }
   else if (K.sk === 'call') {                                           // two of the region's own monsters
     const k = MOBK.findIndex(Q => !Q.boss && Q.reg === K.reg);
-    for (let j = 0; j < 2 && mobs.length < MOB_MAX; j++) {
-      const a = Math.random() * 6.2832, o = { id: ++mobSeq, k, x: m.x + Math.cos(a) * 2.2, y: m.y + .2, z: m.z + Math.sin(a) * 2.2, vy: 0, hp: MOBK[k].hp, gr: 0, ht: 0, ck: 1, jc: 0, bn: 0 };
-      if (!mobHits(o)) { mobs.push(o); puff(o.x, o.y + 1, o.z, K.fx, 8, .8, 1.8); }
+    for (let j = 0, n = 0; j < 8 && n < 2 && mobs.length < MOB_MAX; j++) {   // (up to 8 spots tried: trees get in the way)
+      const a = Math.random() * 6.2832, o = { id: mobSeq + 1, k, x: m.x + Math.cos(a) * 2.2, y: m.y + .2, z: m.z + Math.sin(a) * 2.2, vy: 0, hp: MOBK[k].hp, gr: 0, ht: 0, ck: 1, jc: 0, bn: 0 };
+      if (!mobHits(o)) { mobSeq++; n++; mobs.push(o); puff(o.x, o.y + 1, o.z, K.fx, 8, .8, 1.8); }
     }
   } else {                                                              // a fan of arrows at whoever it goes for
     const y0 = m.y + 1.3 * K.sy, dx = tg.x - m.x, dy = tg.y + 1.2 - y0, dz = tg.z - m.z, d = Math.hypot(dx, dz) || 1, v = 18, t = d / v;
