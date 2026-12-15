@@ -546,6 +546,20 @@
   .skr .miss{color:var(--bad)}
   .jhow{margin:0;padding-left:18px;line-height:1.7}
   #skbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .tree{display:flex;flex-direction:column;align-items:center;margin:6px 0 10px}
+  .trow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:100%}
+  .tlink{display:block;width:2px;height:12px;background:var(--line2)}
+  .tn{display:flex;gap:8px;align-items:flex-start;text-align:left;flex:1 1 200px;max-width:300px;min-height:44px;padding:8px 10px;border-radius:10px;
+      border:1px solid var(--line2);background:rgba(255,255,255,.04);color:inherit;font:inherit;cursor:default}
+  .tn .ti{font-size:24px;line-height:1.2}
+  .tn .tt{display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.4}
+  .tn b{font-size:14px} .tn small{opacity:.7;font-weight:400}
+  .tn em{font-style:normal;color:var(--acc)} .tn i{font-style:normal;opacity:.65}
+  .tn.can{border-color:var(--acc);cursor:pointer}
+  .tn.can:hover,.tn.can:focus-visible{background:rgba(127,196,255,.16);outline:none}
+  .tn.got{background:rgba(110,226,122,.1);border-color:rgba(110,226,122,.5)}
+  .tn.got.can{border-color:var(--acc)}
+  #facreset{margin-top:2px;min-height:44px} #facreset.arm{border-color:#ffb347;color:#ffd08a} #facpick{min-height:44px}
   .sbs{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px 6px 8px;border-radius:9px;cursor:grab;touch-action:none;
        border:2px dashed rgba(150,190,255,.55);background:rgba(18,26,52,.5)}
   .sbs b{font-weight:600}
@@ -838,6 +852,7 @@
           <li>開始玩時選一個職業:劍士、弓手、魔法師、召喚師;之後可以在職業頁按「換職業」,等級和學過的技能都留著</li>
           <li>每個職業兩招:第一招一開始就會,第二招要合成技能書、右鍵讀了才學會</li>
           <li>在職業頁的「技能按鈕」把技能拖到另一個按鈕上,就能換按鍵位置</li>
+          <li>召喚師到 Lv5 可以選派系(野獸或龍語者);之後每升一級多 1 點,在職業頁的技能樹點,會學到新招</li>
           <li>放技能要花魔力(血條上面的藍色條),魔力會慢慢回來;技能用越多次越熟練,威力變大、冷卻變短</li>
           <li>升級:打倒怪物、讀技能書或修練卷軸、放技能;和平模式沒有怪物,就靠讀書和練技能</li>
         </ul>
@@ -3471,6 +3486,8 @@ const SKILLS = {
   heal:  { job: 'mage', n: '治療術', ic: '✨', mp: 18, cd: 12, book: 812, d: '馬上回 8 點血' },
   dog:   { job: 'summ', n: '召喚狗', ic: '🐕', mp: 20, cd: 20, d: '叫出一隻狗幫你打怪 30 秒' },
   fox:   { job: 'summ', n: '召喚狐狸', ic: '🦊', mp: 25, cd: 30, book: 813, d: '叫出兩隻狐狸幫你打怪 40 秒' },
+  pack:  { job: 'summ', n: '召喚狗群', ic: '🐾', mp: 30, cd: 35, fac: 'beast', d: '一次叫出三隻狗幫你打怪 25 秒' },
+  drake: { job: 'summ', n: '召喚小龍', ic: '🐲', mp: 35, cd: 45, fac: 'drake', d: '叫出一隻會飛、會吐火球的小龍幫你打怪 30 秒' },
 };
 const LV_MAX = 30, XP_KILL = 15, XP_CAST = 2, XP_BOOK = 60;
 const xpNeed = lv => 40 + lv * 20;            // to go from lv to lv + 1
@@ -3479,19 +3496,114 @@ const skRank = k => { const u = rpg.u[k] || 0; let r = 1; while (r < 5 && u >= R
 const skPower = k => 1 + (skRank(k) - 1) * .15;          // +15% per rank
 const skCdMul = k => 1 - (skRank(k) - 1) * .08;          // −8% cooldown per rank
 const CAST_DUR = .45;
-const rpg = { job: '', lv: 1, xp: 0, mp: 30, learn: [], u: {}, cd: {}, bf: {}, bar: {} };   // cd, bf: not saved (cooldowns, 戰吼/鷹眼 timers)
+const rpg = { job: '', lv: 1, xp: 0, mp: 30, learn: [], u: {}, cd: {}, bf: {}, bar: {}, fac: {}, tree: {} };   // cd, bf: not saved (cooldowns, 戰吼/鷹眼 timers)
 // bar: job → the skills on its buttons in order (Z, V · touch: right, left); a job missing from it uses JOBS[job].sk
-const skBar = () => { const J = JOBS[rpg.job], b = rpg.bar[rpg.job]; return b && b.length === J.sk.length && J.sk.every(k => b.includes(k)) ? b : J.sk; };
-function skBarPut(k, i) {                     // put skill k on button i; whatever was there goes where k was
+// fac: job → its faction (picked at Lv FAC_LV) · tree: job → { node: rank } (one point per level from FAC_LV on)
+// Factions so far: only the summoner. Each has a new skill (a node in its tree) and passive nodes; ef: per rank
+//   dm summons' bite ×(1+) · lm how long they stay ×(1+) · cd summoning cooldown −· mp max magic + · mpm summoning magic −
+//   fm the dragon's fireball ×(1+) · ex one more dog in the pack · el the dragon stays twice as long and fires faster
+const FAC_LV = 5, FAC_RESET = 100;
+const FACTIONS = {
+  summ: [
+    { id: 'beast', n: '野獸', ic: '🐺', d: '狗和狐狸咬得更痛、留得更久,學得會「召喚狗群」', sk: 'pack', nodes: [
+      { id: 'fang', n: '利牙', ic: '🦷', max: 5, d: r => '召喚出來的動物攻擊 +' + r * 10 + '%', ef: { dm: .1 } },
+      { id: 'stam', n: '耐力', ic: '⏳', max: 5, d: r => '召喚的時間 +' + r * 10 + '%', ef: { lm: .1 } },
+      { id: 'pack', n: '召喚狗群', ic: '🐾', max: 1, sp: 2, skill: 'pack', d: () => '新招:一次叫出三隻狗' },
+      { id: 'quick', n: '快速召喚', ic: '⚡', max: 5, need: 'pack', d: r => '召喚技能冷卻 −' + r * 6 + '%', ef: { cd: .06 } },
+      { id: 'alpha', n: '狗王', ic: '👑', max: 1, need: 'quick', lv: 20, d: () => '狗群多一隻,召喚出來的動物攻擊再 +25%', ef: { dm: .25, ex: 1 } },
+    ] },
+    { id: 'drake', n: '龍語者', ic: '🐉', d: '魔力更多、召喚更省,學得會「召喚小龍」', sk: 'drake', nodes: [
+      { id: 'blood', n: '龍血', ic: '🩸', max: 5, d: r => '魔力上限 +' + r * 4, ef: { mp: 4 } },
+      { id: 'thrift', n: '省力', ic: '💧', max: 5, d: r => '召喚技能少花 ' + r * 6 + '% 魔力', ef: { mpm: .06 } },
+      { id: 'drake', n: '召喚小龍', ic: '🐲', max: 1, sp: 2, skill: 'drake', d: () => '新招:叫出會飛、會吐火球的小龍' },
+      { id: 'breath', n: '龍息', ic: '🔥', max: 5, need: 'drake', d: r => '小龍的火球傷害 +' + r * 12 + '%', ef: { fm: .12 } },
+      { id: 'elder', n: '長老', ic: '👑', max: 1, need: 'breath', lv: 20, d: () => '小龍留兩倍久,火球吐得更快', ef: { el: 1 } },
+    ] },
+  ],
+};
+const TREE_ROWS = [[0, 1], [2], [3], [4]];    // how the five nodes stand on the page
+const facOf = () => { const F = FACTIONS[rpg.job]; return (F && F.find(f => f.id === rpg.fac[rpg.job])) || null; };
+const facSpent = () => { const t = rpg.tree[rpg.job] || {}; let n = 0; for (const k in t) n += t[k]; return n; };
+const facPts = () => Math.max(0, rpg.lv - FAC_LV + 1) - facSpent();
+function facEff(key) {                        // the sum of one effect over the nodes taken (0 with no faction)
+  const f = facOf(), t = rpg.tree[rpg.job] || {};
+  let v = 0;
+  if (f) for (const n of f.nodes) if (n.ef && n.ef[key] && t[n.id]) v += n.ef[key] * t[n.id];
+  return v;
+}
+function facWhyNot(n) {                       // why node n can't take a point now ('' = it can)
+  const f = facOf(), t = rpg.tree[rpg.job] || {};
+  if ((t[n.id] || 0) >= n.max) return '滿了';
+  if (n.lv && rpg.lv < n.lv) return 'Lv ' + n.lv + ' 才能點';
+  if (n.need && !t[n.need]) return '先點「' + f.nodes.find(x => x.id === n.need).n + '」';
+  if (n.sp && facSpent() < n.sp) return '這棵樹先點滿 ' + n.sp + ' 點';
+  if (facPts() < 1) return '沒有點數了';
+  return '';
+}
+function facBuy(id) {                         // one point into a node of your faction's tree
+  const f = facOf(), n = f && f.nodes.find(x => x.id === id);
+  if (!n || facWhyNot(n)) return false;
+  const t = rpg.tree[rpg.job] || (rpg.tree[rpg.job] = {});
+  t[id] = (t[id] || 0) + 1;
+  if (n.skill && !rpg.learn.includes(n.skill)) {
+    rpg.learn.push(n.skill);
+    toast('📖 學會了「' + SKILLS[n.skill].n + '」!在職業頁把它拖到技能按鈕上就能用', 'big');
+  } else toast(n.ic + ' ' + n.n + ' ' + t[id] + ' / ' + n.max);
+  rpg.mp = Math.min(rpg.mp, maxMp());
+  rpgSave(); lastRpgHud = ''; rpgHud();
+  return true;
+}
+function pickFac(id) {
+  const F = FACTIONS[rpg.job], f = F && F.find(x => x.id === id);
+  if (!f || rpg.lv < FAC_LV) return;
+  rpg.fac[rpg.job] = id; rpg.tree[rpg.job] = {};
+  rpgSave(); closeJobPick();
+  toast(f.ic + ' 你加入了' + f.n + '!背包的 ⚔ 職業頁有技能樹,現在有 ' + facPts() + ' 點可以花', 'big');
+}
+let facArmT = -1e9;                           // 重選 asks for a second press within four seconds (it costs coins)
+function facReset() {
+  if (performance.now() - facArmT > 4000) { facArmT = performance.now(); drawJob(); return; }
+  facArmT = -1e9;
+  if (!creative && coins < FAC_RESET) { showHint('重選要 💰' + FAC_RESET + ',金幣不夠', 1.6); drawJob(); return; }
+  if (!creative) { coins -= FAC_RESET; drawCoins(); }
+  const f = facOf();
+  if (f) rpg.learn = rpg.learn.filter(k => k !== f.sk);
+  delete rpg.fac[rpg.job]; delete rpg.tree[rpg.job];
+  rpg.mp = Math.min(rpg.mp, maxMp());
+  rpgSave(); lastRpgHud = ''; rpgHud();
+  showFacPick();
+}
+function showFacPick() {                      // at Lv FAC_LV (or 選派系 / 重選 on the job page): the same overlay as the job pick
+  const F = FACTIONS[rpg.job];
+  if (jobPicking || !F || rpg.lv < FAC_LV) return;
+  if (invOpen) toggleInv(false);
+  jobPicking = true; paused = true;
+  releaseInput(); unlockPointer();
+  $('jobh').textContent = '選一個派系';
+  $('jobt').textContent = JOBS[rpg.job].n + '到了 Lv ' + FAC_LV + ',可以選一個派系。從 Lv ' + FAC_LV + ' 起每升一級給 1 點,花在派系的技能樹上;' +
+                          '之後想換,在職業頁花 💰' + FAC_RESET + ' 重選。';
+  $('jobx').hidden = false; $('jobx').textContent = '之後再選';
+  $('jobl').innerHTML = F.map(f => '<button class="jc" data-fac="' + f.id + '"><span class="ji">' + f.ic + '</span><span class="jt"><b>' + f.n + '</b>' +
+    '<span>' + f.d + '</span><span class="js">' + f.nodes.map(n => n.ic + ' ' + n.n).join(' · ') + '</span><em>加入' + f.n + '</em></span></button>').join('');
+  $('jobov').classList.add('on');
+}
+const isSumm = k => SKILLS[k].job === 'summ';
+const skMp = k => Math.max(1, Math.round(SKILLS[k].mp * (isSumm(k) ? 1 - facEff('mpm') : 1)));
+const skCd = k => SKILLS[k].cd * skCdMul(k) * (isSumm(k) ? 1 - facEff('cd') : 1);
+const sumMods = () => ({ dm: 1 + facEff('dm'), lm: 1 + facEff('lm'), ex: facEff('ex') ? 1 : 0, fm: 1 + facEff('fm'), el: facEff('el') ? 1 : 0 });
+const skAll = () => { const J = JOBS[rpg.job], f = facOf(); return f && rpg.learn.includes(f.sk) ? J.sk.concat(f.sk) : J.sk; };   // what can go on the buttons
+const skBar = () => { const b = rpg.bar[rpg.job], all = skAll(); return b && b.length === 2 && b[0] !== b[1] && b.every(k => all.includes(k)) ? b : JOBS[rpg.job].sk; };
+function skBarPut(k, i) {                     // put skill k on button i; whatever was there goes where k was (or off the buttons)
   const b = skBar().slice(), j = b.indexOf(k);
-  if (j < 0 || i < 0 || i >= b.length || i === j) return false;
-  b[j] = b[i]; b[i] = k; rpg.bar[rpg.job] = b;
+  if (!skAll().includes(k) || i < 0 || i >= b.length || i === j) return false;
+  if (j >= 0) b[j] = b[i];
+  b[i] = k; rpg.bar[rpg.job] = b;
   rpgSave(); lastRpgHud = ''; rpgHud();
   return true;
 }
 let castK = '', castT = 0, rpgHudT = 0, jobPicking = false;
 const rpgHp = () => rpg.job ? (rpg.lv / 5 | 0) * 2 + JOBS[rpg.job].hp : 0;   // one more heart at Lv 5, 10, 15 …
-const maxMp = () => 30 + (rpg.lv - 1) * 2 + (rpg.job ? JOBS[rpg.job].mp : 0);
+const maxMp = () => 30 + (rpg.lv - 1) * 2 + (rpg.job ? JOBS[rpg.job].mp + facEff('mp') : 0);
 const jobIdx = () => JOB_KEYS.indexOf(rpg.job);
 const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -3512,23 +3624,36 @@ RCP.push(
 CAT.push(['職業', [800, 810, 811, 812, 813, 820, 821]]);
 
 function rpgSave() {
-  try { localStorage.voxelR = JSON.stringify({ job: rpg.job, lv: rpg.lv, xp: rpg.xp, mp: Math.round(rpg.mp), learn: rpg.learn, u: rpg.u, bar: rpg.bar }); } catch (e) {}
+  try { localStorage.voxelR = JSON.stringify({ job: rpg.job, lv: rpg.lv, xp: rpg.xp, mp: Math.round(rpg.mp), learn: rpg.learn, u: rpg.u, bar: rpg.bar, fac: rpg.fac, tree: rpg.tree }); } catch (e) {}
 }
 function rpgLoad() {
   try {
     const r = JSON.parse(localStorage.voxelR || 'null');
     if (r && JOBS[r.job]) {
       rpg.job = r.job; rpg.lv = Math.max(1, Math.min(LV_MAX, r.lv | 0)); rpg.xp = Math.max(0, r.xp | 0);
-      rpg.learn = (Array.isArray(r.learn) ? r.learn : []).filter(k => SKILLS[k] && SKILLS[k].job === r.job);
+      rpg.learn = (Array.isArray(r.learn) ? r.learn : []).filter(k => SKILLS[k]);
       rpg.u = {}; for (const k in r.u || {}) if (SKILLS[k]) rpg.u[k] = Math.max(0, r.u[k] | 0);
       rpg.bar = {}; for (const j in r.bar || {}) if (JOBS[j] && Array.isArray(r.bar[j])) rpg.bar[j] = r.bar[j].filter(k => SKILLS[k] && SKILLS[k].job === j);
+      rpg.fac = {}; rpg.tree = {};
+      for (const j in r.fac || {}) {
+        const f = (FACTIONS[j] || []).find(x => x.id === r.fac[j]);
+        if (!f) continue;
+        rpg.fac[j] = f.id; rpg.tree[j] = {};
+        const t = (r.tree || {})[j] || {};
+        for (const n of f.nodes) { const v = Math.min(n.max, Math.max(0, t[n.id] | 0)); if (v) rpg.tree[j][n.id] = v; }
+        let sp = 0; for (const k in rpg.tree[j]) sp += rpg.tree[j][k];
+        if (sp > Math.max(0, rpg.lv - FAC_LV + 1)) rpg.tree[j] = {};   // more points than the level gives: give them back
+      }
+      const own = new Set();                  // faction skills whose node is taken
+      for (const j in rpg.fac) for (const n of FACTIONS[j].find(x => x.id === rpg.fac[j]).nodes) if (n.skill && rpg.tree[j][n.id]) own.add(n.skill);
+      rpg.learn = rpg.learn.filter(k => !SKILLS[k].fac || own.has(k));
       rpg.mp = Math.min(maxMp(), Math.max(0, +r.mp || 0));
     }
   } catch (e) {}
   rpgClass();
 }
 function rpgReset() {                         // a new world: no job yet, pick again
-  Object.assign(rpg, { job: '', lv: 1, xp: 0, mp: 30, learn: [], u: {}, cd: {}, bf: {}, bar: {} });
+  Object.assign(rpg, { job: '', lv: 1, xp: 0, mp: 30, learn: [], u: {}, cd: {}, bf: {}, bar: {}, fac: {}, tree: {} });
   try { localStorage.removeItem('voxelR'); } catch (e) {}
   rpgClass(); rpgHud();
   if (!paused) showJobPick();
@@ -3544,6 +3669,7 @@ function pickJob(j) {
     rpgSave(); rpgClass(); rpgHud(); drawHP();
     closeJobPick();
     toast(J.ic + ' 換成' + J.n + '了!等級和學過的技能都還在' + (creative || J.kit.length === 0 ? '' : '\n起始裝備不會再給,要的話自己做'), 'big');
+    if (FACTIONS[j] && !rpg.fac[j] && rpg.lv >= FAC_LV) showFacPick();
     return;
   }
   rpg.job = j; rpg.lv = 1; rpg.xp = 0; rpg.learn = [J.sk[0]]; rpg.u = {}; rpg.cd = {}; rpg.bf = {};
@@ -3567,7 +3693,7 @@ function showJobPick() {                      // the first time in a world (a ne
   $('jobh').textContent = ch ? '換職業' : '選一個職業';
   $('jobt').textContent = ch ? '等級、經驗、讀過的技能書和熟練度都會留著,換回來還能用;起始裝備不會再給一次。'
                              : '每個職業有兩招技能:一招現在就會,另一招讀技能書學。之後可以在職業頁換。';
-  $('jobx').hidden = !ch;
+  $('jobx').hidden = !ch; $('jobx').textContent = '不換了';
   $('jobl').innerHTML = JOB_KEYS.map(j => {
     const J = JOBS[j], s0 = SKILLS[J.sk[0]], s1 = SKILLS[J.sk[1]], now = j === rpg.job;
     return '<button class="jc' + (now ? ' now' : '') + '" data-job="' + j + '"><span class="ji">' + J.ic + '</span><span class="jt"><b>' + J.n + '</b>' +
@@ -3586,7 +3712,9 @@ function gainXp(n) {
   if (rpg.lv >= LV_MAX) rpg.xp = 0;
   if (up) {
     rpg.mp = maxMp();
-    toast('⬆ 升到 Lv ' + rpg.lv + '!魔力上限 ' + maxMp() + (rpg.lv % 5 === 0 ? ' · 生命多一顆心' : ''), 'big');
+    toast('⬆ 升到 Lv ' + rpg.lv + '!魔力上限 ' + maxMp() + (rpg.lv % 5 === 0 ? ' · 生命多一顆心' : '') +
+          (facOf() ? ' · 技能樹 +' + up + ' 點' : ''), 'big');
+    if (FACTIONS[rpg.job] && !rpg.fac[rpg.job] && rpg.lv >= FAC_LV && rpg.lv - up < FAC_LV) showFacPick();
     puff(P.x, P.y + 1, P.z, '#ffd766', 14, 1, 3.2);
     drawHP();
   }
@@ -3624,10 +3752,10 @@ function castSlot(i) {
   const k = skBar()[i], S = SKILLS[k];
   if (!rpg.learn.includes(k)) { showHint('「' + S.n + '」還沒學會:讀「' + S.n + '之書」(合成清單裡有)', 2.2); return; }
   if (rpg.cd[k] > 0) { showHint(S.n + ' 還要 ' + Math.ceil(rpg.cd[k]) + ' 秒', 1); return; }
-  if (!creative && rpg.mp < S.mp) { showHint('魔力不夠:' + S.n + '要 ' + S.mp + ' 點', 1.4); return; }
-  if (!creative) rpg.mp -= S.mp;
+  if (!creative && rpg.mp < skMp(k)) { showHint('魔力不夠:' + S.n + '要 ' + skMp(k) + ' 點', 1.4); return; }
+  if (!creative) rpg.mp -= skMp(k);
   const pw = skPower(k), r0 = skRank(k);
-  rpg.cd[k] = S.cd * skCdMul(k);
+  rpg.cd[k] = skCd(k);
   castK = k; castT = CAST_DUR;
   doSkill(k, pw);
   rpg.u[k] = (rpg.u[k] || 0) + 1;
@@ -3670,15 +3798,16 @@ function doSkill(k, pw) {
   if (k === 'heal') hp = Math.min(maxHp(), hp + Math.round(8 * pw));
   if (k === 'roar' || k === 'eagle') { rpg.bf[k] = 20 * pw; drawBuffs(); }
   let x = P.x, y = P.y, z = P.z;
-  if (k === 'dog' || k === 'fox') {           // a spot on the ground a little in front of you
+  if (SUMMON[k]) {                            // a spot on the ground a little in front of you
     x = P.x + fx * 1.8; z = P.z + fz * 1.8;
     if (solidAt(x, P.y + .5, z) || solidAt(x, P.y + 1.5, z)) { x = P.x; z = P.z; }
     y = standY(x, P.y + 1, z);
-    if (guest) netSend(host, { t: 'sk', k, x: r2(x), y: r2(y), z: r2(z), p: r2(pw) });
-    else skSummon(k, x, y, z, '', pw);
+    const mo = sumMods();
+    if (guest) netSend(host, { t: 'sk', k, x: r2(x), y: r2(y), z: r2(z), p: r2(pw), dm: r2(mo.dm), lm: r2(mo.lm), ex: mo.ex, fm: r2(mo.fm), el: mo.el });
+    else skSummon(k, x, y, z, '', pw, mo);
   }
   rpgFx(k, x, y, z);
-  if (guest) { if (k !== 'dog' && k !== 'fox') netSend(host, { t: 'sk', k, x: r2(x), y: r2(y), z: r2(z) }); }
+  if (guest) { if (!SUMMON[k]) netSend(host, { t: 'sk', k, x: r2(x), y: r2(y), z: r2(z) }); }
   else netAll({ t: 'fx', k, x: r2(x), y: r2(y), z: r2(z) });
 }
 function skWhirl(x, y, z, d, by) {            // host: every monster within 3.2 blocks around (x, y, z)
@@ -3698,12 +3827,16 @@ function skBoom(x, y, z, d, by) {             // host: a fireball bursts here
   rpgFx('boom', x, y, z);
   netAll({ t: 'fx', k: 'boom', x: r2(x), y: r2(y), z: r2(z) });
 }
-function skSummon(k, x, y, z, owner, pw) {    // host: a dog (or two foxes) that fight for a while, then go; not kept, not counted as pets
-  const s = k === 'dog' ? 0 : 9, n = k === 'dog' ? 1 : 2, life = (k === 'dog' ? 30 : 40) * pw;
-  for (let j = pets.length; j--;) if (pets[j].tmp && pets[j].o === owner && pets[j].s === s) pets.splice(j, 1);   // the old ones make way
+// what each summoning skill brings: species (PETS index), how many, seconds
+const SUMMON = { dog: { s: 0, n: 1, life: 30 }, fox: { s: 9, n: 2, life: 40 }, pack: { s: 0, n: 3, life: 25 }, drake: { s: 12, n: 1, life: 30 } };
+function skSummon(k, x, y, z, owner, pw, mo = {}) {   // host: animals that fight for a while, then go; not kept, not counted as pets
+  const U = SUMMON[k], n = U.n + (k === 'pack' && mo.ex ? 1 : 0), life = U.life * pw * (mo.lm || 1) * (k === 'drake' && mo.el ? 2 : 1);
+  for (let j = pets.length; j--;) if (pets[j].tmp && pets[j].o === owner && pets[j].sk === k) pets.splice(j, 1);   // the old ones make way
   for (let j = 0; j < n; j++) {
-    const p = newPet(s, x + (j ? .6 : 0), y, z + (j ? .4 : 0), false);
-    p.tmp = life; p.o = owner; p.name = '召喚的' + PETS[s].n; p.aff = 0; p.grown = 1;
+    const a = j * 2.1, r = j ? .7 : 0;
+    const p = newPet(U.s, x + Math.cos(a) * r, y, z + Math.sin(a) * r, false);
+    p.tmp = life; p.o = owner; p.sk = k; p.dm = mo.dm || 1; p.fm = (mo.fm || 1) * pw; p.el = mo.el ? 1 : 0;
+    p.name = '召喚的' + PETS[U.s].n; p.aff = 0; p.grown = 1;
     pets.push(p);
   }
   puff(x, y + .4, z, '#c58cff', 14, .8, 2.4);
@@ -3711,7 +3844,7 @@ function skSummon(k, x, y, z, owner, pw) {    // host: a dog (or two foxes) that
 
 // ---- what the cast looks like: in the world (everyone sees these), and the weapon in your hand ----
 const rfx = [];                               // { k, x, y, z, t, d }
-const FX_DUR = { whirl: .45, roar: .7, eagle: .8, heal: 1, dog: 1.3, fox: 1.3, boom: .5 };
+const FX_DUR = { whirl: .45, roar: .7, eagle: .8, heal: 1, dog: 1.3, fox: 1.3, pack: 1.3, drake: 1.3, boom: .5 };
 function rpgFx(k, x, y, z) {
   if (!FX_DUR[k]) return;
   rfx.push({ k, x, y, z, t: 0, d: FX_DUR[k] });
@@ -3859,7 +3992,7 @@ let lastRpgHud = '';
 function rpgHud() {
   if (!rpg.job) { if (lastRpgHud) { $('sks').innerHTML = ''; lastRpgHud = ''; } return; }
   const J = JOBS[rpg.job], mx = maxMp(), need = xpNeed(rpg.lv);
-  const sk = skBar().map(k => [k, rpg.learn.includes(k), rpg.cd[k] > 0 ? rpg.cd[k] / (SKILLS[k].cd * skCdMul(k)) : 0, Math.ceil(rpg.cd[k] || 0)]);
+  const sk = skBar().map(k => [k, rpg.learn.includes(k), rpg.cd[k] > 0 ? rpg.cd[k] / skCd(k) : 0, Math.ceil(rpg.cd[k] || 0)]);
   const key = [rpg.job, rpg.lv, Math.floor(rpg.mp), mx, rpg.xp, sk.map(s => s[1] + ':' + s[3] + ':' + (s[2] * 20 | 0)).join()].join('|');
   if (key === lastRpgHud) return;
   lastRpgHud = key;
@@ -3868,7 +4001,7 @@ function rpgHud() {
   $('mpb').lastChild.textContent = '魔力 ' + Math.floor(rpg.mp) + ' / ' + mx;
   $('xpb').firstChild.style.width = (rpg.lv >= LV_MAX ? 100 : rpg.xp / need * 100).toFixed(1) + '%';
   const cell = ([k, ok, c, sec], i) => {
-    const S = SKILLS[k], low = ok && !creative && rpg.mp < S.mp;
+    const S = SKILLS[k], low = ok && !creative && rpg.mp < skMp(k);
     return '<span class="skl">' + (ok ? S.ic : '🔒') + '</span>' + (ok && c ? '<i class="skc" style="height:' + (c * 100).toFixed(0) + '%"></i><em>' + sec + '</em>' : '') +
            (low && !c ? '<i class="skc low"></i>' : '');
   };
@@ -3878,16 +4011,34 @@ function rpgHud() {
 }
 
 // ---- the ⚔ 職業 page in the panel ----
+function facHtml() {                          // the faction part of the job page: a hint, the pick button, or the tree
+  const F = FACTIONS[rpg.job];
+  if (!F) return '';
+  if (rpg.lv < FAC_LV) return '<h3>派系</h3><p class="dim">到 Lv ' + FAC_LV + ' 可以選派系:' + F.map(f => f.ic + ' ' + f.n).join('、') + '。</p>';
+  const f = facOf();
+  if (!f) return '<h3>派系</h3><p class="dim">可以選派系了:' + F.map(f => f.ic + ' ' + f.n).join('、') + '。</p><button class="mb" id="facpick">選派系</button>';
+  const t = rpg.tree[rpg.job] || {};
+  const node = n => {
+    const r = t[n.id] || 0, why = facWhyNot(n);
+    return '<button class="tn' + (r ? ' got' : '') + (why ? '' : ' can') + '" data-n="' + n.id + '"' + (why ? ' aria-disabled="true"' : '') + '>' +
+      '<span class="ti">' + n.ic + '</span><span class="tt"><b>' + n.n + ' <small>' + r + ' / ' + n.max + '</small></b>' +
+      '<span>' + n.d(r || 1) + '</span>' + (why ? (r >= n.max ? '' : '<i>' + why + '</i>') : '<em>點一下 +1</em>') + '</span></button>';
+  };
+  const armed = performance.now() - facArmT < 4000;
+  return '<h3>技能樹 · ' + f.ic + ' ' + f.n + '</h3><p class="dim">剩 <b>' + facPts() + '</b> 點 · 從 Lv ' + FAC_LV + ' 起每升一級多 1 點</p>' +
+    '<div class="tree">' + TREE_ROWS.map(row => '<div class="trow">' + row.map(i => node(f.nodes[i])).join('') + '</div>').join('<i class="tlink"></i>') + '</div>' +
+    '<button class="mb' + (armed ? ' arm' : '') + '" id="facreset">' + (armed ? '再按一次:花 💰' + FAC_RESET + ' 重選派系和點數' : '重選派系和點數(💰' + FAC_RESET + ')') + '</button>';
+}
 function drawJob() {
   const el = $('jobp');
   if (!rpg.job) { el.innerHTML = '<p class="dim">還沒選職業。</p>'; return; }
   const J = JOBS[rpg.job], need = xpNeed(rpg.lv), touch = isTouch();
   const row = k => {
     const S = SKILLS[k], ok = rpg.learn.includes(k), r = skRank(k), u = rpg.u[k] || 0, next = RANK_AT[r];
-    const key = touch ? '' : '<kbd>' + 'ZV'[skBar().indexOf(k)] + '</kbd> ';
+    const bi = skBar().indexOf(k), key = touch || bi < 0 ? '' : '<kbd>' + 'ZV'[bi] + '</kbd> ';
     const rc = S.book ? RCP.find(x => x[1][0] === S.book) : null;
     return '<div class="skr' + (ok ? '' : ' lk') + '"><span class="ski" data-k="' + k + '" title="拖到上面的按鈕換位置">' + S.ic + '</span><div class="skd"><b>' + key + S.n + '</b>' +
-      '<span class="dim"> 魔力 ' + S.mp + ' · 冷卻 ' + (S.cd * skCdMul(k)).toFixed(1) + ' 秒</span><br>' + S.d +
+      '<span class="dim"> 魔力 ' + skMp(k) + ' · 冷卻 ' + skCd(k).toFixed(1) + ' 秒' + (bi < 0 ? ' · 還沒放在按鈕上' : '') + '</span><br>' + S.d +
       (ok ? '<br><span class="pr">熟練度 ' + r + ' / 5' + (r < 5 ? '(用了 ' + u + ' 次,' + next + ' 次升級)' : '(滿了)') + ' · 威力 ×' + skPower(k).toFixed(2) + '</span>'
           : '<br><span class="miss">還沒學會:讀「' + S.n + '之書」' + (rc ? '(' + rc[2].split(' → ')[0] + ')' : '') + '</span>') +
       '</div></div>';
@@ -3901,7 +4052,7 @@ function drawJob() {
       '<div class="sbs" data-slot="' + i + '" data-k="' + k + '"><span class="ski">' + SKILLS[k].ic + '</span><b>' + SKILLS[k].n + '</b><small>' +
       (touch ? (i ? '左邊的按鈕' : '右邊的按鈕') : '按 ' + 'ZV'[i]) + '</small></div>').join('') + '</div>' +
     '<p class="dim">' + (touch ? '按住' : '拖曳') + '技能的圖示,放到另一個按鈕上就能換位置。</p>' +
-    '<h3>技能</h3>' + J.sk.map(row).join('') +
+    '<h3>技能</h3>' + skAll().map(row).join('') + facHtml() +
     '<h3>怎麼升級</h3><ul class="jhow">' +
     '<li>打倒怪物:' + MOBK.map(K => K.n + ' +' + K.xp).join('、') + '(召喚出來的動物打倒的也算;和平模式沒有怪物)</li>' +
     '<li>讀技能書 +' + XP_BOOK + ',修練卷軸 +' + IT[820].scroll + '、高級修練卷軸 +' + IT[821].scroll + '(在合成清單做)</li>' +
@@ -3936,9 +4087,14 @@ function skDragInit() {
   el.addEventListener('pointercancel', () => end(null));
 }
 function rpgInit() {                          // buttons (the page is loaded by now)
-  $('jobl').onclick = e => { const b = e.target.closest('.jc'); if (b) pickJob(b.dataset.job); };
+  $('jobl').onclick = e => { const b = e.target.closest('.jc'); if (b) { if (b.dataset.fac) pickFac(b.dataset.fac); else pickJob(b.dataset.job); } };
   $('jobx').onclick = closeJobPick;
-  $('jobp').onclick = e => { if (e.target.closest('#jobch')) showJobPick(); };
+  $('jobp').onclick = e => {
+    if (e.target.closest('#jobch')) showJobPick();
+    else if (e.target.closest('#facpick')) showFacPick();
+    else if (e.target.closest('#facreset')) facReset();
+    else { const n = e.target.closest('.tn[data-n]'); if (n && facBuy(n.dataset.n)) drawJob(); }
+  };
   skDragInit();
   $('sks').onclick = e => { const b = e.target.closest('.sk'); if (b) castSlot(+b.dataset.sk); };
   touchButton('bs1', () => castSlot(0));
@@ -4575,10 +4731,18 @@ function tickPets(h) {
       const m = p.foe;
       if (m && mobs.includes(m)) {
         gx = m.x; gz = m.z; speed = d.spd * 1.3; look = null;
-        if (Math.hypot(m.x - p.x, m.z - p.z) < petR(p) + .75 && Math.abs(m.y - p.y) < 2 && p.cd <= 0) {
+        const md = Math.hypot(m.x - p.x, m.z - p.z);
+        if (p.tmp && d.abil === 'dragon' && p.cd <= 0 && md > 1.2 && md < 8) {   // a summoned dragon: a fireball (bursts like the mage's)
+          const sy = p.y + .6, ty = m.y + .9 * mobK(m).sy, l = Math.hypot(m.x - p.x, ty - sy, m.z - p.z) || 1;
+          const a = { x: p.x, y: sy, z: p.z, vx: (m.x - p.x) / l * 14, vy: (ty - sy) / l * 14, vz: (m.z - p.z) / l * 14, life: 1.5,
+                      d: Math.round(8 * (p.fm || 1)), k: 'f', by: p.o || 1 };
+          arrows.push(a); p.cd = p.el ? 1.1 : 1.8;
+          puff(p.x, sy, p.z, '#ffb040', 6, .3, 1.2);
+        }
+        if (md < petR(p) + .75 && Math.abs(m.y - p.y) < 2 && p.cd <= 0) {
           p.cd = .8;
           puff(m.x, m.y + 1, m.z, '#fff', 4, .4, 1.5);
-          if (hurtMob(m, d.dmg, p.x, p.z)) { mobs.splice(mobs.indexOf(m), 1); p.foe = null; if (p.tmp) rpgCredit(p.o); }
+          if (hurtMob(m, Math.round(d.dmg * (p.dm || 1)), p.x, p.z)) { mobs.splice(mobs.indexOf(m), 1); p.foe = null; if (p.tmp) rpgCredit(p.o); }
         }
       } else p.foe = null;
     }
@@ -4617,7 +4781,7 @@ function nearestBlock(p, id, r) {             // the closest cell holding this b
 }
 function petNear(abil, x, y, z, r, dy = 4) {  // a tamed pet with this ability within r blocks (sideways) of a point
   for (const p of pets)
-    if (!p.wild && PETS[p.s].abil === abil && Math.abs(p.y - y) <= dy && (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) <= r * r) return p;
+    if (!p.wild && !p.tmp && PETS[p.s].abil === abil && Math.abs(p.y - y) <= dy && (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) <= r * r) return p;
   return null;
 }
 function flowersNear(p, r) {                  // grown flower crops near the bee (for honey)
@@ -7586,10 +7750,11 @@ const HOST = {                                // what the host hears from a gues
     if (!q || !SKILLS[k]) return;
     let x = q.x, y = q.y, z = q.z;
     if (k === 'whirl') skWhirl(x, y, z, Math.max(1, Math.min(40, m.d | 0)), peer.id);
-    if (k === 'dog' || k === 'fox') {
+    if (SUMMON[k]) {
       if (![m.x, m.y, m.z].every(Number.isFinite) || Math.hypot(m.x - q.x, m.z - q.z) > 6) return;
       x = m.x; y = m.y; z = m.z;
-      skSummon(k, x, y, z, peer.name, Math.max(1, Math.min(1.6, +m.p || 1)));
+      const cl = (v, hi) => Math.max(1, Math.min(hi, +v || 1));   // (as much as a full tree can give, no more)
+      skSummon(k, x, y, z, peer.name, cl(m.p, 1.6), { dm: cl(m.dm, 1.75), lm: cl(m.lm, 1.5), ex: m.ex ? 1 : 0, fm: cl(m.fm, 1.6), el: m.el ? 1 : 0 });
     }
     rpgFx(k, x, y, z);
     netAll({ t: 'fx', k, x: r2(x), y: r2(y), z: r2(z) }, peer);
