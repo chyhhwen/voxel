@@ -980,7 +980,7 @@ const DX = [1, 0, -1, 0], DZ = [0, 1, 0, -1];                   // dir → step
 // inside lives in `chests` (see the chests section), not in the block
 const CHEST0 = 76, isChest = b => b >= CHEST0 && b < CHEST0 + 4;
 // region blocks (ids 80–83): 仙人掌 grows in 沙漠, 雪塊 covers 雪山, 火山岩 and 岩漿石 (it glows) make up 火山
-const CACTUS = 80, SNOWB = 81, BASALT = 82, MAGMA = 83;
+const CACTUS = 80, SNOWB = 81, BASALT = 82, MAGMA = 83, LAVA = 84, ICE = 85;   // 岩漿 flows like water · 冰塊: slippery (86–127 are free)
 const CROP0 = 128;                                              // crop cells: 128 + crop*4 + stage
 const isFarm = b => b >= FARM && b <= FARM_FW, isWetFarm = b => b === FARM_W || b === FARM_FW;
 const isFarmCell = b => (b >= FARM && b <= FARM_FW) || b >= CROP0 || (b >= EGG && b <= EGG3);   // ticked by tickFarm
@@ -990,10 +990,10 @@ const SOLID = new Uint8Array(256), PASS = new Uint8Array(256); // SOLID stops bo
 const SHAPE = new Uint8Array(256);            // part of a cell: 1 roof slope · 2 bottom slab · 3 top slab (0: all of it, or nothing)
 const EMIT = new Uint8Array(256);             // the light a block gives off
 for (let b = 1; b < 256; b++) SOLID[b] = b < CROP0 ? 1 : 0;
-for (const b of [TORCH, WATER, TALL, SPRINK, SPRINK2, BED, EGG, EGG2, EGG3, LANTERN]) SOLID[b] = 0;
+for (const b of [TORCH, WATER, TALL, SPRINK, SPRINK2, BED, EGG, EGG2, EGG3, LANTERN, LAVA]) SOLID[b] = 0;
 for (let b = SLOPE0; b < SLOPE_END; b++) SHAPE[b] = 1;
 SHAPE[SLAB_ROOF] = SHAPE[SLAB_WOOD] = 2; SHAPE[SLAB_ROOF_T] = SHAPE[SLAB_WOOD_T] = 3;
-EMIT[TORCH] = 14; EMIT[LANTERN] = 13; EMIT[TOURO] = 12; EMIT[MAGMA] = 10;
+EMIT[TORCH] = 14; EMIT[LANTERN] = 13; EMIT[TOURO] = 12; EMIT[MAGMA] = 10; EMIT[LAVA] = 12;
 // PASS: 1 light goes through · 2 / 3 slopes and slabs: lit through their open side (not from below / above), passing nothing on
 for (let b = 0; b < 256; b++) PASS[b] = SHAPE[b] ? (SHAPE[b] === 3 ? 3 : 2) : !SOLID[b] || b === GLASS || b === SHOJI || b === TOURO ? 1 : 0;
 const world = new Uint8Array(VOL);            // block id per cell
@@ -1018,8 +1018,160 @@ function setBlock(i, id) {
   if (isChest(old) && !isChest(id)) chestGone(i);                    // a chest broken: what was in it spills out
   world[i] = id; worldVer++; geomVer++; worldDirty = true;
   if (old === WATER || id === WATER || old === SPRINK || id === SPRINK || old === SPRINK2 || id === SPRINK2) waterVer++;
-  grow[i] = 0;
+  grow[i] = 0; flow[i] = 0;
   if (PASS[old] !== PASS[id] || EMIT[old] || EMIT[id] || glows(old) || glows(id)) relightAround(i);
+  if (liqLive && net.role !== 'guest') poke(i);   // the liquids and sand around it may move now
+}
+
+// ---- liquids and falling blocks: water runs down and spreads 4 blocks out, lava 2 (and slower), sand and gravel fall.
+//      Only the host (or a player alone) runs them: a guest gets the cells that changed like any other edit. ----
+const flow = new Uint8Array(VOL);             // a liquid cell: 0 a source (lakes, a poured bucket) · n: n steps from one
+const wakeW = new Set(), wakeL = new Set(), wakeF = new Set();   // water, lava and falling blocks to look at next
+let liqLive = false, liqW = 0, liqL = 0, liqF = 0;   // liqLive: the game has started (world building doesn't wake anything)
+const isLiq = b => b === WATER || b === LAVA;
+const OPEN = b => b === AIR || b === TALL;    // a liquid runs into these (weeds wash away); crops and anything built stop it
+const FALLS = b => b === SAND || b === GRAVEL;
+function pokeOne(i) { const b = world[i]; if (b === WATER) wakeW.add(i); else if (b === LAVA) wakeL.add(i); else if (FALLS(b)) wakeF.add(i); }
+function poke(i) {                            // i changed: it and the six cells around it may have to move
+  const x = ixOf(i), y = iyOf(i), z = izOf(i);
+  pokeOne(i);
+  if (x > 0) pokeOne(i - 1); if (x < XM) pokeOne(i + 1);
+  if (z > 0) pokeOne(i - SX); if (z < ZM) pokeOne(i + SX);
+  if (y > 0) pokeOne(i - LAYER); if (y < YM) pokeOne(i + LAYER);
+}
+function liqReset() { flow.fill(0); wakeW.clear(); wakeL.clear(); wakeF.clear(); }
+const SIDES = [1, -1, SX, -SX];
+function sideOk(i, d) { const x = ixOf(i), z = izOf(i); return d === 1 ? x < XM : d === -1 ? x > 0 : d === SX ? z < ZM : z > 0; }
+function level(j, id) {                        // how far a liquid cell has run, for the ones beside it: 0 at a source, and where it
+  return iyOf(j) < YM && world[j + LAYER] === id ? 0 : flow[j];   // falls in from above (it spreads out afresh from there)
+}
+function spreads(j, id) {                     // does this liquid cell feed the ones beside it? (a source, or resting on something)
+  if (!level(j, id)) return true;
+  const dn = iyOf(j) > 0 ? world[j - LAYER] : STONE;
+  return !OPEN(dn) && dn !== id;
+}
+function liqSet(i, id, f) { setBlock(i, id); flow[i] = f; }
+function liqStep(i, id) {
+  const reach = id === WATER ? 4 : 2, y = iyOf(i);
+  const up = y < YM ? world[i + LAYER] : AIR, dn = y > 0 ? world[i - LAYER] : STONE;
+  if (id === LAVA) {                          // lava touching water hardens into 火山岩
+    let wet = up === WATER || dn === WATER;
+    for (const d of SIDES) if (sideOk(i, d) && world[i + d] === WATER) wet = true;
+    if (wet) { setBlock(i, BASALT); puff(ixOf(i) + .5, y + 1.1, izOf(i) + .5, '#c8c8c8', 6, .4, 1.6); return; }
+  }
+  let f = flow[i];
+  if (f) {                                    // a running cell: still fed from above, or from a neighbour one step nearer a source?
+    let need = up === id ? 1 : 99;
+    if (need > 1) for (const d of SIDES) if (sideOk(i, d) && world[i + d] === id && spreads(i + d, id)) need = Math.min(need, level(i + d, id) + 1);
+    if (need > reach) { setBlock(i, AIR); return; }   // its source is gone: it dries up
+    if (need !== f) { flow[i] = f = need; poke(i); }
+  }
+  if (y > 0 && OPEN(dn)) { liqSet(i - LAYER, id, 1); return; }   // down first
+  if (y > 0 && dn === id) return;             // falling into itself: no spreading out from here
+  const lv = up === id ? 0 : f;
+  if (lv >= reach) return;
+  for (const d of SIDES) {                    // then out to the sides
+    if (!sideOk(i, d)) continue;
+    const j = i + d, b = world[j];
+    if (OPEN(b)) liqSet(j, id, lv + 1);
+    else if (b === id && flow[j] > lv + 1) { flow[j] = lv + 1; poke(j); }
+  }
+}
+function fallStep(i) {                        // sand and gravel drop one cell (through weeds, water and lava)
+  const b = world[i];
+  if (!FALLS(b) || iyOf(i) === 0) return;
+  const dn = world[i - LAYER];
+  if (OPEN(dn) || isLiq(dn)) { setBlock(i - LAYER, b); setBlock(i, AIR); }
+}
+function liqRun(set, fn, cap) {               // what woke last time (new wakes wait for the next tick)
+  if (!set.size) return;
+  const now = [...set]; set.clear();
+  for (let k = cap; k < now.length; k++) set.add(now[k]);
+  for (let k = 0; k < Math.min(cap, now.length); k++) fn(now[k]);
+}
+function tickLiquids(dt) {                    // host / alone: falling blocks 16 cells a second, water 4 steps, lava 1
+  if ((liqF += dt) >= .06) { liqF = 0; liqRun(wakeF, fallStep, 1500); }
+  if ((liqW += dt) >= .25) { liqW = 0; liqRun(wakeW, i => { if (world[i] === WATER) liqStep(i, WATER); }, 3000); }
+  if ((liqL += dt) >= 1) { liqL = 0; liqRun(wakeL, i => { if (world[i] === LAVA) liqStep(i, LAVA); }, 1500); }
+}
+function liqSave() {                          // the running cells and how far each is from its source (sources are the default)
+  const f = [];
+  for (let i = 0; i < VOL; i++) if (flow[i] && isLiq(world[i])) f.push(i, flow[i]);
+  return JSON.stringify({ v: 2, f });   // v 1: lava pools are in · v 2: 雪山's lakes are frozen
+}
+function liqLoad(json) {                      // the save's version: 0 before lava, 1 before ice
+  liqReset();
+  const o = JSON.parse(json || 'null');
+  if (!o || !Array.isArray(o.f)) return 0;
+  for (let k = 0; k + 1 < o.f.length; k += 2) {
+    const i = o.f[k], n = o.f[k + 1];
+    if (i >= 0 && i < VOL && n > 0 && n < 8 && isLiq(world[i])) { flow[i] = n; pokeOne(i); }   // wakes: they check their source
+  }
+  return o.v === 2 ? 2 : 1;
+}
+function freezeLakes() {                     // 雪山: the top of open water at the lakes' level turns to ice (for a save from before ice)
+  let n = 0;
+  for (let z = 1; z < ZM; z++) for (let x = 1; x < XM; x++) {
+    if (regionAt(x, z) !== 4) continue;
+    const i = idx(x, WATER_LVL, z);
+    if (world[i] === WATER && world[i + LAYER] === AIR) { world[i] = ICE; n++; }
+  }
+  return n;
+}
+function icePonds(skip = () => false) {       // 雪山: a few frozen ponds sunk into the snow (ice on top, water under it)
+  const pond = (cx, cz, r) => {
+    const L = topSolid(cx, cz), cells = [];
+    for (let dz = -r - 1; dz <= r + 1; dz++) for (let dx = -r - 1; dx <= r + 1; dx++) {
+      const x = cx + dx, z = cz + dz;
+      if (x < 2 || z < 2 || x > XM - 2 || z > ZM - 2 || skip(x, z) || regionAt(x, z) !== 4) return false;
+      const t = topSolid(x, z);
+      if (t < L || t > L + 4 || world[idx(x, t, z)] !== SNOWB) return false;
+      if (dx * dx + dz * dz <= r * r + 1) cells.push(x, z, t);
+    }
+    for (let k = 0; k < cells.length; k += 3) {
+      const x = cells[k], z = cells[k + 1];
+      for (let y = L + 1; y <= cells[k + 2]; y++) world[idx(x, y, z)] = AIR;
+      world[idx(x, L, z)] = ICE; world[idx(x, L - 1, z)] = WATER;
+    }
+    return true;
+  };
+  const made = [];
+  for (let tries = 0; tries < 3000 && made.length < 6; tries++) {
+    const x = 3 + Math.random() * (SX - 6) | 0, z = 3 + Math.random() * (SZ - 6) | 0;
+    if (regionAt(x, z) !== 4 || made.some(([px, pz]) => Math.hypot(x - px, z - pz) < 14)) continue;
+    if (pond(x, z, 2 + (Math.random() * 2 | 0)) || pond(x, z, 1)) made.push([x, z]);
+  }
+  return made.length;
+}
+function lavaPools(skip = () => false) {      // 火山: a lava lake in the crater and a few pools on its slopes
+  const pool = (cx, cz, r, steep) => {        // sunk into the ground, with rock all round at the lava's level
+    const L = topSolid(cx, cz), cells = [];
+    for (let dz = -r - 1; dz <= r + 1; dz++) for (let dx = -r - 1; dx <= r + 1; dx++) {
+      const x = cx + dx, z = cz + dz;
+      if (x < 2 || z < 2 || x > XM - 2 || z > ZM - 2 || skip(x, z) || regionAt(x, z) !== 3) return false;
+      const t = topSolid(x, z), b = world[idx(x, t, z)];
+      if (t < L || t > L + steep || (b !== BASALT && b !== MAGMA)) return false;
+      if (dx * dx + dz * dz <= r * r) cells.push(x, z, t);
+    }
+    for (let k = 0; k < cells.length; k += 3) {
+      const x = cells[k], z = cells[k + 1];
+      for (let y = L + 1; y <= cells[k + 2]; y++) world[idx(x, y, z)] = AIR;
+      world[idx(x, L, z)] = LAVA;
+    }
+    return true;
+  };
+  const made = [];
+  const low = [];                             // the crater: from its lowest spot, the widest pool that holds
+  for (let z = VOLC.z - 5; z <= VOLC.z + 5; z++) for (let x = VOLC.x - 5; x <= VOLC.x + 5; x++) low.push([topSolid(x, z), x, z]);
+  low.sort((a, b) => a[0] - b[0]);
+  crater: for (const r of [3, 2, 1]) for (const [, x, z] of low.slice(0, 12)) if (pool(x, z, r, 10)) { made.push([x, z]); break crater; }
+  for (let tries = 0; tries < 400 && made.length < 6; tries++) {
+    const a = Math.random() * Math.PI * 2, d = 10 + Math.random() * 30;
+    const x = Math.round(VOLC.x + Math.cos(a) * d), z = Math.round(VOLC.z + Math.sin(a) * d);
+    if (made.some(([px, pz]) => Math.hypot(x - px, z - pz) < 9)) continue;
+    if (pool(x, z, 1 + (Math.random() * 2 | 0), 2)) made.push([x, z]);
+  }
+  return made.length;
 }
 
 function tickGrass(dt) {                      // grass creeps onto open dirt, covered grass turns to dirt, weeds come and go
@@ -1119,7 +1271,7 @@ function oreAt(y) {                           // stone with ores: diamond only n
 }
 function generateWorld(old, o) {              // old: a world from an earlier, smaller version, kept in the middle
   // o: its width and depth n, its height h, where its corner goes (x, y, z), and at(x, y, z): its own cell index
-  world.fill(AIR); resetFarm();
+  world.fill(AIR); resetFarm(); liqReset();
   const seed = Math.random() * 2147483647 | 0;
   const nH = valueNoise(seed), nM = valueNoise(seed ^ 0x5bd1e995), nF = valueNoise(seed ^ 0x27d4eb2f);
   const raw = new Float32Array(LAYER), H = new Int16Array(LAYER), dry = new Uint8Array(LAYER);
@@ -1146,7 +1298,7 @@ function generateWorld(old, o) {              // old: a world from an earlier, s
       const d = h - y;
       world[idx(x, y, z)] = d === 0 ? (shore && R !== 3 ? SAND : top) : d < 3 ? (shore && R !== 3 ? SAND : under) : d < 7 ? (R === 3 ? BASALT : SAND) : oreAt(y);
     }
-    if (!dry[z * SX + x]) for (let y = h + 1; y <= WATER_LVL; y++) world[idx(x, y, z)] = WATER;
+    if (!dry[z * SX + x]) for (let y = h + 1; y <= WATER_LVL; y++) world[idx(x, y, z)] = y === WATER_LVL && R === 4 ? ICE : WATER;   // (雪山: frozen over)
   }
   const inOld = (x, z, m) => !!old && x >= o.x - m && x < o.x + o.n + m && z >= o.z - m && z < o.z + o.n + m;
   for (let z = 2; z < SZ - 2; z++) for (let x = 2; x < SX - 2; x++) {  // trees: thick in 森林, groves in 草原, a few in 雪山
@@ -1171,6 +1323,7 @@ function generateWorld(old, o) {              // old: a world from an earlier, s
     if (R === 2) { if (world[i] === SAND && Math.random() < .008) for (let k = 1 + (Math.random() * 3 | 0); k > 0; k--) world[i + k * LAYER] = CACTUS; }
     else if (world[i] === BASALT && (Math.hypot(x - VOLC.x, z - VOLC.z) < 6.5 || fbm(RN, x / 7 + 200, z / 7, 2) > .7)) world[i] = MAGMA;
   }
+  lavaPools((x, z) => inOld(x, z, 2)); icePonds((x, z) => inOld(x, z, 2));
   if (old) {                                  // the old world itself, without its glass wall
     for (let z = 0; z < o.n; z++) for (let x = 0; x < o.n; x++) {
       const X = o.x + x, Z = o.z + z, edge = !x || !z || x === o.n - 1 || z === o.n - 1;
@@ -1190,7 +1343,7 @@ function generateWorld(old, o) {              // old: a world from an earlier, s
   }
   for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++)          // glass boundary walls
     if (!x || x === XM || !z || z === ZM)
-      for (let y = 0; y < SY; y++) { const i = idx(x, y, z); if (world[i] === AIR || world[i] === WATER) world[i] = GLASS; }
+      for (let y = 0; y < SY; y++) { const i = idx(x, y, z); if (world[i] === AIR || world[i] === WATER || world[i] === ICE) world[i] = GLASS; }
   worldVer++; geomVer++; waterVer++; worldDirty = true;
 }
 // a clearing near the spawn with a small pond and a 3×3 starter garden: the spot that needs the least levelling
@@ -1591,6 +1744,8 @@ IT[CACTUS] = { c: '#5E9B3A', n: '仙人掌', hd: .5, sell: 2 };
 IT[SNOWB] = { c: '#EEF3F8', n: '雪塊', hd: .5, tl: 's', sell: 1 };
 IT[BASALT] = { c: '#36302F', n: '火山岩', hd: 2, tl: 'p', tr: 1, sell: 1 };
 IT[MAGMA] = { c: '#E2521C', n: '岩漿石', hd: 2.4, tl: 'p', tr: 2, sell: 6 };
+IT[LAVA] = { c: '#FF7A1C', n: '岩漿' };
+IT[ICE] = { c: '#A8D4F0', n: '冰塊', hd: .8, tl: 'p', sell: 1 };
 // region materials (850 + region): what that region's own monster drops
 const MAT0 = 850;
 IT[850] = { c: '#7BD36A', n: '史萊姆凝膠', sell: 8 };  IT[851] = { c: '#7A9A3A', n: '樹精之心', sell: 20 };
@@ -1654,6 +1809,7 @@ IT[160] = { c: '#7FB0C0', n: '澆水壺', st: 1, can: 1 };
 IT[161] = { c: '#A0A4AA', n: '水桶', st: 1, bucket: 1 };
 IT[162] = { c: '#3A6FC8', n: '裝水的水桶', st: 1, wbucket: 1 };
 IT[163] = { c: '#8B6A40', n: '肥料', fert: 1, sell: 4 };
+IT[164] = { c: '#E2521C', n: '裝岩漿的水桶', st: 1, lbucket: 1 };
 IT[EGG] = { c: '#F0E4C6', n: '寵物蛋', hd: .3, st: 16, sell: 60 };
 IT[EGG2] = { c: '#A8D6F0', n: '稀有寵物蛋', hd: .3, st: 16, sell: 200 };
 IT[EGG3] = { c: '#4A2C72', n: '龍蛋', hd: .3, st: 16, sell: 800 };
@@ -1758,9 +1914,9 @@ const EGG_L = 241;                            // egg sprites for the CPU rendere
 const CHEST_L = 106;                          // chests, in the spare layers after the cracks: top · side · bottom, then their front
 const REG_L = [0, 51, 110, 111];               // region blocks in the last spare layers: 仙人掌 0–2 (air has no texture),
                                               // 雪塊 51–53 (雜草 is drawn from TALL_L), then 火山岩 and 岩漿石 one layer each
-const texBase = b => b < 32 ? b * 3 : b < SLAB_ROOF ? 244 + (b - 32) * 3 : b >= CACTUS && b <= MAGMA ? REG_L[b - CACTUS] :
+const texBase = b => b < 32 ? b * 3 : b < SLAB_ROOF ? 244 + (b - 32) * 3 : b === ICE ? REG_L[1] + 2 : b >= CACTUS && b <= LAVA ? REG_L[Math.min(b, MAGMA) - CACTUS] :
                      isChest(b) ? CHEST_L : b === SLAB_WOOD || b === SLAB_WOOD_T ? PLANK * 3 : ROOF * 3;
-const texLayer = (b, f) => texBase(b) + (b === BASALT || b === MAGMA ? 0 : f);   // the same picture on every face
+const texLayer = (b, f) => b === SNOWB && f === 2 ? DIRT * 3 + 2 : texBase(b) + (b >= BASALT && b <= ICE ? 0 : f);   // the same picture on every face (雪塊's underside: 泥土's)
 const texData = new Uint8Array(TEX * TEX * 4 * TEX_LAYERS);
 function seeded(s) {                          // tiny deterministic PRNG, so textures look the same every run
   return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -1906,7 +2062,12 @@ function makeRegionTextures() {
   for (let x = 0; x < 16; x++) fringe.push(4 + (r() < .5) + (r() < .3));
   paintLayer(REG_L[1], snow);
   paintLayer(REG_L[1] + 1, (x, y) => y < fringe[x] ? snow() : dirt());
-  paintLayer(REG_L[1] + 2, dirt);
+  r = seeded(517);                            // 冰塊 (in 雪塊's third layer: its underside is 泥土's): pale blue, white streaks
+  const iceC = [[150, 196, 230], [172, 214, 240], [198, 230, 248], [236, 246, 252]];
+  paintLayer(REG_L[1] + 2, (x, y) => {
+    const s = (x + y * 2 + 3) % 11, t = (x * 2 - y + 40) % 13;
+    return shadeC(iceC[s === 0 || t === 0 ? 3 : s < 3 || t < 2 ? 2 : r() < .55 ? 1 : 0], .97 + r() * .06);
+  });
   r = seeded(521);                            // 火山岩: near-black, with grey grit and a few rusty specks
   paintLayer(REG_L[2], speckled(r, [52, 46, 46], .2, [[.06, [96, 60, 44]], [.2, [72, 66, 66]]]));
   r = seeded(531); {                          // 岩漿石: dark crust cracked through with glowing orange
@@ -2258,12 +2419,12 @@ function farmToolIcons() {
     for (let x = 4; x < 10; x++) set(x, 4, [90, 140, 160]); set(4, 5, [90, 140, 160]); set(9, 5, [90, 140, 160]);
     set(15, 3, [120, 190, 250]); set(14, 2, [120, 190, 250]);
   });
-  const pail = water => sprite(set => {                                                      // 水桶 / 裝水的水桶
+  const pail = fill => sprite(set => {                                                       // 水桶 / 裝水的 / 裝岩漿的 (fill 0 · 1 · 2)
     for (let y = 6; y < 14; y++) for (let x = 3; x < 13; x++) { const w = 5 - (y - 6) * .25; if (Math.abs(x - 7.5) <= w) set(x, y, x < 6 ? [200, 204, 210] : [150, 154, 162]); }
-    for (let x = 3; x < 13; x++) set(x, 6, water ? (x % 3 ? [60, 120, 220] : [120, 180, 250]) : [90, 94, 100]);
+    for (let x = 3; x < 13; x++) set(x, 6, fill === 1 ? (x % 3 ? [60, 120, 220] : [120, 180, 250]) : fill === 2 ? (x % 3 ? [236, 88, 22] : [255, 196, 70]) : [90, 94, 100]);
     for (let q = 0; q < 9; q++) set(3.5 + q, 5 - Math.sin(q / 8 * Math.PI) * 3, [120, 124, 130]);
   });
-  ICON_CANVAS[161] = pail(false); ICON_CANVAS[162] = pail(true);
+  ICON_CANVAS[161] = pail(0); ICON_CANVAS[162] = pail(1); ICON_CANVAS[164] = pail(2);
   ICON_CANVAS[163] = sprite(set => {                                                         // 肥料
     for (let y = 5; y < 15; y++) for (let x = 3; x < 13; x++) if (!(y < 7 && (x < 5 || x > 10))) set(x, y, x < 6 ? [176, 140, 90] : [140, 106, 64]);
     for (let x = 5; x < 11; x++) set(x, 4, [110, 84, 50]);
@@ -2604,7 +2765,7 @@ function gearIcon(p, col) {                   // 頭盔 · 胸甲 · 靴子 · �
 }
 function makeIcons() {
   for (const id of GEAR_IDS) ICON_CANVAS[id] = gearIcon(IT[id].gear.p, GSETS[IT[id].gear.s].col);
-  for (const id of [SAND, DIRT, WOOD, LEAF, GLASS, STONE, COAL, IRON, DIAMOND, GRASS, CACTUS, SNOWB, BASALT, MAGMA]) ICON_CANVAS[id] = cubeIcon(id);
+  for (const id of [SAND, DIRT, WOOD, LEAF, GLASS, STONE, COAL, IRON, DIAMOND, GRASS, CACTUS, SNOWB, ICE, BASALT, MAGMA]) ICON_CANVAS[id] = cubeIcon(id);
   for (let k = 0; k < REGIONS.length; k++) { ICON_CANVAS[MAT0 + k] = matIcon(k); ICON_CANVAS[BOSS0 + k] = summonIcon(k); }
   for (const id of [ROOF, PLASTER, TIMBER, CEDAR, SHOJI, TATAMI, LACQUER, GRAVEL, PAVING]) ICON_CANVAS[id] = cubeIcon(id);
   for (const [item, id] of [[SLAB_ROOF, SLAB_ROOF], [SLAB_WOOD, SLAB_WOOD], [STEEP, slopeId(0, 0, 2)], [GENTLE, slopeId(1, 0, 2)],
@@ -2670,7 +2831,7 @@ function has(id, n) { let c = 0; for (const s of INV) if (s.id === id) c += s.n;
 // creative mode has a hotbar of its own, every item in it infinite, filled from a catalog of everything.
 // The survival bag is left exactly as it was: switching back to survival gives it back.
 const CAT = [
-  ['方塊', [GRASS, DIRT, SAND, STONE, WOOD, PLANK, LEAF, GLASS, TORCH, COAL, IRON, DIAMOND, CACTUS, SNOWB, BASALT, MAGMA]],
+  ['方塊', [GRASS, DIRT, SAND, STONE, WOOD, PLANK, LEAF, GLASS, TORCH, COAL, IRON, DIAMOND, CACTUS, SNOWB, ICE, BASALT, MAGMA]],
   ['建築', [ROOF, STEEP, GENTLE, SLAB_ROOF, PLASTER, TIMBER, CEDAR, SHOJI, TATAMI, LACQUER, PAVING, GRAVEL, SLAB_WOOD, LANTERN, TOURO]],
   ['藍圖', BP_LIST.map((_, k) => BP0 + k)],
   ['裝置', [SPRINK, SPRINK2, BED, CHEST0]],
@@ -2746,7 +2907,7 @@ function loadEq(a) {                          // the saved equipment, checked: e
 
 // ---- game state ----------------------------------------------------------------
 // P: feet position x,y,z · a yaw · b pitch · g vertical speed
-let P = { x: SPX + .5, y: 40, z: SPZ + .5, a: 0, b: 0, g: 0 };
+let P = { x: SPX + .5, y: 40, z: SPZ + .5, a: 0, b: 0, g: 0, vx: 0, vz: 0 };   // g: vertical speed · vx, vz: sideways (it keeps going a little)
 let tod = .35;                                // time of day 0..1 (.25 sunrise · .5 noon · .75 sunset)
 let weather = 0;                              // 0 clear · 1 rain · 2 snow
 let paused = true, started = false, invOpen = false, creative = false;
@@ -2813,7 +2974,7 @@ function unpackWorldBytes(u, dst = world, n = SX) {   // n: the world's width an
 function saveGame() {
   if (net.role === 'guest') { savePockets(); return; }   // in someone else's world: only our bag and wallet are ours to keep
   try {
-    if (worldDirty) { localStorage.voxelW4 = packWorld(); worldDirty = false; }
+    if (worldDirty) { localStorage.voxelW4 = packWorld(); localStorage.voxelL4 = liqSave(); worldDirty = false; }
     localStorage.voxelP4 = JSON.stringify({ x: P.x, y: P.y, z: P.z, a: P.a, b: P.b });
     localStorage.voxelT = tod;
     localStorage.voxelI = JSON.stringify(INV);
@@ -2831,7 +2992,7 @@ function loadGame() {
     loadEq(JSON.parse(localStorage.voxelE || 'null'));
     const pos = (json, dx, dy, dz) => {       // saved position (moved by the offset), or the spawn point
       const p = JSON.parse(json || 'null');
-      if (p && [p.x, p.y, p.z, p.a, p.b].every(Number.isFinite)) P = { x: p.x + dx, y: p.y + dy, z: p.z + dz, a: p.a, b: p.b, g: 0 };
+      if (p && [p.x, p.y, p.z, p.a, p.b].every(Number.isFinite)) P = { x: p.x + dx, y: p.y + dy, z: p.z + dz, a: p.a, b: p.b, g: 0, vx: 0, vz: 0 };
       else placeAtSpawn();
     };
     let farm = false;
@@ -2840,6 +3001,11 @@ function loadGame() {
       pos(localStorage.voxelP4, 0, 0, 0);
       try { farm = loadFarm(localStorage.voxelF4); } catch (e) {}   // a broken farm save must not cost the world
       worldDirty = false;
+      let lv = 0;
+      try { lv = liqLoad(localStorage.voxelL4); } catch (e) {}
+      if (lv < 1) lavaPools();                // saved before lava: the volcano gets its pools now (once)
+      if (lv < 2) { freezeLakes(); icePonds(); }   // saved before ice: 雪山's lakes freeze over, and it gets a few ponds (once)
+      if (lv < 2) worldDirty = true;
     } else if (localStorage.voxelW3) {        // a 128 × 128 world: it becomes the middle of a 256 × 256 one
       const old = new Uint8Array(OLD3 * OLD3 * SY), d = (SX - OLD3) / 2;
       if (!unpackWorldBytes(b64ToBytes(localStorage.voxelW3), old, OLD3)) return false;
@@ -2876,7 +3042,70 @@ function loadGame() {
   } catch (e) { return false; }
 }
 function placeAtSpawn() {                     // on top of whatever stands in the middle column
-  P.x = SPX + .5; P.z = SPZ + .5; P.y = topSolid(SPX, SPZ) + 1; P.g = 0;
+  P.x = SPX + .5; P.z = SPZ + .5; P.y = topSolid(SPX, SPZ) + 1; P.g = P.vx = P.vz = 0;
+}
+
+// ---- physics shared by everything that moves: one gravity, boxes against whole blocks, knockback, pushing apart ----
+const GRAV = 18, FALL_MAX = 40;                // blocks/s², and the fastest fall (players, monsters, animals, things on the ground)
+const fallV = (v, h) => Math.max(v - GRAV * h, -FALL_MAX);
+function bodyHits(o, r, ht) {                  // a box r out each way and ht tall, standing at o: inside a solid block?
+  for (let y = o.y | 0; y <= (o.y + ht | 0); y++)
+    for (let z = o.z - r | 0; z <= (o.z + r | 0); z++)
+      for (let x = o.x - r | 0; x <= (o.x + r | 0); x++)
+        if (solidAt(x, y, z)) return true;
+  return false;
+}
+function bodyMove(o, dx, dy, dz, r, ht) {      // axis by axis · o.gr: standing on something · hitting a wall ends a knockback
+  o.x += dx; if (bodyHits(o, r, ht)) { o.x -= dx; o.kx = 0; }
+  o.z += dz; if (bodyHits(o, r, ht)) { o.z -= dz; o.kz = 0; }
+  o.y += dy;
+  if (bodyHits(o, r, ht)) {
+    o.y -= dy;
+    if (dy < 0) {                              // landed: settle exactly on the block top
+      o.gr = 1;
+      const y0 = o.y, fy = Math.floor(y0);
+      if (y0 - fy < .1) { o.y = fy; if (bodyHits(o, r, ht)) o.y = y0; }
+    }
+    o.vy = 0;
+  } else o.gr = 0;
+}
+function knock(o, fx, fz, sp, up) {            // hit from (fx, fz): it flies away in an arc
+  const dx = o.x - fx, dz = o.z - fz, l = Math.hypot(dx, dz) || 1;
+  o.kx = dx / l * sp; o.kz = dz / l * sp; o.vy = Math.max(o.vy || 0, up); o.gr = 0;
+}
+function knockSlow(o, h) {                     // a knockback dies away: slowly in the air, fast once it lands
+  if (!o.kx && !o.kz) return;
+  const f = Math.exp(-h * (o.gr ? 10 : 1.2));
+  o.kx *= f; o.kz *= f;
+  if (o.kx * o.kx + o.kz * o.kz < .01) o.kx = o.kz = 0;
+}
+// bodies that overlap push each other apart, the lighter one more: you 1, a monster 1 (a boss doesn't move), an animal .6.
+// Other players push but aren't pushed here (each one moves themselves); flyers float past.
+function pushApart(dt) {
+  const B = [];
+  if (!dead && !flying) B.push({ o: P, r: PW, ht: PH, m: 1, me: 1 });
+  for (const q of net.players.values()) if (!q.dead && !q.fly) B.push({ o: q, r: PW, ht: PH, m: 0 });
+  if (net.role !== 'guest') {                  // (a guest's monsters and animals are moved by the host)
+    for (const m of mobs) { const K = mobK(m); B.push({ o: m, r: .3 * K.sx, ht: K.h * K.sy, m: K.boss ? 0 : 1, cr: .3, ch: 1.6 }); }
+    for (const p of pets) if (!PETS[p.s].fly) B.push({ o: p, r: petR(p), ht: petH(p), m: .6, cr: petR(p), ch: petH(p) });
+  } else for (const m of mobs) { const K = mobK(m); B.push({ o: m, r: .3 * K.sx, ht: K.h * K.sy, m: 0 }); }
+  const k = Math.min(1, dt * 8);
+  for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
+    const a = B[i], b = B[j], dx = b.o.x - a.o.x, dz = b.o.z - a.o.z, need = a.r + b.r;
+    if (!a.m && !b.m || Math.abs(dx) >= need || Math.abs(dz) >= need) continue;
+    if (a.o.y >= b.o.y + b.ht || b.o.y >= a.o.y + a.ht) continue;
+    const d = Math.hypot(dx, dz), over = need - d;
+    if (over <= 0) continue;
+    const ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0, w = a.m + b.m, sa = over * k * a.m / w, sb = over * k * b.m / w;
+    if (sa) shove(a, -ux * sa, -uz * sa);
+    if (sb) shove(b, ux * sb, uz * sb);
+  }
+}
+function shove(e, dx, dz) {                    // sideways only, never into a wall
+  const o = e.o;
+  if (e.me) { P.x += dx; collide(0, dx); P.z += dz; collide(2, dz); return; }
+  o.x += dx; if (bodyHits(o, e.cr, e.ch)) o.x -= dx;
+  o.z += dz; if (bodyHits(o, e.cr, e.ch)) o.z -= dz;
 }
 
 // ---- player physics --------------------------------------------------------------
@@ -2921,7 +3150,16 @@ function snapDown() {                         // walking down a slope or off a s
   forOverlaps(x0, x1, P.y - STEP, P.y, z0, z1, (x, y, z, lo, hi) => { if (hi <= P.y + 1e-6) top = Math.max(top, hi); });
   if (top > P.y - STEP && top < P.y) { P.y = top; P.g = 0; landed = true; }
 }
-const inWater = () => blockAt(P.x | 0, P.y + .4 | 0, P.z | 0) === WATER || blockAt(P.x | 0, P.y + 1.2 | 0, P.z | 0) === WATER;
+const inWater = () => isLiq(blockAt(P.x | 0, P.y + .4 | 0, P.z | 0)) || isLiq(blockAt(P.x | 0, P.y + 1.2 | 0, P.z | 0));   // (lava too: you swim in it)
+const inLava = () => blockAt(P.x | 0, P.y + .4 | 0, P.z | 0) === LAVA || blockAt(P.x | 0, P.y + 1.2 | 0, P.z | 0) === LAVA;
+let lavaT = 0;
+function lavaBurn(dt) {                       // in lava: 2 at once, and 2 more every half second
+  if (!inLava() || dead) { lavaT = 0; return; }
+  if ((lavaT -= dt) > 0) return;
+  lavaT = .5;
+  hurtPlayer(2, undefined, undefined, '岩漿');
+  puff(P.x, P.y + .8, P.z, '#ff8a2a', 5, .4, 1.8);
+}
 function movePlayer(h, mu, mv, speed, lift = 0) {   // one physics sub-step of h seconds · lift: flying up (1) / down (-1)
   const cx = Math.cos(P.a), sx = Math.sin(P.a);
   if (flying) {                               // creative flight: no gravity, climbs and sinks at up to 7 blocks/s
@@ -2934,13 +3172,22 @@ function movePlayer(h, mu, mv, speed, lift = 0) {   // one physics sub-step of h
     if (vy < 0 && P.g === 0) setFlying(false);                        // touched down: walking again
     if (P.y > SY + 12) { P.y = SY + 12; P.g = Math.min(P.g, 0); }    // not too far above the world
   } else {
-    const wet = inWater(), s = speed * h * (wet ? .55 : 1);
-    P.g = wet ? Math.max(P.g - 6 * h, -2.5) : Math.max(P.g - 18 * h, -40);   // water: slow sink, jump swims up
-    const vx = (mu * cx + mv * sx) * s, vz = (-mu * sx + mv * cx) * s;
-    P.x += vx; collide(0, vx);
-    P.z += vz; collide(2, vz);
+    const wet = inWater(), s = speed * (wet ? .55 : 1);
+    P.g = wet ? Math.max(P.g - 6 * h, -2.5) : fallV(P.g, h);           // water: slow sink, jump swims up
+    // the speed you go turns toward the speed you want: quickly on the ground, slowly in the air (a jump keeps its run)
+    const onIce = onGround && blockAt(P.x | 0, P.y - .1 | 0, P.z | 0) === ICE;   // ice: slow to get going, slow to stop
+    const tx = (mu * cx + mv * sx) * s, tz = (-mu * sx + mv * cx) * s, k = Math.min(1, h * (onIce ? 1.2 : onGround ? 14 : wet ? 6 : 3));
+    P.vx += (tx - P.vx) * k; P.vz += (tz - P.vz) * k;
+    const vx = P.vx * h, vz = P.vz * h, x0 = P.x, z0 = P.z;
+    P.x += vx; collide(0, vx); if (Math.abs(P.x - x0 - vx) > 1e-6) P.vx = 0;   // ran into a wall: that way stops
+    P.z += vz; collide(2, vz); if (Math.abs(P.z - z0 - vz) > 1e-6) P.vz = 0;
     landed = false;
+    const vy = P.g;
     P.y += P.g * h; collide(1, P.g);
+    if (landed && vy < -12 && !wet) {                                  // a fall of 5 blocks takes 1, and 1 more for each block
+      const fell = vy * vy / (2 * GRAV);
+      if (fell >= 4.5) hurtPlayer(Math.floor(fell - 3.5));
+    }
     if (!landed && onGround && P.g <= 0 && !wet) snapDown();
     onGround = landed;
   }
@@ -2964,7 +3211,7 @@ function screenRay(x, y) {                    // the unit ray from the eye throu
 }
 // returns [hit x,y,z, previous (empty) x,y,z] or null; .n: the normal of the face it met, .p: the point where it met it.
 // Slabs and slopes are hit only where they are solid: the ray can pass over a slope's low side.
-function target(wantWater) {                  // water is looked through unless you hold an empty bucket
+function target(wantWater) {                  // water and lava are looked through unless you hold an empty bucket
   const px = P.x, py = P.y + EYE, pz = P.z, [dx, dy, dz] = lookDir();
   let gx = px | 0, gy = py | 0, gz = pz | 0;
   const stx = dx > 0 ? 1 : -1, sty = dy > 0 ? 1 : -1, stz = dz > 0 ? 1 : -1;
@@ -2975,7 +3222,7 @@ function target(wantWater) {                  // water is looked through unless 
   let ax = gx, ay = gy, az = gz, t = 0, nx = 0, ny = 0, nz = 0;
   for (let n = 7; n--;) {
     const b = blockAt(gx, gy, gz);
-    if (b && (b !== WATER || wantWater) && (b !== GLASS || gx && gz && gx !== XM && gz !== ZM)) {   // the cage can't be dug
+    if (b && (!isLiq(b) || wantWater) && (b !== GLASS || gx && gz && gx !== XM && gz !== ZM)) {   // the cage can't be dug
       let th = t;
       if (SHAPE[b] && (th = shapeRay(b, gx, gy, gz, px, py, pz, dx, dy, dz, t, Math.min(tmx, tmy, tmz), nx, ny, nz)) >= 0) [nx, ny, nz] = hitN;
       if (th >= 0) {
@@ -3026,9 +3273,9 @@ function place() {
   else if (sel === CHEST0) putBlock(o[3], o[4], o[5], CHEST0 + (facingDir() + 2 & 3));   // a chest turns its latch toward you
   else putBlock(o[3], o[4], o[5], sel);
 }
-function putBlock(x, y, z, b) {               // into an empty cell (water and weeds give way), not inside the player
+function putBlock(x, y, z, b) {               // into an empty cell (water, lava and weeds give way), not inside the player
   const cur = blockAt(x, y, z);
-  if (outside(x, y, z) || (cur && cur !== WATER && cur !== TALL)) return false;   // outside the world, or occupied
+  if (outside(x, y, z) || (cur && !isLiq(cur) && cur !== TALL)) return false;   // outside the world, or occupied
   if (SOLID[b] && touchesPlayer(b, x, y, z)) return false;
   setBlock(idx(x, y, z), b);
   usedOne();
@@ -3144,10 +3391,10 @@ function use2() {                             // right click / E: pets, sleep, h
   if (it.gear && !creative) { equipSlot(selI); return; }
   if (it.summon !== undefined) return useSummon(it.summon);
   if (!o) return;
-  if (held === 161) { if (b === WATER) { setBlock(i, AIR); swapHeld(162); } return; }
-  if (held === 162) {
+  if (held === 161) { if (isLiq(b)) { setBlock(i, AIR); swapHeld(b === WATER ? 162 : 164); } return; }   // scoop up water or lava
+  if (held === 162 || held === 164) {         // pour it out (a source: it runs from there)
     const cur = blockAt(o[3], o[4], o[5]);
-    if (!outside(o[3], o[4], o[5]) && (cur === AIR || cur === TALL)) { setBlock(idx(o[3], o[4], o[5]), WATER); swapHeld(161); }
+    if (!outside(o[3], o[4], o[5]) && (cur === AIR || cur === TALL)) { setBlock(idx(o[3], o[4], o[5]), held === 162 ? WATER : LAVA); swapHeld(161); }
     return;
   }
   if (it.kind === 'h') { if (!till(o, it.tier)) showHint('草地或泥土才能翻土', 1.2); return; }
@@ -3578,20 +3825,9 @@ let killXp = 15;                              // what the last monster hurtMob f
 let mobSeq = 0;                               // monster ids (guests follow them by id)
 let hp = HP_MAX, dead = false, hurtT = 0, regenT = 0, swingT = 0, shakeT = 0, spawnT = 2.5;
 
-function mobHits(m) {                         // (a boss too: a bigger body got stuck in trees and houses twice as often)
-  for (let y = m.y | 0; y <= (m.y + 1.6 | 0); y++)
-    for (let z = m.z - .3 | 0; z <= (m.z + .3 | 0); z++)
-      for (let x = m.x - .3 | 0; x <= (m.x + .3 | 0); x++)
-        if (solidAt(x, y, z)) return true;
-  return false;
-}
-function mobMove(m, dx, dy, dz) {             // axis-separated AABB move
-  m.x += dx; if (mobHits(m)) m.x -= dx;
-  m.z += dz; if (mobHits(m)) m.z -= dz;
-  m.y += dy;
-  if (mobHits(m)) { m.y -= dy; if (dy < 0) m.gr = 1; m.vy = 0; }
-  else m.gr = 0;
-}
+const mobHits = m => bodyHits(m, .3, 1.6);    // (a boss too: a bigger body got stuck in trees and houses twice as often)
+const mobMove = (m, dx, dy, dz) => bodyMove(m, dx + (m.kx || 0) * mobH, dy, dz + (m.kz || 0) * mobH, .3, 1.6);   // (+ a knockback)
+let mobH = 0;                                 // this sub-step's length, for the knockback above
 // under the ground: at least 3 blocks of earth or rock somewhere above (a tunnel someone dug; the world has no caves of its
 // own). A house's roof, a tree's leaves or a wooden floor don't count, so homes stay safe by day.
 const GROUND = new Uint8Array(256);
@@ -3612,7 +3848,7 @@ function spawnMob(under) {                    // in the dark, 10–30 blocks fro
       for (let k = Math.min(SY - 3, (c.y | 0) + 8); k > Math.max(0, (c.y | 0) - 8); k--)
         if (solidAt(x, k, z) && !solidAt(x, k + 1, z) && !solidAt(x, k + 2, z) && lightAt(x, k + 1, z) <= 6 && underground(x, k + 1, z)) { y = k + 1; break; }
     } else for (let k = SY - 3; k > 0; k--) if (solidAt(x, k, z) && !solidAt(x, k + 1, z) && !solidAt(x, k + 2, z)) { y = k + 1; break; }
-    if (y < 0 || lightAt(x, y, z) > 6 || blockAt(x, y, z) === WATER) continue;   // torchlight keeps them away
+    if (y < 0 || lightAt(x, y, z) > 6 || isLiq(blockAt(x, y, z))) continue;   // torchlight keeps them away (and not in water or lava)
     if (SHAPE[blockAt(x, y - 1, z)]) continue;                       // not on roofs and half slabs
     if (petNear('dragon', x + .5, y, z + .5, 16, 16)) continue;       // and so does a tamed dragon
     const reg = regionAt(x, z), wt = K => K.reg === undefined || K.reg === reg ? K.w : 0;   // the region's own monster, and the usual ones
@@ -3635,11 +3871,7 @@ function lineBlockedFrom(x0, y0, z0, x1, y1, z1) {   // a solid block between tw
 function hurtMob(m, dmg, fx = P.x, fz = P.z) {   // damage with knockback away from whoever hit it; true when it dies
   const K = mobK(m);
   m.hp -= dmg; m.ht = .25;
-  if (!K.boss) {                                 // (a boss stands its ground)
-    const dx = m.x - fx, dz = m.z - fz, l = Math.sqrt(dx * dx + dz * dz) || 1;
-    m.x += dx / l * .45; m.z += dz / l * .45;
-    if (mobHits(m)) { m.x -= dx / l * .45; m.z -= dz / l * .45; }
-  }
+  if (!K.boss) knock(m, fx, fz, 4 / (K.sx * K.sx), 4.5 / K.sx);   // knocked away in an arc, a big one less (a boss stands its ground)
   if (m.hp <= 0) {
     killXp = K.xp;
     if (K.boss) { bossDown(m, K); return true; }
@@ -3668,9 +3900,9 @@ function hurtPlayer(n, fx, fz, by) {           // fx, fz: knocked away from ther
   hp -= n; hurtT = .35; regenT = 0; shakeT = .3;
   if (hp <= 0 && facEff('ud') && !rpg.cd._ud) { hp = 1; rpg.cd._ud = 120; toast('👑 不倒!留下 1 點血'); }
   if (fx !== undefined && Number.isFinite(fx)) {
-    const dx = P.x - fx, dz = P.z - fz, l = Math.hypot(dx, dz) || 1, kx = dx / l * .5, kz = dz / l * .5;
-    P.x += kx; collide(0, kx); P.z += kz; collide(2, kz);
-    if (P.g === 0 && !flying) P.g = 4;
+    const dx = P.x - fx, dz = P.z - fz, l = Math.hypot(dx, dz) || 1;   // knocked away in an arc
+    P.vx += dx / l * 4.5; P.vz += dz / l * 4.5;
+    if (!flying) { P.g = Math.max(P.g, 4.5); onGround = false; }
   }
   if (hp <= 0) { hp = 0; dead = true; if (net.role) netDied(by); }
 }
@@ -3724,14 +3956,17 @@ function tickEntities(h) {                    // one sub-step of h seconds (need
       m.bn += h;
       if (m.bn > 1.6) { m.hp -= 6; m.bn = 0; m.ht = .25; if (m.hp <= 0) { mobs.splice(i, 1); continue; } }
     } else m.bn = 0;
-    m.vy -= 18 * h;
+    if (!K.boss && blockAt(m.x | 0, m.y + .3 | 0, m.z | 0) === LAVA) {   // lava burns them too (not a boss): at once, then every half second
+      if ((m.lv = (m.lv || 0) + h) > .5) { m.lv = 0; m.hp -= 4; m.ht = .25; if (m.hp <= 0) { mobs.splice(i, 1); continue; } }
+    } else m.lv = .5;
+    m.vy = fallV(m.vy, h); mobH = h; knockSlow(m, h);
     const tg = mobTarget(m);                  // the nearest player it can go for (alone: you)
     if (tg) {                                                        // chase (a skeleton: keep 5–9 blocks off and shoot)
       const dx = tg.x - m.x, dz = tg.z - m.z, dy = tg.y - m.y, d = tg.d, ksp = m.rg ? K.sp * 1.3 : K.sp;   // (an angry boss: faster)
       const sp = K.shoot ? (d > 9 ? ksp : d < 5 ? -ksp : 0) : d > 1.4 * K.sx ? ksp : 0, mx = dx / (d || 1) * sp * h, mz = dz / (d || 1) * sp * h;
       const px = m.x, pz = m.z;
-      mobMove(m, mx, m.vy * h, mz);
-      if (m.gr && !m.jc && Math.abs(m.x - px) + Math.abs(m.z - pz) < Math.abs(mx) + Math.abs(mz) - 1e-4) { m.vy = K.boss ? 10 : 7.4; m.jc = .6; }  // blocked: hop (a boss higher)
+      if (m.kx || m.kz) mobMove(m, 0, m.vy * h, 0); else mobMove(m, mx, m.vy * h, mz);   // (flying back: no steering)
+      if (m.gr && !m.jc && !m.kx && !m.kz && Math.abs(m.x - px) + Math.abs(m.z - pz) < Math.abs(mx) + Math.abs(mz) - 1e-4) { m.vy = K.boss ? 10 : 7.4; m.jc = .6; }  // blocked: hop (a boss higher)
       if (K.shoot) {
         if (d < 14 && !m.ck && !lineBlockedFrom(m.x, m.y + 1.5, m.z, tg.x, tg.y + 1.2, tg.z)) { m.ck = 2.2; mobShoot(m, tg, K.shoot); }
       } else if (d < 1.5 * K.sx && Math.abs(dy) < 2 + (K.boss ? 1 : 0) && !m.ck) {
@@ -3975,6 +4210,7 @@ function tickDrops(h) {                       // host / alone, with the physics 
   for (let k = drops.length - 1; k >= 0; k--) {
     const d = drops[k];
     d.t += h;
+    if (blockAt(d.x | 0, d.y + .1 | 0, d.z | 0) === LAVA) { puff(d.x, d.y + .3, d.z, '#ff8a2a', 5, .3, 1.5); drops.splice(k, 1); continue; }   // burnt up
     if (d.pick > 0) d.pick -= h;
     if (me && d.pick <= 0 && !d.mag) {        // you walk up to it: it flies into your bag, if there is room
       const dx = P.x - d.x, dy = P.y + .6 - d.y, dz = P.z - d.z;
@@ -4007,7 +4243,7 @@ function tickDrops(h) {                       // host / alone, with the physics 
     }
     const wet = blockAt(d.x | 0, d.y + .1 | 0, d.z | 0) === WATER;
     if (wet) { d.vy += (1.2 - d.vy) * Math.min(1, h * 3); const f = Math.exp(-h * 2.5); d.vx *= f; d.vz *= f; }   // floats up
-    else d.vy = Math.max(d.vy - 18 * h, -30);
+    else d.vy = fallV(d.vy, h);
     const x = d.x + d.vx * h;
     if (dropHits(x, d.y, d.z)) d.vx *= -.3; else d.x = x;             // bounces a little off walls
     const z = d.z + d.vz * h;
@@ -4678,8 +4914,28 @@ function skBoom(x, y, z, d, by, R = 2.4) {    // host: a fireball bursts here, R
     if (r > R) continue;
     if (hurtMob(m, Math.max(1, Math.round(d * (1 - r / R * .5))), x, z)) { mobs.splice(j, 1); rpgCredit(by); }
   }
+  boomBlocks(x, y, z, R);
   rpgFx('boom', x, y, z);
   netAll({ t: 'fx', k: 'boom', x: r2(x), y: r2(y), z: r2(z) });
+}
+// a burst breaks the ground that grows by itself — 土、石頭、沙、草地、樹葉、礦 (and weeds) — and nothing else.
+// It goes by the kind of block, so dirt or stone a player put down goes too; everything built from other blocks stays.
+const BOOMS = new Uint8Array(256);
+for (const b of [DIRT, GRASS, STONE, SAND, LEAF, COAL, IRON, DIAMOND, TALL]) BOOMS[b] = 1;
+function boomBlocks(x, y, z, R) {             // host: a ball .6 of the burst's reach; a few of the blocks fall out as items
+  const r = R * .6, x0 = Math.floor(x - r), x1 = Math.floor(x + r), y0 = Math.max(1, Math.floor(y - r)), y1 = Math.min(YM, Math.floor(y + r));
+  const z0 = Math.floor(z - r), z1 = Math.floor(z + r);
+  let drop = 0;
+  for (let cy = y0; cy <= y1; cy++) for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) {
+    if (cx < 1 || cz < 1 || cx >= XM || cz >= ZM) continue;            // (the glass wall at the edge is never in reach)
+    if (Math.hypot(cx + .5 - x, cy + .5 - y, cz + .5 - z) > r) continue;
+    const i = idx(cx, cy, cz), b = world[i];
+    if (!BOOMS[b]) continue;
+    setBlock(i, AIR);
+    if (b !== LEAF && b !== TALL && drop < 6 && Math.random() < .25) {
+      drop++; spawnDrop(IT[b].dp || b, 1, cx + .5, cy + .5, cz + .5, (Math.random() - .5) * 3, 3, (Math.random() - .5) * 3, .4);
+    }
+  }
 }
 // what each summoning skill brings: species (PETS index), how many, seconds
 const SUMMON = { dog: { s: 0, n: 1, life: 30 }, fox: { s: 9, n: 2, life: 40 }, pack: { s: 0, n: 3, life: 25 }, drake: { s: 12, n: 1, life: 30 } };
@@ -5368,7 +5624,7 @@ function groundAt(x, z) {                     // what an animal would stand on i
   for (; y > 0; y--) {
     const b = world[idx(x, y, z)];
     if (b === LEAF || b === WOOD) { leafy = true; continue; }
-    if (SOLID[b] || b === WATER) break;
+    if (SOLID[b] || isLiq(b)) break;
   }
   return { y, b: world[idx(x, y, z)], leafy };
 }
@@ -5413,33 +5669,13 @@ function spawnAnimal() {                      // every few seconds: maybe a wild
 }
 
 // ---- movement: boxes against the blocks, like the mobs; flyers hover, swimmers float, rabbits bound ----
-function petHits(p) {
-  const r = petR(p), h = petH(p);
-  for (let y = p.y | 0; y <= (p.y + h | 0); y++)
-    for (let z = p.z - r | 0; z <= (p.z + r | 0); z++)
-      for (let x = p.x - r | 0; x <= (p.x + r | 0); x++)
-        if (solidAt(x, y, z)) return true;
-  return false;
-}
-function petMove(p, dx, dy, dz) {
-  p.x += dx; if (petHits(p)) p.x -= dx;
-  p.z += dz; if (petHits(p)) p.z -= dz;
-  p.y += dy;
-  if (petHits(p)) {
-    p.y -= dy;
-    if (dy < 0) {                             // landed: settle exactly on the block top
-      p.gr = 1;
-      const y0 = p.y, fy = Math.floor(y0);
-      if (y0 - fy < .1) { p.y = fy; if (petHits(p)) p.y = y0; }
-    }
-    p.vy = 0;
-  } else p.gr = 0;
-}
+const petHits = p => bodyHits(p, petR(p), petH(p));
+const petMove = (p, dx, dy, dz) => bodyMove(p, dx, dy, dz, petR(p), petH(p));
 function groundBelow(p) {                     // the height of the first solid (or water) surface under a flyer
   const x = p.x | 0, z = p.z | 0;
   for (let y = Math.min(YM, p.y | 0), n = 0; y > 0 && n < 20; y--, n++) {
     const b = blockAt(x, y - 1, z);
-    if (SOLID[b] || b === WATER) return y;
+    if (SOLID[b] || isLiq(b)) return y;
   }
   return p.y - 20;
 }
@@ -5484,7 +5720,7 @@ function petWander(p, h, cx, cz, rad) {       // strolls between random spots ne
       const x = Math.max(1.5, Math.min(SX - 1.5, cx + (Math.random() * 2 - 1) * rad));
       const z = Math.max(1.5, Math.min(SZ - 1.5, cz + (Math.random() * 2 - 1) * rad));
       const d = PETS[p.s];
-      if (d.fly || d.abil === 'weed' || d.abil === 'wet' || groundAt(x | 0, z | 0).b !== WATER) p.goal = [x, z];
+      if (d.fly || d.abil === 'weed' || d.abil === 'wet' || !isLiq(groundAt(x | 0, z | 0).b)) p.goal = [x, z];
     }
   }
   if (p.goal && Math.hypot(p.goal[0] - p.x, p.goal[1] - p.z) < .3) p.goal = null;
@@ -5509,7 +5745,7 @@ function petStep(p, h, gx, gz, speed, look) { // one physics step toward (gx, gz
     const goal = groundBelow(p) + d.fly * (.5 + p.grown * .5) + Math.sin(p.t * .35) * .12 + p.lift;
     p.vy = Math.max(-2.5, Math.min(4, (goal - p.y) * 3));
   } else if (wet) p.vy = Math.min(p.vy + 24 * h, 1.4);   // floats up to the surface
-  else p.vy = Math.max(p.vy - 18 * h, -30);
+  else p.vy = fallV(p.vy, h);
   const ox = p.x, oz = p.z;
   petMove(p, vx * h, p.vy * h, vz * h);
   const moved = Math.hypot(p.x - ox, p.z - oz);
@@ -6164,7 +6400,7 @@ const int AIR = 0, LEAF = 4, GLASS = 5, TORCH = 6, GRASS = 11, FARM = 12, FARM_F
           SPRINK = 18, SPRINK2 = 19, BED = 20, PLANK = 21, EGG = 22, EGG3 = 24, CROP0 = 128,
           ROOF = ${ROOF}, SHOJI = ${SHOJI}, PAVING = ${PAVING}, LANTERN = ${LANTERN}, TOURO = ${TOURO},
           SLAB_ROOF = ${SLAB_ROOF}, SLAB_WOOD = ${SLAB_WOOD}, SLOPE0 = ${SLOPE0}, SLOPE_END = ${SLOPE_END},
-          CHEST0 = ${CHEST0}, CHEST_L = ${CHEST_L}, CACTUS = ${CACTUS}, SNOWB = ${SNOWB}, BASALT = ${BASALT}, MAGMA = ${MAGMA};
+          CHEST0 = ${CHEST0}, CHEST_L = ${CHEST_L}, CACTUS = ${CACTUS}, SNOWB = ${SNOWB}, BASALT = ${BASALT}, MAGMA = ${MAGMA}, LAVA = ${LAVA}, ICE = ${ICE};
 const float CRACK0 = 96.0, PLANT0 = 112.0, TALL_L = 240.0, WATER_Y = .875;
 const ivec3 WDIM = ivec3(${SX}, ${SY}, ${SZ});    // the world's size in cells
 const vec3 MKS[${MOBK.length}] = vec3[${MOBK.length}](${MOBK.map(K => `vec3(${glf(K.sx)}, ${glf(K.sy)}, ${glf(K.sx)})`).join(', ')});   // monster kinds: size
@@ -6231,11 +6467,12 @@ vec2 faceUV(vec3 f, int axis, vec3 n) {         // f = point inside the cell; v 
 }
 int texBase(int b) {                            // see texBase() in the textures section
   return isel(b < 32, b * 3, isel(b < SLAB_ROOF, 244 + (b - 32) * 3,
-              isel(all(bvec2(b >= CACTUS, b <= MAGMA)), isel(b == CACTUS, ${REG_L[0]}, isel(b == SNOWB, ${REG_L[1]}, ${REG_L[2]} + b - BASALT)),
-              isel(b >= CHEST0, CHEST_L, isel(any(bvec2(b == SLAB_WOOD, b == SLAB_WOOD + 1)), PLANK * 3, ROOF * 3)))));
+              isel(b == ICE, ${REG_L[1] + 2}, isel(all(bvec2(b >= CACTUS, b <= LAVA)), isel(b == CACTUS, ${REG_L[0]}, isel(b == SNOWB, ${REG_L[1]}, ${REG_L[2]} + min(b, MAGMA) - BASALT)),
+              isel(b >= CHEST0, CHEST_L, isel(any(bvec2(b == SLAB_WOOD, b == SLAB_WOOD + 1)), PLANK * 3, ROOF * 3))))));
 }
-float layerOf(int id, vec3 n) {                 // 火山岩 and 岩漿石: one picture on every face
-  return float(texBase(id) + isel(all(bvec2(id >= BASALT, id <= MAGMA)), 0, isel(n.y > 0.5, 0, isel(n.y < -0.5, 2, 1))));
+float layerOf(int id, vec3 n) {                 // 火山岩, 岩漿石, 岩漿 and 冰塊: one picture on every face (雪塊's underside: 泥土's)
+  int f = isel(n.y > 0.5, 0, isel(n.y < -0.5, 2, 1));
+  return float(isel(all(bvec2(id == SNOWB, f == 2)), ${DIRT * 3 + 2}, texBase(id) + isel(all(bvec2(id >= BASALT, id <= ICE)), 0, f)));
 }
 float texLod(float dist, vec3 n, vec3 rd) {     // mip level from distance and viewing angle
   return max(0.0, log2(16.0 * dist / (uFocal * sqrt(max(abs(dot(n, rd)), 0.06)))));
@@ -6692,11 +6929,17 @@ void main() {
     vec2 uv = mix(faceUV(f, ax, n), mix(mix(mix(vec2(f.x, f.z), vec2(1. - f.z, f.x), bvec2(d == 2)), vec2(1. - f.x, 1. - f.z), bvec2(d == 1)),
                                         vec2(f.z, 1. - f.x), bvec2(d == 0)), bvec2(slope));
     vec3 tex = textureLod(uTex, vec3(uv, layerOf(id, n)), texLod(tHit, n, rd)).rgb;
+    if (id == LAVA) {                           // 岩漿: slow bands of red, orange and yellow, in whole pixels, glowing
+      vec2 q = floor(uv * 16.);
+      float w = sin(q.x * .55 + q.y * .35 + float(cell.x + cell.z) * 1.7 + uTime * 1.3) + sin(q.y * .8 - q.x * .25 + float(cell.z) * .9 - uTime * .9);
+      tex = mix(mix(vec3(.62, .12, .03), vec3(1., .42, .06), step(-.6, w)), vec3(1., .8, .3), step(1.1, w));
+      mark = -1.;
+    }
     bool grassy = all(bvec2(id == GRASS, any(bvec2(n.y > .5, tex.g > tex.r * 1.15))));   // grass top, or the green fringe on its sides
     vec2 hc = texelFetch(uHeight, cell.xz, 0).rg;
     if (grassy) tex *= uGrass;
     else if (id == LEAF) tex *= mix(uLeaf, uLeaf2, bvec3(hc.g < uLeafMix));
-    if (all(bvec4(uSnow > 0., all(bvec2(id != GLASS, id != MAGMA)), any(bvec2(id < FARM, id > FARM_FW)), hc.r * 255. < float(cell.y) + .5))) {   // snow on the top block of each column (roofs too)
+    if (all(bvec4(uSnow > 0., all(bvec3(id != GLASS, id != MAGMA, id != LAVA)), any(bvec2(id < FARM, id > FARM_FW)), hc.r * 255. < float(cell.y) + .5))) {   // snow on the top block of each column (roofs too)
       vec3 snow = vec3(.9, .93, .97) * (.95 + .08 * hash3(vec3(floor(uv * 16.), float(id))));
       if (any(bvec2(n.y > .5, grassy))) tex = mix(tex, snow, uSnow);
       else if (id == LEAF) tex = mix(tex, snow, uSnow * .3);
@@ -7537,7 +7780,8 @@ function itemHow(id) {                        // one line on what a thing is for
   if (it.crop !== undefined) return '可以賣錢,或在 🍳 料理煮成料理' + fan;
   if (it.dish !== undefined) return '右鍵吃掉:' + fxText(DISHES[it.dish]) + fan;
   if (it.can) return '對耕地右鍵澆水,周圍 3×3 濕潤一整天';
-  if (id === 161) return '對著水右鍵,裝一桶水';
+  if (id === 161) return '對著水或岩漿右鍵,裝一桶';
+  if (id === 164) return '右鍵把岩漿倒出來(會燙傷;碰到水變成火山岩)';
   if (id === 162) return '右鍵把水倒出來(稻米、甘蔗、芋頭要種在水旁邊)';
   if (it.fert) return '對耕地右鍵施肥,作物長快 50%';
   if (it.bow) return '右鍵射箭(背包裡要有箭)';
@@ -7787,8 +8031,10 @@ function mapColour(X, Z, y, b) {              // [r, g, b] of a column's top, a 
     while (d < 8 && y - d > 0 && world[idx(X, y - d - 1, Z)] === WATER) d++;
     c = [58 - d * 4, 120 - d * 7, 216 - d * 8]; relief = false;
   }
+  else if (b === LAVA) { c = [255, 112, 32]; relief = false; }
   else if (b === GRASS || b === TALL) c = MAP_GRASS[sea];
   else if (b === SAND) c = [227, 212, 160];
+  else if (b === ICE) c = [172, 214, 240];
   else if (b === LEAF) c = sea === 2 ? [200, 112, 42] : sea === 3 ? [200, 214, 214] : [47, 110, 42];
   else if (b === WOOD || b === PLANK) c = [107, 74, 42];
   else if (b === GLASS) c = [159, 196, 216];
@@ -8379,7 +8625,7 @@ $('rb').onclick = () => { respawn(); if (!isTouch()) lockPointer(); };
 //      (LINE, Discord…). The host runs the world — crops, monsters, pets, time and weather — and sends it
 //      out; guests send what they change. Everyone keeps their own bag, wallet and health.
 // =============================================================================
-const NET_VER = 5, NET_MAX = 8;               // 5: factions, equipment (chest data is [id, n, g] per slot) · 4: jobs and skills · 3: chests and things on the ground · 2: Japanese building blocks (older games can't show them)
+const NET_VER = 6, NET_MAX = 8;               // 6: liquids flow, lava (the host runs them) · 5: factions, equipment (chest data is [id, n, g] per slot) · 4: jobs and skills · 3: chests and things on the ground · 2: Japanese building blocks (older games can't show them)
 const NET_COLS = ['#4f8ef7', '#ef5350', '#43c465', '#f5a623', '#ab5fe8', '#f06ba8', '#26b5a8', '#f57c33'];   // shirts and name tags
 const ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
 const net = {
@@ -8628,7 +8874,7 @@ function netWorldArrived() {                  // the host's world takes the plac
   discovered.clear(); for (const c of f.disc) if (CROPS[c]) discovered.add(c);
   (f.h || []).forEach((n, c) => { if (c < harvested.length) harvested[c] = n; });
   day = f.day; tod = f.tod; weather = f.wx;
-  mobs.length = 0; arrows.length = 0; pets.length = 0; net.petInfo.clear();
+  mobs.length = 0; arrows.length = 0; pets.length = 0; net.petInfo.clear(); liqReset();
   chests.clear(); drops.length = 0; chestUI.i = -1; chestUI.s = null;   // the host's chests and things on its ground come from the host
   worldVer++; geomVer++; waterVer++; farmListVer = -1; invalidateShadows(); GPU.ver = -1; needRender = true;
   net.shadow = world.slice(); net.shadow32 = new Uint32Array(net.shadow.buffer); net.scanVer = worldVer;
@@ -9032,7 +9278,7 @@ function netBackground(dt) {
   }
   const steps = Math.ceil(dt / .02), h = dt / steps;
   for (let i = 0; i < steps; i++) { movePlayer(h, 0, 0, 5, 0); tickEntities(h); tickPets(h); tickDrops(h); }
-  tickGrass(dt);
+  tickGrass(dt); tickLiquids(dt); lavaBurn(dt);
   netTick(dt);
 }
 setInterval(() => {
@@ -9755,7 +10001,9 @@ function frame(tm) {
   const lift = flying && !handsOff ? (K[' '] || upHold ? 1 : 0) - (K.shift || downHold ? 1 : 0) : 0;
   const px0 = P.x, pz0 = P.z;
   for (let i = 0; i < steps; i++) { movePlayer(h, mu, mv, spd, lift); if (guest) tickSelf(h); else { tickEntities(h); tickPets(h); tickDrops(h); } }
-  if (!guest) tickGrass(dt); else guestPicks();
+  pushApart(dt);
+  if (!guest) { tickGrass(dt); tickLiquids(dt); } else guestPicks();
+  lavaBurn(dt);
   chestTick();
   netTick(dt);
   if (P.y < -10) { placeAtSpawn(); hurtPlayer(4); }
@@ -9840,6 +10088,7 @@ if (!loadGame()) {
 }
 rpgLoad();                                    // your job, level and skills (none yet: you pick one when play starts)
 relight();
+liqLive = true;
 applySettings();
 rpgInit();
 drawBar(); drawHP(); drawCoins(); drawBuffs(); rpgHud();
