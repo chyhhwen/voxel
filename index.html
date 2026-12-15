@@ -114,6 +114,12 @@
          transition:opacity .5s,transform .5s;animation:tin .25s ease-out}
   .toast.big{font-size:14px;background:rgba(52,38,6,.9);border-color:rgba(255,215,102,.7);color:#ffe9a8}
   .toast.out{opacity:0;transform:translateY(-8px)}
+  #boss{display:none;width:min(420px,80vw);text-align:center;font-size:13px;font-weight:600;color:#ffe9a8;text-shadow:0 1px 2px #000}
+  body.boss #boss{display:block}
+  body.inv #boss{display:none}
+  #boss>i{display:block;height:9px;margin-top:4px;border-radius:5px;overflow:hidden;background:rgba(10,12,16,.78);
+          border:1px solid rgba(255,215,102,.65)}
+  #boss>i>i{display:block;height:100%;width:100%;background:linear-gradient(#ff7a64,#c4302a);transition:width .2s}
   @keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
   #sleep{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4}
   #dmg{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;
@@ -195,6 +201,16 @@
   #invg .slot.on{border-color:#fff}
   #invg .slot.pick{box-shadow:0 0 0 2px var(--acc),0 0 10px rgba(127,196,255,.6)}
   #invg .slot.src{opacity:.35}
+  #eqw{display:flex;flex-direction:column;gap:5px;width:330px;max-width:100%}
+  #eqg{display:flex;gap:6px}
+  #eqg .slot{width:46px;height:46px}
+  #eqg .slot u{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;text-decoration:none;opacity:.45}
+  #eqg .slot.pick{box-shadow:0 0 0 2px var(--acc),0 0 10px rgba(127,196,255,.6)}
+  #eqs{font-size:12px;opacity:.8;line-height:1.45}
+  .slot.r1::after,.slot.r2::after,.slot.r3::after,.slot.r4::after{content:'';position:absolute;inset:1px;border-radius:6px;border:2px solid;pointer-events:none}
+  .slot.r1::after{border-color:#5fd068} .slot.r2::after{border-color:#4a9cff} .slot.r3::after{border-color:#b36bff}
+  .slot.r4::after{border-color:#ffa834;box-shadow:0 0 8px rgba(255,168,52,.7)}
+  #iinfo .gs{font-size:12px;font-weight:600} #iinfo .gl{font-size:13px;margin:2px 0 3px}
   #iinfo{display:flex;gap:10px;align-items:flex-start;min-height:64px;padding:10px 12px;border-radius:10px;box-sizing:border-box;
          width:330px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
   #iinfo .ix{flex:1;min-width:0;line-height:1.5}
@@ -597,7 +613,7 @@
   <div id="stats"><div id="hp"></div><div id="buffs"></div></div>
   <div id="hotbar"><div id="bar"></div><div id="bi" title="背包(I)">🎒</div><div id="sks"></div></div>
 </div>
-<div id="toasts"></div>
+<div id="toasts"><div id="boss"><b id="bossn"></b><i><i id="bossf"></i></i></div></div>
 <div id="chat"><div id="chatlog"></div><input id="chatin" type="text" maxlength="80" placeholder="說點什麼…(Enter 送出,Esc 取消)" autocomplete="off" spellcheck="false" enterkeyhint="send"></div>
 <div id="netov"><div class="card"><h2 id="nvt"></h2><p id="nvp"></p><div id="nvbar"><i></i></div><button id="nvb" class="mb pri">回到我的世界</button></div></div>
 <div id="jobov"><div class="card"><h2 id="jobh">選一個職業</h2><p id="jobt"></p><div id="jobl"></div><button class="mb" id="jobx" hidden>不換了</button></div></div>
@@ -620,6 +636,7 @@
     <div class="pg on" id="pg-bag">
       <div id="bagl">
         <div id="invt"></div>
+        <div id="eqw"><div id="eqg"></div><div id="eqs"></div></div>
         <div id="invg"></div>
         <div id="iinfo"></div>
       </div>
@@ -844,6 +861,10 @@
         <ul>
           <li>晚上黑暗的地方會出現怪物;火把附近不會生怪,白天怪物會被太陽燒掉</li>
           <li>怪物有四種:一般的怪物、會遠遠放箭的骷髏射手、跑得快的影子、又大又痛的石巨人</li>
+          <li>地圖分成五個地區:中間是草原,東邊森林、南邊沙漠、西邊火山、北邊雪山;走進新的地區,畫面上方會顯示名字</li>
+          <li>每個地區晚上還有自己的怪物:草原史萊姆、森林樹精、沙漠木乃伊、火山熔岩怪、雪山雪怪,打倒會掉那個地區的素材</li>
+          <li>裝備有頭、身體、腳、武器和兩個飾品:鐵、鑽石和各地區素材可以合成,怪物偶爾掉那個地區的裝備(比較容易是好的);稀有度越高,隨機屬性越多</li>
+          <li>每個地區有一隻 Boss:用那個地區的素材做召喚石,在那個地區右鍵叫出來;和平模式不能叫,一次只能有一隻,一起打血會比較多,打倒會掉史詩或傳說裝備</li>
           <li>被打倒會回到出生點,背包裡的東西都還在</li>
           <li>生命會慢慢恢復,吃料理能馬上回血</li>
         </ul>
@@ -901,7 +922,7 @@
 'use strict';
 // =============================================================================
 //  VOXEL — a raycast voxel sandbox, farming and pet game in one file, no libraries.
-//  Every pixel casts one DDA ray into a 128×64×128 block world: on the graphics card
+//  Every pixel casts one DDA ray into a 256×64×256 block world: on the graphics card
 //  (WebGL2) when it can, else in JavaScript into an ImageData buffer. Sections, in order:
 //    DOM · world · terrain · torch light · items & crops · textures & icons · save/load ·
 //    player · mining & farm tools · entities · farming · pets · sky · CPU renderer ·
@@ -922,13 +943,14 @@ const isTouch = () => document.body.classList.contains('touch');   // a phone or
 const tapMode = () => isTouch() && !settings.tm;                     // 點畫面: tap to use, hold to dig (else 準心+按鈕)
 
 // ---- world -------------------------------------------------------------------
-// SX × SY × SZ cells (128 × 64 × 128), index = y << YSH | z << ZSH | x. The sizes are powers of two,
+// SX × SY × SZ cells (256 × 64 × 256), index = y << YSH | z << ZSH | x. The sizes are powers of two,
 // so a cell's x, y and z come back out of an index with a shift and a mask.
-const SX = 128, SY = 64, SZ = 128, XM = SX - 1, YM = SY - 1, ZM = SZ - 1, ZSH = 7, YSH = 14;
+const SX = 256, SY = 64, SZ = 256, XM = SX - 1, YM = SY - 1, ZM = SZ - 1, ZSH = 8, YSH = 16;
 const LAYER = SX * SZ, VOL = LAYER * SY;      // cells in one horizontal layer, and in the world
 const SPX = SX >> 1, SPZ = SZ >> 1;           // the spawn column, in the middle
 const TILE = 16, TILES_X = SX / TILE, TILES_Z = SZ / TILE;   // 16×16-column tiles: GPU uploads and saves go tile by tile
-const LEG = { x: 48, y: 10, z: 48 };          // where a world saved by the old 32³ versions is set down
+const LEG = { x: SPX - 16, y: 10, z: SPZ - 16 };   // where a world saved by the old 32³ versions is set down
+const OLD3 = 128;                             // worlds saved before 256 (voxelW3) are 128 × 64 × 128; theirs goes in the middle
 const AIR = 0, SAND = 1, DIRT = 2, WOOD = 3, LEAF = 4, GLASS = 5, TORCH = 6,
       STONE = 7, COAL = 8, IRON = 9, DIAMOND = 10, GRASS = 11;
 const FARM = 12, FARM_W = 13, FARM_F = 14, FARM_FW = 15;       // farmland: dry · wet · fertilised dry · fertilised wet
@@ -951,6 +973,8 @@ const DX = [1, 0, -1, 0], DZ = [0, 1, 0, -1];                   // dir → step
 // chests (ids 76–79): CHEST0 + the way the front with the latch faces (a dir, as above). The item is CHEST0; what is
 // inside lives in `chests` (see the chests section), not in the block
 const CHEST0 = 76, isChest = b => b >= CHEST0 && b < CHEST0 + 4;
+// region blocks (ids 80–83): 仙人掌 grows in 沙漠, 雪塊 covers 雪山, 火山岩 and 岩漿石 (it glows) make up 火山
+const CACTUS = 80, SNOWB = 81, BASALT = 82, MAGMA = 83;
 const CROP0 = 128;                                              // crop cells: 128 + crop*4 + stage
 const isFarm = b => b >= FARM && b <= FARM_FW, isWetFarm = b => b === FARM_W || b === FARM_FW;
 const isFarmCell = b => (b >= FARM && b <= FARM_FW) || b >= CROP0 || (b >= EGG && b <= EGG3);   // ticked by tickFarm
@@ -963,7 +987,7 @@ for (let b = 1; b < 256; b++) SOLID[b] = b < CROP0 ? 1 : 0;
 for (const b of [TORCH, WATER, TALL, SPRINK, SPRINK2, BED, EGG, EGG2, EGG3, LANTERN]) SOLID[b] = 0;
 for (let b = SLOPE0; b < SLOPE_END; b++) SHAPE[b] = 1;
 SHAPE[SLAB_ROOF] = SHAPE[SLAB_WOOD] = 2; SHAPE[SLAB_ROOF_T] = SHAPE[SLAB_WOOD_T] = 3;
-EMIT[TORCH] = 14; EMIT[LANTERN] = 13; EMIT[TOURO] = 12;
+EMIT[TORCH] = 14; EMIT[LANTERN] = 13; EMIT[TOURO] = 12; EMIT[MAGMA] = 10;
 // PASS: 1 light goes through · 2 / 3 slopes and slabs: lit through their open side (not from below / above), passing nothing on
 for (let b = 0; b < 256; b++) PASS[b] = SHAPE[b] ? (SHAPE[b] === 3 ? 3 : 2) : !SOLID[b] || b === GLASS || b === SHOJI || b === TOURO ? 1 : 0;
 const world = new Uint8Array(VOL);            // block id per cell
@@ -1023,11 +1047,72 @@ function valueNoise(seed) {                   // smooth 2D noise in 0..1 over a 
   };
 }
 const fbm = (n, x, z, oct) => { let v = 0, a = 1, t = 0; for (let o = 0; o < oct; o++, a *= .5, x *= 2, z *= 2) { v += n(x, z) * a; t += a; } return v / t; };
+// ---- regions: 草原 in the middle; around it 森林 (east) · 沙漠 (south) · 火山 (west) · 雪山 (north) ----
+// They come from the position alone, not from the world's seed, so every world has the same map, a world saved before
+// regions existed too (its land stays as it was; the names and the monsters follow the map). 草原 is the middle
+// 124 × 124 or so, give or take a wavy edge: about where a world from before 256 sits.
+const REGIONS = [
+  { n: '草原', ic: '🌾', mob: '史萊姆' }, { n: '森林', ic: '🌲', mob: '樹精' }, { n: '沙漠', ic: '🏜', mob: '木乃伊' },
+  { n: '火山', ic: '🌋', mob: '熔岩怪' }, { n: '雪山', ic: '🏔', mob: '雪怪' },
+];
+const RN = valueNoise(0x51ed2701);            // the regions' own noise: the same in every world
+let RG = null;                                // per column, worked out once: region · how deep past 草原's edge (0–1) · compass angle
+function regionMaps() {
+  if (RG) return RG;
+  RG = { map: new Uint8Array(LAYER), t: new Float32Array(LAYER), ang: new Float32Array(LAYER) };
+  for (let k = 0; k < LAYER; k++) {
+    const x = k & XM, z = k >> ZSH, d = Math.max(Math.abs(x - SPX), Math.abs(z - SPZ));
+    const edge = 62 + (fbm(RN, x / 23, z / 23, 2) - .5) * 20;                                  // 草原's half width, here
+    const a = Math.atan2(z - SPZ, x - SPX) + (fbm(RN, x / 31 + 40, z / 31 + 40, 2) - .5) * .9;   // wavy borders between the four
+    RG.map[k] = d < edge ? 0 : 1 + ((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4;
+    RG.t[k] = Math.max(0, Math.min(1, (d - edge) / 14)); RG.ang[k] = a;
+  }
+  return RG;
+}
+function regionAt(x, z) {                     // 0 草原 · 1 森林 · 2 沙漠 · 3 火山 · 4 雪山
+  x = Math.max(0, Math.min(XM, x | 0)); z = Math.max(0, Math.min(ZM, z | 0));
+  return regionMaps().map[z << ZSH | x];
+}
+const VOLC = { x: SPX - 92, z: SPZ };         // the volcano's cone, in the middle of the west
+const RW = [0, 0, 0, 0];
+function regionShape(x, z) {                  // each outer region's share of this column for the land's shape: 0 in 草原,
+  const k = z << ZSH | x, t = regionMaps().t[k], a = RG.ang[k];   // rising to 1 over 14 blocks past its edge, blended at borders
+  if (!t) return null;
+  let sum = 0;
+  for (let j = 0; j < 4; j++) {
+    let e = Math.abs(a - j * Math.PI / 2) % (2 * Math.PI);
+    if (e > Math.PI) e = 2 * Math.PI - e;
+    RW[j] = Math.max(0, Math.min(1, .5 + (Math.PI / 4 - e) / .5)); sum += RW[j];
+  }
+  for (let j = 0; j < 4; j++) RW[j] = RW[j] / sum * t;
+  return RW;                                  // 森林 · 沙漠 · 火山 · 雪山 (the same array each time)
+}
+function regionHeight(x, z, h) {              // the ground's height, reshaped by its region
+  const w = regionShape(x, z);
+  if (!w) return h;
+  if (w[0]) h += w[0] * (fbm(RN, x / 18 + 7, z / 18, 2) - .5) * 8;                             // 森林: knobbly
+  if (w[1]) h += w[1] * (WATER_LVL + 3 + (fbm(RN, x / 14, z / 9 + 50, 2) - .5) * 10 - h) * .75;   // 沙漠: low dunes, above the water
+  if (w[2]) {                                                                                     // 火山: a cone with a crater on top
+    const dv = Math.hypot(x - VOLC.x, z - VOLC.z), cone = Math.max(0, 1 - dv / 46);
+    h += w[2] * (3 + Math.pow(cone, 1.4) * 22 - Math.max(0, 6 - dv) * 2.2);
+  }
+  if (w[3]) h += w[3] * (5 + Math.max(0, fbm(RN, x / 26 + 90, z / 26, 3) - .38) * 70);         // 雪山: peaks
+  return h;
+}
+let curRegion = -1;
+function regionTick() {                       // walked into another region: its name across the top of the screen
+  const r = regionAt(P.x | 0, P.z | 0);
+  if (r === curRegion) return;
+  const first = curRegion < 0;
+  curRegion = r; drawCoins();
+  if (!first) toast(REGIONS[r].ic + ' ' + REGIONS[r].n + (settings.peace ? '' : ' · 晚上會有' + REGIONS[r].mob), 'big');
+}
 function oreAt(y) {                           // stone with ores: diamond only near the bottom, iron mostly deep, coal everywhere
   const r = Math.random();
   return r < (y < 5 ? .014 : 0) ? DIAMOND : r < (y < 12 ? .05 : .012) ? IRON : r < .09 ? COAL : STONE;
 }
-function generateWorld(old) {                 // old: a 32³ world from an earlier version, kept in the middle
+function generateWorld(old, o) {              // old: a world from an earlier, smaller version, kept in the middle
+  // o: its width and depth n, its height h, where its corner goes (x, y, z), and at(x, y, z): its own cell index
   world.fill(AIR); resetFarm();
   const seed = Math.random() * 2147483647 | 0;
   const nH = valueNoise(seed), nM = valueNoise(seed ^ 0x5bd1e995), nF = valueNoise(seed ^ 0x27d4eb2f);
@@ -1035,13 +1120,13 @@ function generateWorld(old) {                 // old: a 32³ world from an earli
   for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++)       // height: rolling ground plus the odd big hill
     raw[z * SX + x] = (fbm(nH, x / 34, z / 34, 4) - .5) * 34 + Math.max(0, fbm(nM, x / 52 + 9, z / 52 + 3, 3) - .5) * 64;
   const shift = WATER_LVL - .5 - Float32Array.from(raw).sort()[LAYER * .16 | 0];   // about a sixth of the ground under water
-  const oldTop = (x, z) => { for (let y = 31; y > 0; y--) { const b = old[(y * 32 + z) * 32 + x]; if (SOLID[b] && b !== GLASS && b !== LEAF && b !== WOOD) return y; } return 0; };
+  const oldTop = (x, z) => { for (let y = o.h - 1; y > 0; y--) { const b = old[o.at(x, y, z)]; if (SOLID[b] && b !== GLASS && b !== LEAF && b !== WOOD) return y; } return 0; };
   for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++) {
-    let h = raw[z * SX + x] + shift;
+    let h = regionHeight(x, z, raw[z * SX + x] + shift);
     if (old) {                                // new land slopes into the old world's edge
-      const ex = Math.max(0, Math.min(31, x - LEG.x)), ez = Math.max(0, Math.min(31, z - LEG.z));
-      const d = Math.max(Math.abs(x - LEG.x - ex), Math.abs(z - LEG.z - ez));
-      if (d < 12) { const e = oldTop(ex, ez) + LEG.y, w = d / 12; h = Math.max(WATER_LVL + 1, e + (h - e) * w * w * (3 - 2 * w)); dry[z * SX + x] = 1; }
+      const ex = Math.max(0, Math.min(o.n - 1, x - o.x)), ez = Math.max(0, Math.min(o.n - 1, z - o.z));
+      const d = Math.max(Math.abs(x - o.x - ex), Math.abs(z - o.z - ez));
+      if (d < 12) { const e = oldTop(ex, ez) + o.y, w = d / 12; h = Math.max(WATER_LVL + 1, e + (h - e) * w * w * (3 - 2 * w)); dry[z * SX + x] = 1; }
     } else {                                  // the middle stays dry and gentle, so the spawn is on land
       const d = Math.hypot(x - SPX, z - SPZ) / 26;
       if (d < 1) { const w = (1 - d) * (1 - d); h += (Math.max(h, WATER_LVL + 3) - h) * w; h += (WATER_LVL + 4 - h) * w * .35; }
@@ -1049,19 +1134,20 @@ function generateWorld(old) {                 // old: a 32³ world from an earli
     H[z * SX + x] = Math.round(Math.max(6, Math.min(SY - 14, h)));
   }
   for (let z = 0; z < SZ; z++) for (let x = 0; x < SX; x++) {          // columns: grass (sand by the water), dirt, sand, stone
-    const h = H[z * SX + x], shore = h <= WATER_LVL + 1;
+    const h = H[z * SX + x], shore = h <= WATER_LVL + 1, R = regionAt(x, z);   // (沙漠 sand all through, 雪山 snow on top,
+    const top = R === 2 ? SAND : R === 3 ? BASALT : R === 4 ? SNOWB : GRASS, under = R === 2 ? SAND : R === 3 ? BASALT : DIRT;   // 火山 rock)
     for (let y = 0; y <= h; y++) {
       const d = h - y;
-      world[idx(x, y, z)] = d === 0 ? (shore ? SAND : GRASS) : d < 3 ? (shore ? SAND : DIRT) : d < 7 ? SAND : oreAt(y);
+      world[idx(x, y, z)] = d === 0 ? (shore && R !== 3 ? SAND : top) : d < 3 ? (shore && R !== 3 ? SAND : under) : d < 7 ? (R === 3 ? BASALT : SAND) : oreAt(y);
     }
     if (!dry[z * SX + x]) for (let y = h + 1; y <= WATER_LVL; y++) world[idx(x, y, z)] = WATER;
   }
-  const inOld = (x, z, m) => !!old && x >= LEG.x - m && x < LEG.x + 32 + m && z >= LEG.z - m && z < LEG.z + 32 + m;
-  for (let z = 2; z < SZ - 2; z++) for (let x = 2; x < SX - 2; x++) {  // trees: dense in forests, sparse on the plains
+  const inOld = (x, z, m) => !!old && x >= o.x - m && x < o.x + o.n + m && z >= o.z - m && z < o.z + o.n + m;
+  for (let z = 2; z < SZ - 2; z++) for (let x = 2; x < SX - 2; x++) {  // trees: thick in 森林, groves in 草原, a few in 雪山
     if ((Math.abs(x - SPX) < 3 && Math.abs(z - SPZ) < 3) || inOld(x, z, 2)) continue;
-    const h = H[z * SX + x];
-    if (world[idx(x, h, z)] !== GRASS || world[idx(x, h + 1, z)] !== AIR) continue;
-    if (Math.random() >= .012 + .09 * Math.max(0, Math.min(1, (fbm(nF, x / 30, z / 30, 2) - .47) * 4))) continue;
+    const h = H[z * SX + x], R = regionAt(x, z), grove = Math.max(0, Math.min(1, (fbm(nF, x / 30, z / 30, 2) - .47) * 4));
+    if (world[idx(x, h, z)] !== (R === 4 ? SNOWB : GRASS) || world[idx(x, h + 1, z)] !== AIR) continue;
+    if (Math.random() >= (R === 0 ? .012 + .09 * grove : R === 1 ? .1 + .08 * grove : R === 4 ? .015 : 0)) continue;
     const top = h + 5 + (Math.random() * 2 | 0);                     // trunk is 4–5 tall, on dirt
     world[idx(x, h, z)] = DIRT;
     for (let y = h + 1; y < top; y++) world[idx(x, y, z)] = WOOD;
@@ -1070,13 +1156,22 @@ function generateWorld(old) {                 // old: a 32³ world from an earli
       if (world[j] === AIR && (k === 22 || Math.random() < .85)) world[j] = LEAF;   // k 22 = crown centre
     }
   }
+  for (let z = 2; z < SZ - 2; z++) for (let x = 2; x < SX - 2; x++) {  // 沙漠 cactuses · 火山 lava rock: in its crater and in patches
+    if (inOld(x, z, 2)) continue;
+    const R = regionAt(x, z);
+    if (R !== 2 && R !== 3) continue;
+    const h = H[z * SX + x], i = idx(x, h, z);
+    if (h <= WATER_LVL + 1 || world[i + LAYER] !== AIR) continue;
+    if (R === 2) { if (world[i] === SAND && Math.random() < .008) for (let k = 1 + (Math.random() * 3 | 0); k > 0; k--) world[i + k * LAYER] = CACTUS; }
+    else if (world[i] === BASALT && (Math.hypot(x - VOLC.x, z - VOLC.z) < 6.5 || fbm(RN, x / 7 + 200, z / 7, 2) > .7)) world[i] = MAGMA;
+  }
   if (old) {                                  // the old world itself, without its glass wall
-    for (let z = 0; z < 32; z++) for (let x = 0; x < 32; x++) {
-      const X = LEG.x + x, Z = LEG.z + z, edge = !x || !z || x === 31 || z === 31;
+    for (let z = 0; z < o.n; z++) for (let x = 0; x < o.n; x++) {
+      const X = o.x + x, Z = o.z + z, edge = !x || !z || x === o.n - 1 || z === o.n - 1;
       for (let y = 0; y < SY; y++) {
         const i = idx(X, y, Z);
-        if (y < LEG.y) { if (!SOLID[world[i]]) world[i] = oreAt(y); continue; }
-        const b = y < LEG.y + 32 ? old[((y - LEG.y) * 32 + z) * 32 + x] : AIR;
+        if (y < o.y) { if (!SOLID[world[i]]) world[i] = oreAt(y); continue; }
+        const b = y < o.y + o.h ? old[o.at(x, y - o.y, z)] : AIR;
         world[i] = edge && b === GLASS ? AIR : b;
       }
     }
@@ -1486,6 +1581,69 @@ IT[SPRINK] = { c: '#9AA0A6', n: '灑水器', hd: .4, sell: 60 };
 IT[SPRINK2] = { c: '#E0C060', n: '高級灑水器', hd: .4, sell: 200 };
 IT[BED] = { c: '#C0392B', n: '床', hd: .4, sell: 30 };
 IT[PLANK] = { c: '#B08850', n: '木板', hd: 1, tl: 'a', sell: 1 };
+IT[CACTUS] = { c: '#5E9B3A', n: '仙人掌', hd: .5, sell: 2 };
+IT[SNOWB] = { c: '#EEF3F8', n: '雪塊', hd: .5, tl: 's', sell: 1 };
+IT[BASALT] = { c: '#36302F', n: '火山岩', hd: 2, tl: 'p', tr: 1, sell: 1 };
+IT[MAGMA] = { c: '#E2521C', n: '岩漿石', hd: 2.4, tl: 'p', tr: 2, sell: 6 };
+// region materials (850 + region): what that region's own monster drops
+const MAT0 = 850;
+IT[850] = { c: '#7BD36A', n: '史萊姆凝膠', sell: 8 };  IT[851] = { c: '#7A9A3A', n: '樹精之心', sell: 20 };
+IT[852] = { c: '#E8A33A', n: '沙漠琥珀', sell: 20 };    IT[853] = { c: '#FF6A1E', n: '熔岩核心', sell: 30 };
+IT[854] = { c: '#9FD8FF', n: '寒冰結晶', sell: 30 };
+// boss 召喚石 (860 + region): right-click in that region to call its boss (MOBK, boss: true)
+const BOSS0 = 860, BOSS_N = ['史萊姆王', '古樹王', '沙漠法老', '熔岩巨獸', '冰霜巨人'];
+const BOSS_IDS = BOSS_N.map((n, r) => {
+  IT[BOSS0 + r] = { c: ['#6FD35A', '#5A7A2A', '#E8B04A', '#FF5A1E', '#BFE6FF'][r], n: n + '召喚石', st: 16, summon: r, sell: 40 + 20 * r };
+  return BOSS0 + r;
+});
+// ---- equipment: 頭 · 身體 · 腳 · 武器 · 飾品 ×2. A piece is an ordinary item (st 1, in the bag, a chest, on the ground) whose
+//      slot also carries g = rarity × 2^24 + its own seed, so its stats are worked out from id and g wherever it goes.
+//      No g (a creative one): 普通, the main stat only. ids GEAR0 + set × 10 + part (0 頭 · 1 身體 · 2 腳 · 3 武器 · 4 飾品)
+const GEAR0 = 900, G24 = 16777216;
+const GPART = [{ n: '頭盔', s: '頭', m: 'def' }, { n: '胸甲', s: '身體', m: 'def' }, { n: '靴子', s: '腳', m: 'spd' },
+               { n: '戰刃', s: '武器', m: 'atk' }, { n: '戒指', s: '飾品' }];
+const GSTAT = { atk: { n: '攻擊', b: 6, u: '%', cap: 100 }, def: { n: '防禦', b: 5, u: '%', cap: 60 }, hp: { n: '生命', b: 1, u: ' 顆心' },
+                mp: { n: '魔力', b: 6, u: '' }, spd: { n: '速度', b: 4, u: '%', cap: 30 }, crit: { n: '爆擊', b: 4, u: '%', cap: 50 },
+                cdr: { n: '冷卻縮短', b: 4, u: '%', cap: 40 } };
+const GKEYS = Object.keys(GSTAT);
+const RARITY = [{ n: '普通', c: '#c9ccd2' }, { n: '優良', c: '#5fd068' }, { n: '稀有', c: '#4a9cff' }, { n: '史詩', c: '#b36bff' }, { n: '傳說', c: '#ffa834' }];
+const GSETS = [                               // t: how strong · acc: the ring's main stat · mat: what it is made of · reg: dropped there
+  { n: '鐵', t: 1, col: [190, 196, 204], acc: 'crit', mat: 105 },
+  { n: '鑽石', t: 1.6, col: [120, 230, 230], acc: 'cdr', mat: 106 },
+  { n: '凝膠', t: 1.3, col: [110, 206, 94], acc: 'hp', mat: 850, reg: 0 },
+  { n: '樹精', t: 1.8, col: [112, 150, 60], acc: 'mp', mat: 851, reg: 1 },
+  { n: '琥珀', t: 1.8, col: [236, 164, 56], acc: 'spd', mat: 852, reg: 2 },
+  { n: '熔岩', t: 2.2, col: [255, 110, 32], acc: 'atk', mat: 853, reg: 3 },
+  { n: '寒冰', t: 2.2, col: [150, 214, 255], acc: 'def', mat: 854, reg: 4 },
+];
+for (const [s, S] of GSETS.entries()) for (const [p, Q] of GPART.entries())
+  IT[GEAR0 + s * 10 + p] = { c: '#' + S.col.map(v => v.toString(16).padStart(2, '0')).join(''), n: S.n + Q.n, st: 1,
+                             gear: { s, p, t: S.t, m: Q.m || S.acc }, sell: Math.round(20 * S.t * (p === 1 ? 1.5 : 1)) };
+const GEAR_IDS = GSETS.flatMap((_, s) => GPART.map((_, p) => GEAR0 + s * 10 + p));
+const isGear = id => !!(IT[id] && IT[id].gear);
+const GEAR_ODDS = { craft: [70, 25, 5, 0, 0], drop: [25, 40, 25, 10, 0], boss: [0, 0, 0, 60, 40] };   // % 普通 … 傳說
+function rollGear(src) {                      // a new piece's g: its rarity by where it came from, and a seed of its own
+  const w = GEAR_ODDS[src] || GEAR_ODDS.craft;
+  let x = Math.random() * 100, r = 0;
+  while (r < 4 && x >= w[r]) x -= w[r++];
+  return r * G24 + 1 + Math.floor(Math.random() * (G24 - 1));
+}
+const cleanG = (id, g) => isGear(id) && Number.isInteger(g) && g > 0 && g < 5 * G24 && g % G24 ? g : 0;   // a g from a save or a message, checked
+const gRarity = g => g ? Math.floor(g / G24) : 0;
+function gearStats(id, g) {                   // [[stat, value]…]: the main stat, then one more line per rarity step
+  const G = IT[id] && IT[id].gear;
+  if (!G) return [];
+  const r = gRarity(g);
+  let a = (g % G24) ^ Math.imul(id, 2654435761);   // its own little random sequence (mulberry32)
+  const rnd = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const val = (k, f) => Math.max(1, Math.round(GSTAT[k].b * G.t * (1 + .2 * r) * f * (g ? .8 + .4 * rnd() : 1)));
+  const out = [[G.m, val(G.m, 1)]], pool = GKEYS.filter(k => k !== G.m);
+  for (let i = 0; i < r && g; i++) { const k = pool.splice(Math.floor(rnd() * pool.length), 1)[0]; out.push([k, val(k, .6)]); }
+  return out;
+}
+const statText = ([k, v]) => GSTAT[k].n + ' +' + v + GSTAT[k].u;
+const mkSlot = (id, n, g) => g ? { id, n, g } : { id, n };
+const rcls = q => q.g && gRarity(q.g) ? ' r' + gRarity(q.g) : '';   // the slot's colored ring
 IT[160] = { c: '#7FB0C0', n: '澆水壺', st: 1, can: 1 };
 IT[161] = { c: '#A0A4AA', n: '水桶', st: 1, bucket: 1 };
 IT[162] = { c: '#3A6FC8', n: '裝水的水桶', st: 1, wbucket: 1 };
@@ -1540,6 +1698,7 @@ const BUY_SEED_MUL = 1;                        // seed price in the market = cro
 
 const info = id => IT[id] || NONE;
 const nameOf = id => info(id).n || '';
+const slotName = q => nameOf(q.id) + (isGear(q.id) ? '(' + RARITY[gRarity(q.g)].n + ')' : '');   // a slot's item, with its rarity
 const placeable = id => id > 0 && id < 100 && !isFarm(id) && id !== WATER && id !== TALL;
 const maxStack = id => info(id).st || 64;
 const COL = new Int32Array(256);              // 0xRRGGBB per block id, for the CPU renderer (crops use their sprites)
@@ -1591,8 +1750,11 @@ RCP.push(
 const TEX = 16, TEX_LAYERS = 256, CRACK0 = 96, PLANT0 = 112, TALL_L = 240;   // PLANT0 + crop*4 + stage
 const EGG_L = 241;                            // egg sprites for the CPU renderer: EGG_L + (egg - EGG)
 const CHEST_L = 106;                          // chests, in the spare layers after the cracks: top · side · bottom, then their front
-const texBase = b => b < 32 ? b * 3 : b < SLAB_ROOF ? 244 + (b - 32) * 3 : isChest(b) ? CHEST_L :
-                     b === SLAB_WOOD || b === SLAB_WOOD_T ? PLANK * 3 : ROOF * 3;
+const REG_L = [0, 51, 110, 111];               // region blocks in the last spare layers: 仙人掌 0–2 (air has no texture),
+                                              // 雪塊 51–53 (雜草 is drawn from TALL_L), then 火山岩 and 岩漿石 one layer each
+const texBase = b => b < 32 ? b * 3 : b < SLAB_ROOF ? 244 + (b - 32) * 3 : b >= CACTUS && b <= MAGMA ? REG_L[b - CACTUS] :
+                     isChest(b) ? CHEST_L : b === SLAB_WOOD || b === SLAB_WOOD_T ? PLANK * 3 : ROOF * 3;
+const texLayer = (b, f) => texBase(b) + (b === BASALT || b === MAGMA ? 0 : f);   // the same picture on every face
 const texData = new Uint8Array(TEX * TEX * 4 * TEX_LAYERS);
 function seeded(s) {                          // tiny deterministic PRNG, so textures look the same every run
   return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -1688,6 +1850,28 @@ function makeTextures() {
   makeFarmTextures();
   makeJapanTextures();
   makeChestTextures();
+  makeRegionTextures();
+}
+function makeRegionTextures() {
+  let r = seeded(501);                        // 仙人掌: ribbed green sides with pale spines, a rounded top
+  const spine = new Set(), ribs = x => x % 4 === 1 ? .78 : x % 4 === 3 ? 1.12 : 1;
+  for (let k = 0; k < 14; k++) spine.add((r() * 16 | 0) * 16 + ((r() * 4 | 0) * 4 + 3));
+  paintLayer(REG_L[0], (x, y) => { const d = Math.hypot(x - 7.5, y - 7.5); return d > 7.4 ? [70, 120, 50] : shadeC([94, 156, 66], (1.05 - d * .03) * (.94 + r() * .12)); });
+  paintLayer(REG_L[0] + 1, (x, y) => spine.has(y * 16 + x) ? [236, 232, 196] : shadeC([84, 146, 58], ribs(x) * (.94 + r() * .12)));
+  paintLayer(REG_L[0] + 2, () => shadeC([150, 126, 84], .9 + r() * .2));
+  r = seeded(511);                            // 雪塊: snow on top, a snowy fringe over dirt on the sides, dirt underneath
+  const snow = speckled(r, [236, 242, 248], .06, [[.1, [214, 224, 236]], [.16, [250, 252, 255]]]);
+  const dirt = speckled(r, [134, 96, 67], .14, [[.2, [106, 75, 52]], [.3, [156, 114, 82]]]), fringe = [];
+  for (let x = 0; x < 16; x++) fringe.push(4 + (r() < .5) + (r() < .3));
+  paintLayer(REG_L[1], snow);
+  paintLayer(REG_L[1] + 1, (x, y) => y < fringe[x] ? snow() : dirt());
+  paintLayer(REG_L[1] + 2, dirt);
+  r = seeded(521);                            // 火山岩: near-black, with grey grit and a few rusty specks
+  paintLayer(REG_L[2], speckled(r, [52, 46, 46], .2, [[.06, [96, 60, 44]], [.2, [72, 66, 66]]]));
+  r = seeded(531); {                          // 岩漿石: dark crust cracked through with glowing orange
+    const hot = blobs(r, 6, 9);
+    paintLayer(REG_L[3], (x, y) => hot.has(y * 16 + x) ? shadeC([255, 128, 30], .9 + r() * .25) : shadeC([70, 34, 26], .85 + r() * .3));
+  }
 }
 
 // ---- chest textures (CHEST_L + 0 top · 1 side · 2 bottom · 3 front) ----
@@ -2137,7 +2321,7 @@ function layerCanvas(layer) {
 function cubeIcon(id) {                       // isometric cube from the block's top and side textures
   const c = document.createElement('canvas'); c.width = c.height = 32;
   const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-  const top = layerCanvas(texBase(id)), side = layerCanvas(texBase(id) + 1);
+  const top = layerCanvas(texLayer(id, 0)), side = layerCanvas(texLayer(id, 1));
   const face = (img, m, dark) => {
     g.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]); g.drawImage(img, 0, 0);
     if (dark) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(0,0,0,' + dark + ')'; g.fillRect(0, 0, 16, 16); g.globalCompositeOperation = 'source-over'; }
@@ -2273,8 +2457,60 @@ function toolSprite(kind, col) {
     }
   });
 }
+const MAT_COL = [[110, 206, 94], [112, 150, 60], [236, 164, 56], [255, 110, 32], [150, 214, 255]];
+function matIcon(k) {                         // the region materials: 凝膠 blob · 樹精之心 · 琥珀 drop · 熔岩核心 · 冰晶
+  const col = MAT_COL[k];
+  const inside = [
+    (x, y) => Math.hypot((x - 7.5) / 6, (y - 9) / 4.6) < 1,
+    (x, y) => Math.hypot(x - 5, y - 6) < 3.3 || Math.hypot(x - 10, y - 6) < 3.3 || (y >= 6 && Math.abs(x - 7.5) < (14 - y) * .85),
+    (x, y) => Math.hypot(x - 7.5, y - 9.5) < 4.6 || (Math.abs(x - 7.5) < (y - 1.5) * .6 && y < 9.5),
+    (x, y) => Math.hypot(x - 7.5, y - 7.5) < 5.6,
+    (x, y) => Math.abs(x - 7.5) * 1.7 + Math.abs(y - 7.5) < 8.5,
+  ][k];
+  return sprite(set => {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if (!inside(x, y)) continue;
+      const l = 1.25 - (x + y) * .03, hot = k === 3 ? Math.max(0, 1 - Math.hypot(x - 7.5, y - 7.5) / 4) : 0;
+      set(x, y, [Math.min(255, col[0] * l + hot * 80), Math.min(255, col[1] * l + hot * 120), Math.min(255, col[2] * l + hot * 60)]);
+    }
+    set(5, 6, [255, 255, 255]); set(6, 5, [255, 255, 240]);
+  });
+}
+function summonIcon(k) {                      // a 召喚石: a grey stone with the region's colour glowing in it, a crown on top
+  const col = MAT_COL[k];
+  return sprite(set => {
+    for (let y = 4; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if (Math.hypot((x - 7.5) / 6.6, (y - 10) / 5.6) >= 1) continue;
+      const l = 1.2 - (x + y) * .025, g = Math.max(0, 1 - Math.hypot(x - 7.5, y - 10) / 3.4);
+      set(x, y, [0, 1, 2].map(c => Math.min(255, 118 * l * (1 - g) + col[c] * (.85 + g * .4) * g)));
+    }
+    for (let x = 4; x <= 11; x++) { set(x, 3, [255, 206, 64]); set(x, 2, [232, 170, 40]); }
+    for (const x of [4, 7, 8, 11]) set(x, 1, [255, 220, 90]);
+    set(4, 0, [255, 240, 160]); set(11, 0, [255, 240, 160]); set(7, 0, [255, 240, 160]);
+  });
+}
+function gearIcon(p, col) {                   // 頭盔 · 胸甲 · 靴子 · 戰刃 · 戒指, in the set's color
+  const inside = [
+    (x, y) => y >= 3 && y <= 11 && Math.hypot((x - 7.5) / 6.5, (y - 11) / 8) < 1 && !(y >= 8 && Math.abs(x - 7.5) < 2.6),
+    (x, y) => x >= 2 && x <= 13 && y >= 3 && y <= 13 && !(y < 5 && Math.abs(x - 7.5) < 2.6) && !(y >= 7 && (x < 4 || x > 11)),
+    (x, y) => (y >= 4 && y <= 13 && ((x >= 2 && x <= 5) || (x >= 9 && x <= 12))) || (y >= 11 && y <= 13 && ((x >= 2 && x <= 7) || (x >= 9 && x <= 14))),
+    (x, y) => (Math.abs(x + y - 16) <= 1 && x >= 6 && x <= 14) || (Math.abs(x - y + 8) <= 1 && x >= 2 && x <= 7 && y >= 9 && y <= 15 && Math.abs(x + y - 13) <= 1)
+              || (x >= 2 && x <= 5 && y >= 12 && y <= 14 && Math.abs(x - (16 - y)) <= 1.5),
+    (x, y) => { const d = Math.hypot(x - 7.5, y - 9.5); return (d >= 3 && d < 5) || (y >= 2 && y <= 5 && Math.abs(x - 7.5) <= 5 - y + 1 && Math.abs(x - 7.5) < 2.5); },
+  ][p];
+  return sprite(set => {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if (!inside(x, y)) continue;
+      const l = 1.25 - (x + y) * .03, gem = p === 4 && y <= 5;
+      set(x, y, gem ? [255, 90 + x * 4, 140] : col.map(v => Math.min(255, v * l)));
+    }
+    if (p !== 4) { set(4, 5, [255, 255, 255]); set(5, 4, [255, 255, 240]); }
+  });
+}
 function makeIcons() {
-  for (const id of [SAND, DIRT, WOOD, LEAF, GLASS, STONE, COAL, IRON, DIAMOND, GRASS]) ICON_CANVAS[id] = cubeIcon(id);
+  for (const id of GEAR_IDS) ICON_CANVAS[id] = gearIcon(IT[id].gear.p, GSETS[IT[id].gear.s].col);
+  for (const id of [SAND, DIRT, WOOD, LEAF, GLASS, STONE, COAL, IRON, DIAMOND, GRASS, CACTUS, SNOWB, BASALT, MAGMA]) ICON_CANVAS[id] = cubeIcon(id);
+  for (let k = 0; k < REGIONS.length; k++) { ICON_CANVAS[MAT0 + k] = matIcon(k); ICON_CANVAS[BOSS0 + k] = summonIcon(k); }
   for (const id of [ROOF, PLASTER, TIMBER, CEDAR, SHOJI, TATAMI, LACQUER, GRAVEL, PAVING]) ICON_CANVAS[id] = cubeIcon(id);
   for (const [item, id] of [[SLAB_ROOF, SLAB_ROOF], [SLAB_WOOD, SLAB_WOOD], [STEEP, slopeId(0, 0, 2)], [GENTLE, slopeId(1, 0, 2)],
                             [LANTERN, LANTERN], [TOURO, TOURO], [CHEST0, CHEST0 + 1]]) ICON_CANVAS[item] = shapeIcon(id);   // (a chest: latch on the lit left face)
@@ -2325,27 +2561,30 @@ function newKit() {
   INV[0] = { id: DIRT, n: 16 }; INV[1] = { id: TORCH, n: 8 };
   INV[2] = { id: 150, n: 1 }; INV[3] = { id: 160, n: 1 }; INV[4] = { id: SEED0, n: 8 }; INV[5] = { id: SEED0 + 1, n: 4 };
   INV[6] = { id: SEED0 + 2, n: 4 }; INV[7] = { id: DISH0, n: 2 };
+  eqReset();
 }
-function give(id, n) {                        // what a full bag has no room for is left at your feet
+function give(id, n, g) {                     // what a full bag has no room for is left at your feet · g: a piece of equipment's own stats
   if (!id) return;
   const m = maxStack(id);
   for (let i = 0; i < 24 && n; i++) if (INV[i].id === id && INV[i].n < m) { const k = Math.min(m - INV[i].n, n); INV[i].n += k; n -= k; }
-  for (let i = 0; i < 24 && n; i++) if (!INV[i].id) { const k = Math.min(m, n); INV[i] = { id, n: k }; n -= k; }
-  if (n > 0) { dropAtFeet(id, n); showHint('背包滿了:' + nameOf(id) + ' ×' + n + ' 掉在腳邊', 1.8); }
+  for (let i = 0; i < 24 && n; i++) if (!INV[i].id) { const k = Math.min(m, n); INV[i] = mkSlot(id, k, g); n -= k; }
+  if (n > 0) { dropAtFeet(id, n, g); showHint('背包滿了:' + nameOf(id) + ' ×' + n + ' 掉在腳邊', 1.8); }
   drawBar(); if (invOpen) drawInv();
 }
 function has(id, n) { let c = 0; for (const s of INV) if (s.id === id) c += s.n; return c >= n; }
 // creative mode has a hotbar of its own, every item in it infinite, filled from a catalog of everything.
 // The survival bag is left exactly as it was: switching back to survival gives it back.
 const CAT = [
-  ['方塊', [GRASS, DIRT, SAND, STONE, WOOD, PLANK, LEAF, GLASS, TORCH, COAL, IRON, DIAMOND]],
+  ['方塊', [GRASS, DIRT, SAND, STONE, WOOD, PLANK, LEAF, GLASS, TORCH, COAL, IRON, DIAMOND, CACTUS, SNOWB, BASALT, MAGMA]],
   ['建築', [ROOF, STEEP, GENTLE, SLAB_ROOF, PLASTER, TIMBER, CEDAR, SHOJI, TATAMI, LACQUER, PAVING, GRAVEL, SLAB_WOOD, LANTERN, TOURO]],
   ['藍圖', BP_LIST.map((_, k) => BP0 + k)],
   ['裝置', [SPRINK, SPRINK2, BED, CHEST0]],
   ['工具', [110, 111, 112, 113, 130, 131, 132, 140, 141, 142]],
   ['武器', [120, 121, 122, 123, 100, 101]],
+  ['裝備', GEAR_IDS],
+  ['召喚石', BOSS_IDS],
   ['農具', [150, 151, 152, 153, 160, 161, 162, 163]],
-  ['材料', [103, 104, 105, 106, 102]],
+  ['材料', [103, 104, 105, 106, 102, 850, 851, 852, 853, 854]],
   ['種子', CROPS.map((_, c) => SEED0 + c)],
   ['作物', CROPS.map((_, c) => CROP_ITEM0 + c)],
   ['料理', DISHES.map((_, j) => DISH0 + j)],
@@ -2363,9 +2602,51 @@ function take(id, n) {
   if (!has(id, n)) return false;
   for (let i = 0; i < 24 && n; i++) if (INV[i].id === id) {
     const k = Math.min(INV[i].n, n); INV[i].n -= k; n -= k;
-    if (!INV[i].n) INV[i].id = 0;
+    if (!INV[i].n) INV[i] = { id: 0, n: 0 };
   }
   return true;
+}
+// ---- equipment worn: EQ[0..5] 頭 · 身體 · 腳 · 武器 · 飾品 · 飾品 (localStorage voxelE; yours, like the bag) ----
+// GS: what all of it adds up to; gEff(k): that, up to the stat's cap. Used by damage, defence, hearts, 魔力, speed, cooldowns.
+const EQ_PART = [0, 1, 2, 3, 4, 4];
+let EQ = [], GS = {}, eqSel = -1;             // eqSel: the worn piece described on the bag page (-1: a bag slot is)
+function eqReset() { EQ = EQ_PART.map(() => ({ id: 0, n: 0 })); eqChanged(); }
+function eqChanged() {
+  GS = {};
+  for (const k of GKEYS) GS[k] = 0;
+  for (const q of EQ) if (q.id) for (const [k, v] of gearStats(q.id, q.g)) GS[k] += v;
+}
+const gEff = k => Math.min(GS[k] || 0, GSTAT[k].cap || 1e9);
+function eqApply() {                          // after putting something on or taking it off
+  eqChanged();
+  hp = Math.min(hp, maxHp()); rpg.mp = Math.min(rpg.mp, maxMp());
+  drawHP(); drawBar(); rpgHud(); if (invOpen) drawInv();
+}
+function equipSlot(i, want = -1) {            // the bag's slot i goes on (what was worn there takes its place) · want: that worn slot, if it fits
+  const q = INV[i], G = q && IT[q.id] && IT[q.id].gear;
+  if (!G || creative || dead) return -1;
+  let k = EQ_PART[want] === G.p ? want : EQ_PART.indexOf(G.p);
+  if (want < 0 && G.p === 4 && EQ[4].id && !EQ[5].id) k = 5;
+  INV[i] = EQ[k]; EQ[k] = q;
+  toast('🛡 穿上了 ' + slotName(q));
+  eqApply();
+  return k;
+}
+function unequip(k) {                         // into the first empty bag slot (none: it stays on)
+  const q = EQ[k];
+  if (!q || !q.id) return -1;
+  const j = INV.findIndex(s => !s.id);
+  if (j < 0) { toast('背包滿了,脫不下來'); return -1; }
+  INV[j] = q; EQ[k] = { id: 0, n: 0 };
+  toast('脫下了 ' + slotName(q));
+  eqApply();
+  return j;
+}
+function loadEq(a) {                          // the saved equipment, checked: each piece in a slot of its part
+  eqReset();
+  if (Array.isArray(a) && a.length === EQ.length)
+    a.forEach((q, k) => { if (q && isGear(q.id) && IT[q.id].gear.p === EQ_PART[k]) EQ[k] = mkSlot(q.id, 1, cleanG(q.id, q.g)); });
+  eqChanged();
 }
 
 // ---- game state ----------------------------------------------------------------
@@ -2385,9 +2666,9 @@ const tapped = {};                            // keys pressed since the last fra
 
 // ---- save / load ----
 // The world is saved run-length packed (a block id and a run length per byte pair, then base64) under its
-// own keys, voxelW3 / voxelP3 / voxelF3, so a million cells take a few hundred thousand characters. A world
-// saved by the old 32³ versions (voxelW / voxelP / voxelF) is set down in the middle of a new big world; the
-// old keys are left alone as a backup.
+// own keys, voxelW4 / voxelP4 / voxelF4, so four million cells take about 1.2 million characters. A world
+// saved by an older, smaller version (128²: voxelW3 / voxelP3 / voxelF3 · 32³: voxelW / voxelP / voxelF) is set
+// down in the middle of a new world; the old keys are left alone as a backup.
 const bytesToB64 = u => { let t = ''; for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(t); };
 const b64ToBytes = t => { const r = atob(t), u = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return u; };
 // Each tile is packed on its own and the packed bytes are kept; a save only re-packs the tiles that
@@ -2419,27 +2700,29 @@ function packWorldBytes() {                     // the whole world packed (a sav
 }
 const packWorld = () => bytesToB64(packWorldBytes());
 const unpackWorld = t => unpackWorldBytes(b64ToBytes(t));
-function unpackWorldBytes(u) {
+function unpackWorldBytes(u, dst = world, n = SX) {   // n: the world's width and depth (OLD3 for a 128² save, into dst)
+  const zsh = Math.log2(n), ysh = zsh * 2, T = n / TILE;
   let k = 0;
-  for (let tz = 0; tz < TILES_Z; tz++) for (let tx = 0; tx < TILES_X; tx++) {
+  for (let tz = 0; tz < T; tz++) for (let tx = 0; tx < T; tx++) {
     let left = 0, b = 0;
     for (let y = 0; y < SY; y++) for (let z = tz * TILE; z < tz * TILE + TILE; z++)
-      for (let i = y << YSH | z << ZSH | tx * TILE, e = i + TILE; i < e; i++) {
+      for (let i = y << ysh | z << zsh | tx * TILE, e = i + TILE; i < e; i++) {
         if (!left) { if (k + 1 >= u.length) return false; b = u[k]; left = u[k + 1] + 1; k += 2; }
-        world[i] = b; left--;
+        dst[i] = b; left--;
       }
     if (left) return false;                   // a run ran past its tile: not a save of ours
   }
-  tilePacks.fill(null);
+  if (dst === world) tilePacks.fill(null);
   return k === u.length;
 }
 function saveGame() {
   if (net.role === 'guest') { savePockets(); return; }   // in someone else's world: only our bag and wallet are ours to keep
   try {
-    if (worldDirty) { localStorage.voxelW3 = packWorld(); worldDirty = false; }
-    localStorage.voxelP3 = JSON.stringify({ x: P.x, y: P.y, z: P.z, a: P.a, b: P.b });
+    if (worldDirty) { localStorage.voxelW4 = packWorld(); worldDirty = false; }
+    localStorage.voxelP4 = JSON.stringify({ x: P.x, y: P.y, z: P.z, a: P.a, b: P.b });
     localStorage.voxelT = tod;
     localStorage.voxelI = JSON.stringify(INV);
+    localStorage.voxelE = JSON.stringify(EQ);
     saveFarm();
   } catch (e) {}                              // storage may be blocked (private mode, sandboxed preview)
 }
@@ -2448,18 +2731,28 @@ let petNews = true;                           // the save predates pets: say so 
 function loadGame() {
   try {
     const inv = JSON.parse(localStorage.voxelI || 'null');
-    if (Array.isArray(inv) && inv.length === 24 && inv.every(s => s && Number.isInteger(s.id) && Number.isInteger(s.n))) INV = inv;
+    if (Array.isArray(inv) && inv.length === 24 && inv.every(s => s && Number.isInteger(s.id) && Number.isInteger(s.n)))
+      INV = inv.map(q => mkSlot(q.id, q.n, cleanG(q.id, q.g)));
+    loadEq(JSON.parse(localStorage.voxelE || 'null'));
     const pos = (json, dx, dy, dz) => {       // saved position (moved by the offset), or the spawn point
       const p = JSON.parse(json || 'null');
       if (p && [p.x, p.y, p.z, p.a, p.b].every(Number.isFinite)) P = { x: p.x + dx, y: p.y + dy, z: p.z + dz, a: p.a, b: p.b, g: 0 };
       else placeAtSpawn();
     };
     let farm = false;
-    if (localStorage.voxelW3) {
-      if (!unpackWorld(localStorage.voxelW3)) return false;
-      pos(localStorage.voxelP3, 0, 0, 0);
-      try { farm = loadFarm(localStorage.voxelF3); } catch (e) {}   // a broken farm save must not cost the world
+    if (localStorage.voxelW4) {
+      if (!unpackWorld(localStorage.voxelW4)) return false;
+      pos(localStorage.voxelP4, 0, 0, 0);
+      try { farm = loadFarm(localStorage.voxelF4); } catch (e) {}   // a broken farm save must not cost the world
       worldDirty = false;
+    } else if (localStorage.voxelW3) {        // a 128 × 128 world: it becomes the middle of a 256 × 256 one
+      const old = new Uint8Array(OLD3 * OLD3 * SY), d = (SX - OLD3) / 2;
+      if (!unpackWorldBytes(b64ToBytes(localStorage.voxelW3), old, OLD3)) return false;
+      generateWorld(old, { n: OLD3, h: SY, x: d, y: 0, z: d, at: (x, y, z) => y << 14 | z << 7 | x });
+      pos(localStorage.voxelP3, d, 0, d);
+      try { farm = loadFarm(localStorage.voxelF3, i => idx((i & 127) + d, i >> 14, (i >> 7 & 127) + d), d, d); } catch (e) {}
+      loadNote = '🗺 世界變大了!你原本的世界在正中間,四周是新的土地';
+      worldDirty = true;
     } else if (localStorage.voxelW) {         // an old 32³ world: it becomes the middle of a new, bigger one
       const r = atob(localStorage.voxelW);
       if (r.length !== 32768) return false;
@@ -2474,9 +2767,9 @@ function loadGame() {
         const x = i & 31, z = i >> 5 & 31;
         if (old[i] === DIRT && (v1 || !x || !z || x === 31 || z === 31) && (i >> 10 === 31 || old[i + 1024] === AIR)) old[i] = GRASS;
       }
-      generateWorld(old);
+      generateWorld(old, { n: 32, h: 32, x: LEG.x, y: LEG.y, z: LEG.z, at: (x, y, z) => (y * 32 + z) * 32 + x });
       pos(localStorage.voxelP, LEG.x, LEG.y, LEG.z);
-      try { farm = loadFarm(localStorage.voxelF, i => idx((i & 31) + LEG.x, (i >> 10) + LEG.y, (i >> 5 & 31) + LEG.z)); } catch (e) {}
+      try { farm = loadFarm(localStorage.voxelF, i => idx((i & 31) + LEG.x, (i >> 10) + LEG.y, (i >> 5 & 31) + LEG.z), LEG.x, LEG.z); } catch (e) {}
       loadNote = '🗺 世界變大了!你原本的世界在正中間,四周是新的土地';
       worldDirty = true;
     } else return false;
@@ -2753,6 +3046,8 @@ function use2() {                             // right click / E: pets, sleep, h
   if (it.book || it.scroll) return rpgRead(held);
   if (it.bow) return shoot();
   if (it.bp !== undefined) return useBlueprint(o, it.bp);
+  if (it.gear && !creative) { equipSlot(selI); return; }
+  if (it.summon !== undefined) return useSummon(it.summon);
   if (!o) return;
   if (held === 161) { if (b === WATER) { setBlock(i, AIR); swapHeld(162); } return; }
   if (held === 162) {
@@ -3030,18 +3325,39 @@ function fellTrees(x0, z0, x1, z1) {          // whole trees standing in this re
 const mobs = [], arrows = [], MOB_MAX = 14, HP_MAX = 20;
 // monster kinds: health, speed, bite, size (sideways, up), experience, dark cores, how often (out of 100), colours (CPU), eyes
 //   骷髏射手 keeps its distance and shoots (shoot: arrow damage) · 影子 is small and quick · 石巨人 is slow, big and hits hard
+//   reg: only in that region (REGIONS), where it drops mat (60% of the time) · gc, gm, ge: its colour, how much of it, and its
+//   eyes for the GPU renderer
 const MOBK = [
-  { n: '怪物', hp: 12, sp: 2.6, dmg: 3, sx: 1, sy: 1, xp: 15, core: 1, w: 50, c: ['#3a2b50', '#4a3768'], eye: '#ff5a3c' },
-  { n: '骷髏射手', hp: 10, sp: 2.4, dmg: 2, sx: .85, sy: 1, xp: 20, core: 1, w: 22, shoot: 3, c: ['#cfc8b4', '#e6e0d2'], eye: '#7fd0ff' },
-  { n: '影子', hp: 6, sp: 4.2, dmg: 2, sx: .75, sy: .75, xp: 10, core: 1, w: 20, c: ['#17141d', '#262030'], eye: '#c58cff' },
-  { n: '石巨人', hp: 32, sp: 1.7, dmg: 6, sx: 1.35, sy: 1.35, xp: 45, core: 3, w: 8, c: ['#6d6f73', '#878a8e'], eye: '#ffb347' },
+  { n: '怪物', hp: 12, sp: 2.6, dmg: 3, sx: 1, sy: 1, xp: 15, core: 1, w: 50, c: ['#3a2b50', '#4a3768'], eye: '#ff5a3c', gc: [0, 0, 0], gm: 0, ge: [1, .38, .2] },
+  { n: '骷髏射手', hp: 10, sp: 2.4, dmg: 2, sx: .85, sy: 1, xp: 20, core: 1, w: 22, shoot: 3, c: ['#cfc8b4', '#e6e0d2'], eye: '#7fd0ff', gc: [.84, .81, .72], gm: .85, ge: [.5, .82, 1] },
+  { n: '影子', hp: 6, sp: 4.2, dmg: 2, sx: .75, sy: .75, xp: 10, core: 1, w: 20, c: ['#17141d', '#262030'], eye: '#c58cff', gc: [.07, .06, .09], gm: .85, ge: [.78, .55, 1] },
+  { n: '石巨人', hp: 32, sp: 1.7, dmg: 6, sx: 1.35, sy: 1.35, xp: 45, core: 3, w: 8, c: ['#6d6f73', '#878a8e'], eye: '#ffb347', gc: [.43, .44, .46], gm: .8, ge: [1, .7, .28] },
+  { n: '史萊姆', reg: 0, mat: 850, hp: 8, sp: 2.2, dmg: 2, sx: .9, sy: .7, xp: 12, core: 1, w: 30, c: ['#4f9a3c', '#6fc35a'], eye: '#1d3b12', gc: [.36, .72, .3], gm: .9, ge: [.1, .25, .08] },
+  { n: '樹精', reg: 1, mat: 851, hp: 26, sp: 1.9, dmg: 4, sx: 1.2, sy: 1.5, xp: 35, core: 2, w: 35, c: ['#5a3f22', '#3f7a2e'], eye: '#d8ff6a', gc: [.33, .24, .14], gm: .85, ge: [.85, 1, .42] },
+  { n: '木乃伊', reg: 2, mat: 852, hp: 18, sp: 2.5, dmg: 4, sx: 1, sy: 1.05, xp: 28, core: 2, w: 35, c: ['#cdbb8f', '#e3d6b0'], eye: '#ffcf3a', gc: [.82, .76, .6], gm: .9, ge: [1, .8, .25] },
+  { n: '熔岩怪', reg: 3, mat: 853, hp: 30, sp: 2.2, dmg: 7, sx: 1.15, sy: 1.2, xp: 50, core: 3, w: 35, c: ['#3a2422', '#ff6a1e'], eye: '#ffe14a', gc: [.25, .12, .1], gm: .85, ge: [1, .55, .15] },
+  { n: '雪怪', reg: 4, mat: 854, hp: 34, sp: 2.3, dmg: 6, sx: 1.3, sy: 1.4, xp: 45, core: 3, w: 35, c: ['#dfe9f2', '#f5fbff'], eye: '#4aa8ff', gc: [.88, .92, .96], gm: .9, ge: [.3, .65, 1] },
+  // bosses (w 0: never on their own; called with a 召喚石): sk is their move every so often · sd: a slam's damage, within 4.5
+  //   blocks when it lands · ad, an: a volley's arrows (damage, how many)
+  { n: BOSS_N[0], boss: true, reg: 0, hp: 260, sp: 2.4, dmg: 5, sx: 2.3, sy: 1.8, xp: 300, core: 4, w: 0, sk: 'slam', sd: 5, fx: '#7bd36a',
+    c: ['#3f8a30', '#6fd35a'], eye: '#ffe14a', gc: [.32, .7, .26], gm: .92, ge: [1, .88, .3] },
+  { n: BOSS_N[1], boss: true, reg: 1, hp: 360, sp: 1.8, dmg: 7, sx: 2, sy: 2.4, xp: 400, core: 5, w: 0, sk: 'call', fx: '#9ac04a',
+    c: ['#4a3018', '#2f6a22'], eye: '#d8ff6a', gc: [.28, .19, .1], gm: .9, ge: [.85, 1, .42] },
+  { n: BOSS_N[2], boss: true, reg: 2, hp: 320, sp: 2.7, dmg: 6, sx: 1.7, sy: 2, xp: 400, core: 5, w: 0, sk: 'volley', ad: 4, an: 5, fx: '#f0c060',
+    c: ['#b8902a', '#f0d070'], eye: '#4af0ff', gc: [.86, .66, .2], gm: .9, ge: [.3, .95, 1] },
+  { n: BOSS_N[3], boss: true, reg: 3, hp: 460, sp: 2, dmg: 9, sx: 2.4, sy: 2.2, xp: 500, core: 6, w: 0, sk: 'volley', ad: 6, an: 3, fx: '#ff7a2a',
+    c: ['#2a1614', '#ff5a1e'], eye: '#ffe14a', gc: [.2, .08, .06], gm: .9, ge: [1, .6, .1] },
+  { n: BOSS_N[4], boss: true, reg: 4, hp: 520, sp: 2.1, dmg: 9, sx: 2.2, sy: 2.6, xp: 600, core: 6, w: 0, sk: 'slam', sd: 7, fx: '#cfeaff',
+    c: ['#a8c8e0', '#eef8ff'], eye: '#2a7cff', gc: [.7, .82, .92], gm: .9, ge: [.2, .5, 1] },
 ];
+const MOB_XP_MAX = Math.max(...MOBK.map(K => K.xp));
+const glf = v => Number.isInteger(v) ? v.toFixed(1) : String(v);   // a number as a GLSL float
 const mobK = m => MOBK[m.k] || MOBK[0];
 let killXp = 15;                              // what the last monster hurtMob finished off was worth
 let mobSeq = 0;                               // monster ids (guests follow them by id)
 let hp = HP_MAX, dead = false, hurtT = 0, regenT = 0, swingT = 0, shakeT = 0, spawnT = 2.5;
 
-function mobHits(m) {
+function mobHits(m) {                         // (a boss too: a bigger body got stuck in trees and houses twice as often)
   for (let y = m.y | 0; y <= (m.y + 1.6 | 0); y++)
     for (let z = m.z - .3 | 0; z <= (m.z + .3 | 0); z++)
       for (let x = m.x - .3 | 0; x <= (m.x + .3 | 0); x++)
@@ -3066,8 +3382,10 @@ function spawnMob() {                         // night only, on solid ground, in
     if (y < 0 || lightAt(x, y, z) > 6 || blockAt(x, y, z) === WATER) continue;   // torchlight keeps them away
     if (SHAPE[blockAt(x, y - 1, z)]) continue;                       // not on roofs and half slabs
     if (petNear('dragon', x + .5, y, z + .5, 16, 16)) continue;       // and so does a tamed dragon
-    let roll = Math.random() * 100, k = 0;
-    while (k < MOBK.length - 1 && (roll -= MOBK[k].w) >= 0) k++;
+    const reg = regionAt(x, z), wt = K => K.reg === undefined || K.reg === reg ? K.w : 0;   // the region's own monster, and the usual ones
+    let roll = Math.random() * MOBK.reduce((s, K) => s + wt(K), 0), k = 0;
+    for (; k < MOBK.length; k++) if ((roll -= wt(MOBK[k])) < 0) break;
+    if (k === MOBK.length) k = 0;
     mobs.push({ id: ++mobSeq, k, x: x + .5, y, z: z + .5, vy: 0, hp: MOBK[k].hp, gr: 0, ht: 0, ck: 0, jc: 0, bn: 0 });
     return;
   }
@@ -3082,17 +3400,31 @@ function lineBlockedFrom(x0, y0, z0, x1, y1, z1) {   // a solid block between tw
   return false;
 }
 function hurtMob(m, dmg, fx = P.x, fz = P.z) {   // damage with knockback away from whoever hit it; true when it dies
+  const K = mobK(m);
   m.hp -= dmg; m.ht = .25;
-  const dx = m.x - fx, dz = m.z - fz, l = Math.sqrt(dx * dx + dz * dz) || 1;
-  m.x += dx / l * .45; m.z += dz / l * .45;
-  if (mobHits(m)) { m.x -= dx / l * .45; m.z -= dz / l * .45; }
-  if (m.hp <= 0) { const K = mobK(m); killXp = K.xp; give(102, K.core + (Math.random() < .35 ? 1 : 0)); return true; }
+  if (!K.boss) {                                 // (a boss stands its ground)
+    const dx = m.x - fx, dz = m.z - fz, l = Math.sqrt(dx * dx + dz * dz) || 1;
+    m.x += dx / l * .45; m.z += dz / l * .45;
+    if (mobHits(m)) { m.x -= dx / l * .45; m.z -= dz / l * .45; }
+  }
+  if (m.hp <= 0) {
+    killXp = K.xp;
+    if (K.boss) { bossDown(m, K); return true; }
+    give(102, K.core + (Math.random() < .35 ? 1 : 0));
+    if (K.mat && Math.random() < .6) spawnDrop(K.mat, 1, m.x, m.y + .5, m.z, 0, 3, 0, .4);   // the region's material, on the ground
+    if (Math.random() < (K.mat ? .06 : .03)) {   // now and then a piece of the region's set (better than made ones, mostly)
+      const id = GEAR0 + (2 + regionAt(m.x | 0, m.z | 0)) * 10 + Math.floor(Math.random() * GPART.length);
+      spawnDrop(id, 1, m.x, m.y + .5, m.z, 0, 3.4, 0, .4, rollGear('drop'));
+    }
+    return true;
+  }
   return false;
 }
 function hurtPlayer(n, fx, fz, by) {           // fx, fz: knocked away from there (multiplayer hits) · by: who, for the message
   if (creative || dead) return;
   if (rpg.bf.wall > 0) { puff(P.x, P.y + 1, P.z, '#9cc8ff', 4, .5, 1.2); return; }   // 盾牆: nothing gets through
   if (facEff('dr')) n = Math.max(1, Math.round(n * (1 - facEff('dr'))));
+  if (gEff('def')) n = Math.max(1, Math.round(n * (1 - gEff('def') / 100)));   // equipment 防禦
   if (rpg.bf.ward > 0) {                      // 光盾 takes what it can
     const a = Math.min(n, rpg.wd || 0);
     rpg.wd -= a; n -= a;
@@ -3115,8 +3447,9 @@ function mobUnderAim() {                      // the nearest monster in reach: i
   for (let i = 0; i < mobs.length; i++) {
     const m = mobs[i], K = mobK(m), dx = m.x - P.x, dy = m.y + .8 * K.sy - ey, dz = m.z - P.z;
     const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (d > 3.2) continue;                                             // reach
-    if (aimDir ? rayBox(P.x, ey, P.z, lx, ly, lz, m.x - .45 * K.sx, m.y - .1, m.z - .45 * K.sx, m.x + .45 * K.sx, m.y + 1.9 * K.sy, m.z + .45 * K.sx) > 3.8
+    const far = K.boss ? .5 * K.sx : 0;                                  // (a boss is big: a little further)
+    if (d > 3.2 + far) continue;                                       // reach
+    if (aimDir ? rayBox(P.x, ey, P.z, lx, ly, lz, m.x - .45 * K.sx, m.y - .1, m.z - .45 * K.sx, m.x + .45 * K.sx, m.y + 1.9 * K.sy, m.z + .45 * K.sx) > 3.8 + far
                : (dx * lx + dy * ly + dz * lz) / d < .55) continue;    // under the finger · roughly in front
     if (d < bestD) { bestD = d; best = i; }
   }
@@ -3142,7 +3475,9 @@ function shoot() {
 }
 function tickSelf(h) {                        // your own timers: hurt flash, swing, shake, health coming back (a guest runs only this)
   hurtT = Math.max(0, hurtT - h); swingT = Math.max(0, swingT - h); shakeT = Math.max(0, shakeT - h);
+  regionTick();
   rpgTick(h);
+  bossHud(h);
   if (!dead && hp < maxHp()) { regenT += h; if (regenT > 4) { regenT = 0; hp = Math.min(maxHp(), hp + 1); } }
   if (creative) hp = maxHp();
 }
@@ -3150,25 +3485,33 @@ function tickEntities(h) {                    // one sub-step of h seconds (need
   const { dayf, sunEl } = sky;
   if (settings.peace && mobs.length) mobs.length = 0;               // peaceful mode: no monsters
   for (let i = mobs.length; i--;) {
-    const m = mobs[i];
+    const m = mobs[i], K = mobK(m);
     m.ht = Math.max(0, m.ht - h); m.ck = Math.max(0, m.ck - h); m.jc = Math.max(0, m.jc - h);
-    if (dayf > .5 && sunEl > .15 && !shadowRay(m.x, m.y + 1.7, m.z)) {   // daylight burns them
+    if (!K.boss && dayf > .5 && sunEl > .15 && !shadowRay(m.x, m.y + 1.7, m.z)) {   // daylight burns them (not a boss)
       m.bn += h;
       if (m.bn > 1.6) { m.hp -= 6; m.bn = 0; m.ht = .25; if (m.hp <= 0) { mobs.splice(i, 1); continue; } }
     } else m.bn = 0;
     m.vy -= 18 * h;
     const tg = mobTarget(m);                  // the nearest player it can go for (alone: you)
     if (tg) {                                                        // chase (a skeleton: keep 5–9 blocks off and shoot)
-      const K = mobK(m), dx = tg.x - m.x, dz = tg.z - m.z, dy = tg.y - m.y, d = tg.d;
-      const sp = K.shoot ? (d > 9 ? K.sp : d < 5 ? -K.sp : 0) : d > 1.4 * K.sx ? K.sp : 0, mx = dx / (d || 1) * sp * h, mz = dz / (d || 1) * sp * h;
+      const dx = tg.x - m.x, dz = tg.z - m.z, dy = tg.y - m.y, d = tg.d, ksp = m.rg ? K.sp * 1.3 : K.sp;   // (an angry boss: faster)
+      const sp = K.shoot ? (d > 9 ? ksp : d < 5 ? -ksp : 0) : d > 1.4 * K.sx ? ksp : 0, mx = dx / (d || 1) * sp * h, mz = dz / (d || 1) * sp * h;
       const px = m.x, pz = m.z;
       mobMove(m, mx, m.vy * h, mz);
-      if (m.gr && !m.jc && Math.abs(m.x - px) + Math.abs(m.z - pz) < Math.abs(mx) + Math.abs(mz) - 1e-4) { m.vy = 7.4; m.jc = .6; }  // blocked: hop
+      if (m.gr && !m.jc && Math.abs(m.x - px) + Math.abs(m.z - pz) < Math.abs(mx) + Math.abs(mz) - 1e-4) { m.vy = K.boss ? 10 : 7.4; m.jc = .6; }  // blocked: hop (a boss higher)
       if (K.shoot) {
         if (d < 14 && !m.ck && !lineBlockedFrom(m.x, m.y + 1.5, m.z, tg.x, tg.y + 1.2, tg.z)) { m.ck = 2.2; mobShoot(m, tg, K.shoot); }
-      } else if (d < 1.5 * K.sx && Math.abs(dy) < 2 && !m.ck) { m.ck = 1; if (tg.id === 1) hurtPlayer(K.dmg); else netHurt(tg.id, K.dmg, m.x, m.z); }
+      } else if (d < 1.5 * K.sx && Math.abs(dy) < 2 + (K.boss ? 1 : 0) && !m.ck) {
+        const by = K.boss ? K.n : undefined;
+        m.ck = K.boss ? 1.4 : 1;
+        if (tg.id === 1) hurtPlayer(K.dmg, by && m.x, by && m.z, by); else netHurt(tg.id, K.dmg, m.x, m.z, by);
+      }
     } else mobMove(m, 0, m.vy * h, 0);
-    if (m.y < -8 || farFromAll(m.x, m.z, 64)) mobs.splice(i, 1);      // fell out, or left far behind
+    if (K.boss) bossTick(m, K, tg, h);
+    if (m.y < -8 || farFromAll(m.x, m.z, 64)) {                         // fell out, or left far behind
+      if (K.boss) bossSay('👑 ' + K.n + ' 離開了(大家都走遠了)');
+      mobs.splice(i, 1);
+    }
   }
   for (let i = arrows.length; i--;) {
     const a = arrows[i];
@@ -3213,7 +3556,110 @@ function tickEntities(h) {                    // one sub-step of h seconds (need
   tickSelf(h);
   spawnT -= h;
   if (spawnT <= 0) { spawnT = 2.5; if (dayf < .25 && (!creative || net.players.size) && !settings.peace) spawnMob(); }
-  if (dayf > .6 && mobs.length && Math.random() < h * .15) mobs.pop();
+  if (dayf > .6 && mobs.length && !mobK(mobs[mobs.length - 1]).boss && Math.random() < h * .15) mobs.pop();
+}
+
+// ---- bosses: one in each region, called with its 召喚石 and only there; not in 和平模式 (nor in creative mode, where no
+//      monster comes for you). One at a time in a world, first in mobs (the GPU draws the first 14). Its health grows with
+//      the players in the world when it comes (mx: 1 + 0.75 more for each one more player), and as many pieces of the
+//      region's set fall when it goes down (史詩 or 傳說), so each can have one. It doesn't burn in the sun, isn't knocked
+//      back, and leaves only when nobody is within 64 blocks. Not saved: closing the world sends it away.
+//   m.mx full health · m.pl players when it came · m.sc seconds to its next move · m.sl a slam in the air · m.rg angry (half
+//   its health gone: 1.3 × as fast, moves come sooner)
+const bossKind = r => MOBK.findIndex(K => K.boss && K.reg === r);
+const bossNow = () => mobs.find(m => mobK(m).boss) || null;
+function bossWhyNot(r, x, z) {                 // '' when r's boss could come here now
+  const K = MOBK[bossKind(r)], here = regionAt(x | 0, z | 0), b = bossNow();
+  if (settings.peace) return '和平模式不能叫 Boss';
+  if (here !== r) return K.n + '只在' + REGIONS[r].ic + REGIONS[r].n + '叫得出來(這裡是' + REGIONS[here].n + ')';
+  if (b) return mobK(b).n + '還在,先打倒牠';
+  return '';
+}
+function bossSay(s) {                          // host (or alone): a big note for everyone
+  toast(s, 'big');
+  if (net.role === 'host') { chatSys(s); netAll({ t: 'boss', say: s }); }
+}
+function bossSpawn(r, x, y, z, a, who) {       // host (or alone): r's boss a few blocks in front of (x, y, z); '' or why not
+  const why = bossWhyNot(r, x, z);
+  if (why) return why;
+  const k = bossKind(r), K = MOBK[k];
+  for (const d of [5, 4, 6, 3, 7]) for (const o of [0, .6, -.6, 1.2, -1.2, 3.14]) {
+    const px = Math.floor(x + Math.sin(a + o) * d) + .5, pz = Math.floor(z + Math.cos(a + o) * d) + .5;
+    if (px < 2 || pz < 2 || px > SX - 2 || pz > SZ - 2) continue;
+    for (let gy = Math.min(SY - 4, (y | 0) + 6); gy > Math.max(0, (y | 0) - 8); gy--) {
+      if (!solidAt(px, gy - 1, pz) || blockAt(px | 0, gy, pz | 0) === WATER) continue;
+      const n = 1 + net.players.size, mx = Math.round(K.hp * (1 + .75 * (n - 1)));
+      const m = { id: ++mobSeq, k, x: px, y: gy, z: pz, vy: 0, hp: mx, mx, pl: n, gr: 0, ht: 0, ck: 1.5, jc: 0, bn: 0, sc: 4, sl: 0, rg: 0 };
+      if (mobHits(m)) break;
+      while (mobs.length >= MOB_MAX) mobs.pop();             // (room for it: the last ordinary one goes)
+      mobs.unshift(m);
+      puff(px, gy + 1, pz, K.fx, 16, 1.4, 2.4);
+      bossSay('👑 ' + K.n + ' 出現了!' + (net.role ? '(' + who + ' 叫的' + (n > 1 ? ',' + n + ' 個人,生命 ' + mx : '') + ')' : ''));
+      return '';
+    }
+  }
+  return '這裡太擠了,找個空曠一點的地方';
+}
+function useSummon(r) {                         // right-click a 召喚石
+  if (creative) { showHint('創造模式叫不出 Boss(怪物不會打創造模式的人)', 2); return; }
+  const why = bossWhyNot(r, P.x, P.z);
+  if (why) { showHint(why, 2); return; }
+  swingT = .18;
+  if (net.role === 'guest') { netSend(netHost(), Object.assign({ t: 'boss', r }, mySpot())); return; }   // the host has the monsters
+  const no = bossSpawn(r, P.x, P.y, P.z, P.a, net.name);
+  if (no) showHint(no, 2); else takeHeld();
+}
+function bossTick(m, K, tg, h) {               // host: a boss's own moves
+  if (!m.rg && m.hp < m.mx / 2) { m.rg = 1; bossSay('👑 ' + K.n + ' 發怒了!變得更快'); }
+  if (m.sl === 2 && !m.gr) m.sl = 1;                                    // a slam: up in the air…
+  if (m.sl === 1 && m.gr) { m.sl = 0; bossSlam(m, K); }                 // …and down on everyone near
+  if (!tg || (m.sc -= h) > 0) return;
+  m.sc = (K.sk === 'call' ? 12 : K.sk === 'slam' ? 6 : 4) * (m.rg ? .6 : 1);
+  if (K.sk === 'slam') { if (m.gr) { m.vy = 10; m.sl = 2; } else m.sc = .5; }
+  else if (K.sk === 'call') {                                           // two of the region's own monsters
+    const k = MOBK.findIndex(Q => !Q.boss && Q.reg === K.reg);
+    for (let j = 0; j < 2 && mobs.length < MOB_MAX; j++) {
+      const a = Math.random() * 6.2832, o = { id: ++mobSeq, k, x: m.x + Math.cos(a) * 2.2, y: m.y + .2, z: m.z + Math.sin(a) * 2.2, vy: 0, hp: MOBK[k].hp, gr: 0, ht: 0, ck: 1, jc: 0, bn: 0 };
+      if (!mobHits(o)) { mobs.push(o); puff(o.x, o.y + 1, o.z, K.fx, 8, .8, 1.8); }
+    }
+  } else {                                                              // a fan of arrows at whoever it goes for
+    const y0 = m.y + 1.3 * K.sy, dx = tg.x - m.x, dy = tg.y + 1.2 - y0, dz = tg.z - m.z, d = Math.hypot(dx, dz) || 1, v = 18, t = d / v;
+    for (let j = 0; j < K.an; j++) {
+      const o = (j - (K.an - 1) / 2) * .2, c = Math.cos(o), s = Math.sin(o), ux = dx / d, uz = dz / d;
+      arrows.push({ x: m.x, y: y0, z: m.z, vx: (ux * c - uz * s) * v, vy: dy / t + 8 * t, vz: (ux * s + uz * c) * v, life: 3, d: K.ad, mob: 1 });
+    }
+    puff(m.x, y0, m.z, K.fx, 10, .9, 2);
+  }
+}
+function bossSlam(m, K) {                      // host: a boss lands: everyone within 4.5 blocks (and not far above or below) is hit
+  const near = (x, y, z) => Math.hypot(x - m.x, z - m.z) < 4.5 && Math.abs(y - m.y) < 2.5;
+  if (!dead && !creative && near(P.x, P.y, P.z)) hurtPlayer(K.sd, m.x, m.z, K.n);
+  for (const q of net.players.values()) if (!q.dead && !q.cr && near(q.x, q.y, q.z)) netHurt(q.id, K.sd, m.x, m.z, K.n);
+  for (let j = 0; j < 14; j++) { const a = j / 14 * 6.2832; puff(m.x + Math.cos(a) * 3, m.y + .2, m.z + Math.sin(a) * 3, K.fx, 2, .6, 1.4); }
+  rpgFx('boom', m.x, m.y + .3, m.z);
+  netAll({ t: 'fx', k: 'boom', x: r2(m.x), y: r2(m.y + .3), z: r2(m.z) });
+  if (Math.hypot(P.x - m.x, P.z - m.z) < 10) shakeT = .35;
+}
+function bossDown(m, K) {                       // host: a boss is defeated: one piece of its region's set for each player who was there
+  const n = m.pl || 1, at = (it, c, g) => spawnDrop(it, c, m.x, m.y + 1, m.z, (Math.random() - .5) * 4, 4.5, (Math.random() - .5) * 4, .8, g);
+  for (let j = 0; j < n; j++) at(GEAR0 + (2 + K.reg) * 10 + Math.floor(Math.random() * GPART.length), 1, rollGear('boss'));
+  at(MAT0 + K.reg, 3 + n); at(102, K.core + 2 * (n - 1));
+  puff(m.x, m.y + 1.5, m.z, K.fx, 24, 1.6, 3);
+  bossSay('👑 打倒了 ' + K.n + '!' + (n > 1 ? '地上有 ' + n + ' 件裝備,一人一件' : '牠掉了一件裝備'));
+}
+let bossHudT = 0, lastBossHud = '';
+function bossHud(h) {                           // the nearest boss within 48 blocks: its name and health, at the top
+  if ((bossHudT += h) < .1) return;
+  bossHudT = 0;
+  let b = null, bd = 48;
+  for (const m of mobs) if (mobK(m).boss) { const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd) { bd = d; b = m; } }
+  const mx = b ? b.mx || mobK(b).hp : 0, key = b ? b.id + ':' + Math.max(0, Math.ceil(b.hp)) + ':' + mx : '';
+  if (key === lastBossHud) return;
+  lastBossHud = key;
+  document.body.classList.toggle('boss', !!b);
+  if (!b) return;
+  $('bossn').textContent = '👑 ' + mobK(b).n + '  ' + Math.max(0, Math.ceil(b.hp)) + ' / ' + mx;
+  $('bossf').style.width = (Math.max(0, b.hp) / mx * 100).toFixed(1) + '%';
 }
 
 // ---- things on the ground, and chests ----
@@ -3228,34 +3674,35 @@ let dropSeq = 0, dropMergeT = 0;
 function newDrop(it, n, x, y, z, vx = 0, vy = 0, vz = 0, pick = 0) {
   return { id: ++dropSeq, it, n, x, y, z, vx, vy, vz, pick, rest: false, mt: 0, mag: false, t: fxRand() * 6.283, ask: 0 };
 }
-function spawnDrop(it, n, x, y, z, vx, vy, vz, pick) {   // host / alone: one more item in the world (past DROP_MAX the oldest goes)
-  if (!IT[it] || !(n > 0)) return null;
+function spawnDrop(it, n, x, y, z, vx, vy, vz, pick, g) {   // host / alone: one more item in the world (past DROP_MAX the oldest goes)
+  if (!IT[it] || !(n > 0)) return null;                  // (g: a piece of equipment's own stats)
   if (drops.length >= DROP_MAX) drops.shift();
   const d = newDrop(it, n, Math.max(1 + DROP_R, Math.min(SX - 1 - DROP_R, x)), Math.max(0, y),
                     Math.max(1 + DROP_R, Math.min(SZ - 1 - DROP_R, z)), vx, vy, vz, pick);
+  if (g) d.g = g;
   drops.push(d);
   return d;
 }
 const dropHits = (x, y, z) => !boxFree(x - DROP_R, x + DROP_R, y, y + DROP_H, z - DROP_R, z + DROP_R);
 // out of the hands of someone standing at (x, y, z) and looking a / b: from just in front of the eyes, forward and up a little.
 // Looking steeply down (or up) it would land within reach and come straight back, so it goes 2–3 blocks whatever the angle.
-function tossFrom(x, y, z, a, b, it, n) {
+function tossFrom(x, y, z, a, b, it, n, g) {
   b = Math.max(-.35, Math.min(.8, b));
   const cp = Math.cos(b), lx = Math.sin(a) * cp, ly = Math.sin(b), lz = Math.cos(a) * cp, s = 4 + fxRand() * .5;
   let px = x + lx * .3, py = y + EYE - .45 + ly * .3, pz = z + lz * .3;
   if (dropHits(px, py, pz)) { px = x; py = y + .9; pz = z; }         // nose against a wall: from the middle of you
-  return spawnDrop(it, n, px, py, pz, lx * s, ly * s + 1.6, lz * s, 1.5);
+  return spawnDrop(it, n, px, py, pz, lx * s, ly * s + 1.6, lz * s, 1.5, g);
 }
 const mySpot = () => ({ px: r2(P.x), py: r2(P.y), pz: r2(P.z), pa: r2(P.a), pb: r2(P.b) });   // where you stand and look, for the host
                                                                                               // (p…: a chest op's own a is its kind)
-function throwItem(it, n) {                   // n of something leave your hands (a guest's are made by the host)
-  if (net.role === 'guest') netSend(netHost(), Object.assign({ t: 'toss', it, n }, mySpot()));
-  else tossFrom(P.x, P.y, P.z, P.a, P.b, it, n);
+function throwItem(it, n, g) {                // n of something leave your hands (a guest's are made by the host)
+  if (net.role === 'guest') netSend(netHost(), Object.assign({ t: 'toss', it, n, g: g || undefined }, mySpot()));
+  else tossFrom(P.x, P.y, P.z, P.a, P.b, it, n, g);
   swingT = .18;
 }
-function dropAtFeet(it, n) {                  // what a full bag had no room for waits at your feet
-  if (net.role === 'guest') netSend(netHost(), Object.assign({ t: 'toss', it, n, feet: 1 }, mySpot()));
-  else spawnDrop(it, n, P.x, P.y + .2, P.z, 0, 1.2, 0, 2);
+function dropAtFeet(it, n, g) {               // what a full bag had no room for waits at your feet
+  if (net.role === 'guest') netSend(netHost(), Object.assign({ t: 'toss', it, n, feet: 1, g: g || undefined }, mySpot()));
+  else spawnDrop(it, n, P.x, P.y + .2, P.z, 0, 1.2, 0, 2, g);
 }
 function throwHeld(all) {                     // Q: one of what you hold · Shift+Q: all of them (creative: out of thin air)
   if (dead) return;
@@ -3264,16 +3711,16 @@ function throwHeld(all) {                     // Q: one of what you hold · Shif
   if (creative) { throwItem(it, all ? maxStack(it) : 1); return; }
   const s = INV[selI], n = all ? s.n : 1;
   s.n -= n; if (!s.n) INV[selI] = { id: 0, n: 0 };
-  throwItem(it, n);
+  throwItem(it, n, s.g);
   drawBar(); if (invOpen) drawInv();
 }
 function throwSlot(i, all) {                  // out of the bag: 丟出, or the stack dragged out of the panel
   const s = INV[i];
   if (!s || !s.id) return;
-  const it = s.id, n = all ? s.n : 1;
+  const it = s.id, n = all ? s.n : 1, name = slotName(s);
   s.n -= n; if (!s.n) INV[i] = { id: 0, n: 0 };
-  throwItem(it, n);
-  toast('丟出了 ' + nameOf(it) + (n > 1 ? ' ×' + n : '') + '(走過去就能撿回來)');
+  throwItem(it, n, s.g);
+  toast('丟出了 ' + name + (n > 1 ? ' ×' + n : '') + '(走過去就能撿回來)');
   drawBar(); if (invOpen) drawInv();
 }
 let pickNote = { it: 0, n: 0, t: 0 };
@@ -3298,7 +3745,7 @@ function tickDrops(h) {                       // host / alone, with the physics 
       if (!me || dl > 3) d.mag = false;       // you got away from it: it falls again
       else if (dl < .5) {
         const n = roomFor(d.it, d.n);
-        if (n) { give(d.it, n); pickedUp(d.it, n); d.n -= n; }
+        if (n) { give(d.it, n, d.g); pickedUp(d.it, n); d.n -= n; }
         if (!d.n) { drops.splice(k, 1); continue; }
         d.mag = false; d.pick = 1;            // no room for the rest
       } else { const q = Math.min(1, h * 12); d.x += dx * q; d.y += dy * q; d.z += dz * q; d.vx = d.vy = d.vz = 0; continue; }
@@ -3387,7 +3834,7 @@ function chestGone(i) {                       // the chest at i is no more: what
   if (!s) return;
   const x = ixOf(i) + .5, y = iyOf(i) + .3, z = izOf(i) + .5;
   for (const q of s) if (q.id) spawnDrop(q.id, q.n, x + (fxRand() - .5) * .4, y, z + (fxRand() - .5) * .4,
-                                         (fxRand() - .5) * 2.4, 2 + fxRand() * 2, (fxRand() - .5) * 2.4, .6);
+                                         (fxRand() - .5) * 2.4, 2 + fxRand() * 2, (fxRand() - .5) * 2.4, .6, q.g);
 }
 // What can be done to a chest, as ops on its slots. got(it, n, to): items going from the chest to the player (to: the bag
 // slot they were dragged to, -1: wherever they fit). Put and swap carry items the player has already let go of. The host
@@ -3397,30 +3844,32 @@ function chestGone(i) {                       // the chest at i is no more: what
 //   put  {k, it, n, to}         into slot k only (k = -1: wherever it fits, same items first); what doesn't fit goes back
 //   swap {k, it, n, to, w, wn}  slot k, if it still holds wn of w, for these; else as put anywhere
 //   move {k, j}                 slot k onto slot j: merged if the same item, else swapped
-//   toss {k, it, n}             up to n from slot k, thrown out in front of the player: returns [it, n]
+//   toss {k, it, n}             up to n from slot k, thrown out in front of the player: returns [it, n, g]
+// (put and swap carry g, a piece of equipment's own stats; got(it, n, to, g) and toss hand back the slot's)
 function chestApply(s, op, got) {
   const ok = k => Number.isInteger(k) && k >= 0 && k < CHEST_SLOTS, it = op.it | 0, n = op.n | 0, to = Number.isInteger(op.to) ? op.to : -1;
+  const g = cleanG(it, op.g);
   const item = it > 0 && !!IT[it] && n > 0 && n <= maxStack(it);
   const fill = (k, left) => {                 // as many as fit into slot k
     const q = s[k];
     if (q.id && q.id !== it) return left;
     const c = Math.min(left, maxStack(it) - q.n);
-    if (c > 0) { s[k] = { id: it, n: q.n + c }; left -= c; }
+    if (c > 0) { s[k] = mkSlot(it, q.n + c, g); left -= c; }
     return left;
   };
   if (op.a === 'take' || op.a === 'toss') {
     if (!ok(op.k) || !item || s[op.k].id !== it) return null;
-    const c = Math.min(n, s[op.k].n), left = s[op.k].n - c;
-    s[op.k] = left ? { id: it, n: left } : { id: 0, n: 0 };
-    if (op.a === 'toss') return [it, c];
-    got(it, c, to);
+    const c = Math.min(n, s[op.k].n), left = s[op.k].n - c, wg = s[op.k].g || 0;
+    s[op.k] = left ? mkSlot(it, left, wg) : { id: 0, n: 0 };
+    if (op.a === 'toss') return [it, c, wg];
+    got(it, c, to, wg);
   } else if (op.a === 'put' || op.a === 'swap') {
     if (!item) return null;
     let left = n;
     if (op.a === 'swap' && ok(op.k) && s[op.k].id && s[op.k].id === (op.w | 0) && s[op.k].n === (op.wn | 0)) {
       const w = s[op.k];
-      s[op.k] = { id: it, n };
-      got(w.id, w.n, to);
+      s[op.k] = mkSlot(it, n, g);
+      got(w.id, w.n, to, w.g || 0);
       return null;
     }
     if (op.a === 'put' && ok(op.k)) left = fill(op.k, left);
@@ -3428,32 +3877,32 @@ function chestApply(s, op, got) {
       for (let k = 0; k < CHEST_SLOTS && left; k++) if (s[k].id === it) left = fill(k, left);
       for (let k = 0; k < CHEST_SLOTS && left; k++) if (!s[k].id) left = fill(k, left);
     }
-    if (left) got(it, left, to);
+    if (left) got(it, left, to, g);
   } else if (op.a === 'move') {
     if (!ok(op.k) || !ok(op.j) || op.k === op.j) return null;
     const a = s[op.k], b = s[op.j];
-    if (a.id && a.id === b.id) {
+    if (a.id && a.id === b.id && b.n < maxStack(a.id)) {
       const c = Math.min(a.n, maxStack(a.id) - b.n);
       s[op.j] = { id: b.id, n: b.n + c }; s[op.k] = a.n - c ? { id: a.id, n: a.n - c } : { id: 0, n: 0 };
     } else { s[op.k] = b; s[op.j] = a; }
   }
   return null;
 }
-function gotItems(it, n, to) {                // items out of a chest for us: into the slot they were dragged to, else anywhere
+function gotItems(it, n, to, g) {             // items out of a chest for us: into the slot they were dragged to, else anywhere
   if (creative) { if (to >= 0 && to < 6) setCreativeSlot(to, it); return; }   // creative: that hotbar slot holds the kind
   if (to >= 0 && to < 24) {
     const s = INV[to], c = Math.min(n, maxStack(it) - (s.id === it ? s.n : s.id ? maxStack(it) : 0));
-    if (c > 0) { INV[to] = { id: it, n: (s.id === it ? s.n : 0) + c }; n -= c; }
+    if (c > 0) { INV[to] = mkSlot(it, (s.id === it ? s.n : 0) + c, g); n -= c; }
   }
-  if (n > 0) give(it, n);                     // (whatever a full bag can't hold waits at your feet)
+  if (n > 0) give(it, n, g);                    // (whatever a full bag can't hold waits at your feet)
   drawBar(); if (invOpen) drawInv();
 }
-const packSlots = s => s.flatMap(q => [q.id, q.n]);
+const packSlots = s => s.flatMap(q => [q.id, q.n, q.g || 0]);
 function unpackSlots(a) {                     // a chest as the host sent it, checked
   const s = emptySlots();
   if (Array.isArray(a)) for (let k = 0; k < CHEST_SLOTS; k++) {
-    const id = a[k * 2], n = a[k * 2 + 1];
-    if (Number.isInteger(id) && IT[id] && Number.isInteger(n) && n > 0) s[k] = { id, n: Math.min(n, maxStack(id)) };
+    const id = a[k * 3], n = a[k * 3 + 1];
+    if (Number.isInteger(id) && IT[id] && Number.isInteger(n) && n > 0) s[k] = mkSlot(id, Math.min(n, maxStack(id)), cleanG(id, a[k * 3 + 2]));
   }
   return s;
 }
@@ -3474,7 +3923,7 @@ const harvested = new Array(CROPS.length).fill(0);
 const buffs = {};                             // effect → seconds left
 const season = () => Math.floor((day - 1) / DAYS_PER_SEASON) % 4;
 const inSeason = c => CROPS[c].s >> season() & 1;
-const maxHp = () => HP_MAX + (buffs.hp > 0 ? 4 : 0) + rpgHp();
+const maxHp = () => HP_MAX + (buffs.hp > 0 ? 4 : 0) + rpgHp() + gEff('hp') * 2;
 
 // ---- jobs: 劍士 · 弓手 · 魔法師 · 召喚師. Levels, 魔力 (MP), two skills each (one from the start, one from a skill book),
 //      and 熟練度: the more a skill is used, the stronger it gets and the sooner it is ready again.
@@ -3663,8 +4112,8 @@ function showFacPick() {                      // at Lv FAC_LV (or 選派系 / �
 }
 const isSumm = k => SKILLS[k].job === 'summ';
 const skMp = k => Math.max(1, Math.round(SKILLS[k].mp * (isSumm(k) ? 1 - facEff('mpm') : 1)));
-const skCd = k => SKILLS[k].cd * skCdMul(k) * (isSumm(k) ? 1 - facEff('cd') : 1) * (1 - facEff('cd_' + k));
-const sumMods = () => ({ dm: 1 + facEff('dm'), lm: 1 + facEff('lm'), ex: facEff('ex') ? 1 : 0, fm: 1 + facEff('fm'), el: facEff('el') ? 1 : 0 });
+const skCd = k => SKILLS[k].cd * skCdMul(k) * (isSumm(k) ? 1 - facEff('cd') : 1) * (1 - facEff('cd_' + k)) * (1 - gEff('cdr') / 100);
+const sumMods = () => ({ dm: (1 + facEff('dm')) * gAtk(), lm: 1 + facEff('lm'), ex: facEff('ex') ? 1 : 0, fm: (1 + facEff('fm')) * gAtk(), el: facEff('el') ? 1 : 0 });
 const skAll = () => { const J = JOBS[rpg.job], f = facOf(); return f && rpg.learn.includes(f.sk) ? J.sk.concat(f.sk) : J.sk; };   // what can go on the buttons
 const skBar = () => { const b = rpg.bar[rpg.job], all = skAll(); return b && b.length === 2 && b[0] !== b[1] && b.every(k => all.includes(k)) ? b : JOBS[rpg.job].sk; };
 function skBarPut(k, i) {                     // put skill k on button i; whatever was there goes where k was (or off the buttons)
@@ -3677,7 +4126,7 @@ function skBarPut(k, i) {                     // put skill k on button i; whatev
 }
 let castK = '', castT = 0, rpgHudT = 0, jobPicking = false;
 const rpgHp = () => rpg.job ? (rpg.lv / 5 | 0) * 2 + JOBS[rpg.job].hp + facEff('hp') : 0;   // one more heart at Lv 5, 10, 15 …
-const maxMp = () => 30 + (rpg.lv - 1) * 2 + (rpg.job ? JOBS[rpg.job].mp + facEff('mp') : 0);
+const maxMp = () => 30 + (rpg.lv - 1) * 2 + (rpg.job ? JOBS[rpg.job].mp + facEff('mp') : 0) + gEff('mp');
 const jobIdx = () => JOB_KEYS.indexOf(rpg.job);
 const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -3696,6 +4145,17 @@ RCP.push(
   [[[106, 1], [105, 2]], [821, 1], '鑽石×1+鐵錠×2 → 高級修練卷軸'],
 );
 CAT.push(['職業', [800, 810, 811, 812, 813, 820, 821]]);
+for (const [s, S] of GSETS.entries()) {       // equipment recipes: iron and diamond as they are, a region's with its material and iron
+  const M = S.mat, list = S.reg === undefined
+    ? (M === 105 ? [[[M, 5]], [[M, 8]], [[M, 4]], [[M, 3], [103, 1]], [[M, 2], [102, 2]]]
+                 : [[[M, 3]], [[M, 5]], [[M, 2]], [[M, 2], [103, 1]], [[M, 1], [102, 2]]])
+    : [[[M, 4], [105, 2]], [[M, 6], [105, 3]], [[M, 3], [105, 2]], [[M, 3], [105, 2], [103, 1]], [[M, 4], [102, 2]]];
+  list.forEach((ing, p) => { const out = GEAR0 + s * 10 + p; RCP.push([ing, [out, 1], ing.map(([i, k]) => IT[i].n + '×' + k).join('+') + ' → ' + IT[out].n]); });
+}
+for (let r = 0; r < REGIONS.length; r++) {    // 召喚石: the region's material and dark cores (and a diamond for the two hardest)
+  const ing = [[MAT0 + r, r ? 8 : 10], [102, [4, 6, 6, 8, 8][r]]].concat(r >= 3 ? [[106, 1]] : []);
+  RCP.push([ing, [BOSS0 + r, 1], ing.map(([i, k]) => IT[i].n + '×' + k).join('+') + ' → ' + IT[BOSS0 + r].n]);
+}
 
 function rpgSave() {
   try { localStorage.voxelR = JSON.stringify({ job: rpg.job, lv: rpg.lv, xp: rpg.xp, mp: Math.round(rpg.mp), learn: rpg.learn, u: rpg.u, bar: rpg.bar, fac: rpg.fac, tree: rpg.tree }); } catch (e) {}
@@ -3836,10 +4296,11 @@ function castSlot(i) {
   if (skRank(k) > r0) toast('🎖 「' + S.n + '」熟練度升到 ' + skRank(k) + '!更強,冷卻也更短', 'big');
   gainXp(XP_CAST);
 }
-const roarMul = () => (rpg.bf.roar > 0 ? (facEff('rx') ? 2 : 1.5) : 1) * (1 + facEff('atk'));   // 戰吼 (狂暴) and 怒氣
-function rpgMelee(d) {                        // a melee hit with what you hold
-  if (!rpg.job) return d;
-  return Math.round((d + (rpg.job === 'sword' && info(heldItem()).kind === 'w' ? 2 : 0) + (rpg.lv / 5 | 0)) * roarMul());
+const gAtk = () => 1 + gEff('atk') / 100;    // equipment 攻擊: melee, 旋風斬, 衝鋒, arrows, fireballs, summons
+const roarMul = () => (rpg.bf.roar > 0 ? (facEff('rx') ? 2 : 1.5) : 1) * (1 + facEff('atk')) * gAtk();   // 戰吼 (狂暴), 怒氣 and equipment
+function rpgMelee(d) {                        // a melee hit with what you hold · equipment 攻擊 and 爆擊 (two times)
+  d = rpg.job ? (d + (rpg.job === 'sword' && info(heldItem()).kind === 'w' ? 2 : 0) + (rpg.lv / 5 | 0)) * roarMul() : d * gAtk();
+  return Math.round(d * (Math.random() < gEff('crit') / 100 ? 2 : 1));
 }
 function aimPoint(far) {                      // where the crosshair meets a block (or far blocks out), then down to the ground
   const [dx, dy, dz] = lookDir(), ey = P.y + EYE;
@@ -3857,8 +4318,8 @@ function skyAbove(x, y, z, up) {              // how high above (x, y, z) someth
   while (t < y + up && !outside(x | 0, (t + 1) | 0, z | 0) && !solidAt(x, t + 1, z)) t += 1;
   return t;
 }
-const arrowDmg = () => Math.round((7 + (rpg.job === 'bow' ? 2 : 0) + (rpg.bf.eagle > 0 ? 5 : 0)) * (1 + facEff('ad')) *
-                             (Math.random() < facEff('crit') ? 2 : 1));   // (爆頭 rolls once per shot)
+const arrowDmg = () => Math.round((7 + (rpg.job === 'bow' ? 2 : 0) + (rpg.bf.eagle > 0 ? 5 : 0)) * (1 + facEff('ad')) * gAtk() *
+                             (Math.random() < facEff('crit') + gEff('crit') / 100 ? 2 : 1));   // (爆頭 and equipment 爆擊 roll once per shot)
 function doSkill(k, pw) {
   const [dx, dy, dz] = lookDir(), guest = net.role === 'guest', host = netHost();
   const hl = Math.hypot(dx, dz) || 1, fx = dx / hl, fz = dz / hl;
@@ -3912,13 +4373,13 @@ function doSkill(k, pw) {
     return;
   }
   if (k === 'fire') {
-    fly(P.x + fx * .4, P.y + 1.35, P.z + fz * .4, dx * 16, dy * 16, dz * 16, Math.round(9 * pw * (1 + facEff('fd'))), 'f', { br: 2.4 + facEff('br') });
+    fly(P.x + fx * .4, P.y + 1.35, P.z + fz * .4, dx * 16, dy * 16, dz * 16, Math.round(9 * pw * (1 + facEff('fd')) * gAtk()), 'f', { br: 2.4 + facEff('br') });
     puff(P.x + dx * .8, P.y + 1.4 + dy * .8, P.z + dz * .8, '#ffb040', 8, .3, 1.2);
     return;
   }
   if (k === 'meteor') {                       // a big fireball dropping on where the crosshair points
     const [ax, ay, az] = aimPoint(24), top = skyAbove(ax, ay, az, 12);
-    fly(ax, top, az, 0, -18, 0, Math.round(16 * pw * (1 + facEff('md'))), 'm', { br: 3.6 + facEff('br') });
+    fly(ax, top, az, 0, -18, 0, Math.round(16 * pw * (1 + facEff('md')) * gAtk()), 'm', { br: 3.6 + facEff('br') });
     rpgFx(k, ax, ay, az);
     if (guest) netSend(host, { t: 'sk', k, x: r2(ax), y: r2(ay), z: r2(az) }); else netAll({ t: 'fx', k, x: r2(ax), y: r2(ay), z: r2(az) });
     return;
@@ -3962,17 +4423,18 @@ function skCharge(x0, z0, x1, z1, y, d, by) { // host: every monster within reac
     if (hurtMob(m, d, x0, z0)) { mobs.splice(j, 1); rpgCredit(by); }
   }
 }
+const bossR = m => mobK(m).boss ? .45 * mobK(m).sx : 0;   // how much further a boss's edge reaches
 function skWhirl(x, y, z, d, by, R = 3.2) {   // host: every monster within R blocks around (x, y, z)
   for (let j = mobs.length; j--;) {
     const m = mobs[j];
-    if (Math.hypot(m.x - x, m.z - z) > R || Math.abs(m.y - y) > 2.2) continue;
+    if (Math.hypot(m.x - x, m.z - z) > R + bossR(m) || Math.abs(m.y - y) > 2.2) continue;
     puff(m.x, m.y + 1, m.z, '#fff', 4, .4, 1.5);
     if (hurtMob(m, d, x, z)) { mobs.splice(j, 1); rpgCredit(by); }
   }
 }
 function skBoom(x, y, z, d, by, R = 2.4) {    // host: a fireball bursts here, R blocks wide
   for (let j = mobs.length; j--;) {
-    const m = mobs[j], r = Math.hypot(m.x - x, m.y + .9 - y, m.z - z);
+    const m = mobs[j], r = Math.max(0, Math.hypot(m.x - x, m.y + .9 - y, m.z - z) - bossR(m));
     if (r > R) continue;
     if (hurtMob(m, Math.max(1, Math.round(d * (1 - r / R * .5))), x, z)) { mobs.splice(j, 1); rpgCredit(by); }
   }
@@ -4222,7 +4684,7 @@ function drawJob() {
     '<p class="dim">' + (touch ? '按住' : '拖曳') + '技能的圖示,放到另一個按鈕上就能換位置。</p>' +
     '<h3>技能</h3>' + skAll().map(row).join('') + facHtml() +
     '<h3>怎麼升級</h3><ul class="jhow">' +
-    '<li>打倒怪物:' + MOBK.map(K => K.n + ' +' + K.xp).join('、') + '(召喚出來的動物打倒的也算;和平模式沒有怪物)</li>' +
+    '<li>打倒怪物:' + MOBK.map(K => K.n + (K.reg === undefined ? '' : '(' + REGIONS[K.reg].n + ')') + ' +' + K.xp).join('、') + '(召喚出來的動物打倒的也算;和平模式沒有怪物)</li>' +
     '<li>讀技能書 +' + XP_BOOK + ',修練卷軸 +' + IT[820].scroll + '、高級修練卷軸 +' + IT[821].scroll + '(在合成清單做)</li>' +
     '<li>每放一次技能 +' + XP_CAST + ',技能也會越用越熟練</li>' +
     '<li>每升 1 級魔力上限 +2,每 5 級生命多一顆心</li></ul>' +
@@ -4531,11 +4993,12 @@ function takeHeld() {                         // use up one of the held item
 function swapHeld(id) { if (!creative) { INV[selI] = { id, n: 1 }; drawBar(); if (invOpen) drawInv(); } }
 
 // ---- market ----
-function sellPrice(id) {
+function sellPrice(id, g) {
   const it = info(id);
   if (it.crop !== undefined) return Math.round(CROPS[it.crop].p * (inSeason(it.crop) ? 1 : 1.3));   // out of season sells dearer
   if (it.seed !== undefined) return Math.max(1, CROPS[it.seed].sd >> 1);
   if (it.dish !== undefined) return DISHES[it.dish].p;
+  if (it.gear) return Math.round(it.sell * (1 + .6 * gRarity(g)));   // equipment: more the rarer it is
   return it.sell || 0;
 }
 function shopList() {                         // [id, price] — tools and blocks, then seeds of every discovered crop
@@ -4550,11 +5013,11 @@ function roomFor(id, n) {                     // how many of this item still fit
   return Math.min(n, room);
 }
 function sellSlot(i, all) {
-  const s = INV[i], price = sellPrice(s.id);
+  const s = INV[i], price = sellPrice(s.id, s.g), name = slotName(s);
   if (!s.id || !price) return;
   const n = all ? s.n : 1;
   coins += price * n; s.n -= n; if (!s.n) INV[i] = { id: 0, n: 0 };
-  toast('💰 +' + price * n + '(' + nameOf(s.id || 0) + ')');
+  toast('💰 +' + price * n + '(' + name + ')');
   drawBar(); drawCoins(); drawShop();
 }
 function buyItem(id, price, n) {
@@ -4584,12 +5047,15 @@ function saveFarm() {
   const pp = tamedPets().map(p => ({ s: p.s, x: f2(p.x), y: f2(p.y), z: f2(p.z), n: p.name, a: p.aff, f: p.fed, p: p.pat, m: p.mode,
                                      hx: f2(p.hx), hy: f2(p.hy), hz: f2(p.hz), g: Math.round(p.grown * 1000) / 1000, tr: p.tr, o: p.o || undefined }));
   const ch = [];                              // chests with something in them: [cell, [slot, item, count, …]]
-  for (const [i, s] of chests) { const l = s.flatMap((q, k) => q.id ? [k, q.id, q.n] : []); if (l.length) ch.push([i, l]); }
-  localStorage.voxelF3 = JSON.stringify({ c: coins, d: day, g, w, disc: [...discovered], h: harvested, b: buffs, wx: weather,
+  for (const [i, s] of chests) {             // (and, for equipment, [slot, g, …] after them)
+    const l = s.flatMap((q, k) => q.id ? [k, q.id, q.n] : []), gl = s.flatMap((q, k) => q.id && q.g ? [k, q.g] : []);
+    if (l.length) ch.push(gl.length ? [i, l, gl] : [i, l]);
+  }
+  localStorage.voxelF4 = JSON.stringify({ c: coins, d: day, g, w, disc: [...discovered], h: harvested, b: buffs, wx: weather,
                                           pets: pp, seen: [...petSeen], tamed: [...petTamed],
-                                          ch, dr: drops.map(d => [d.it, d.n, f2(d.x), f2(d.y), f2(d.z)]) });   // dr: things on the ground
+                                          ch, dr: drops.map(d => [d.it, d.n, f2(d.x), f2(d.y), f2(d.z), ...d.g ? [d.g] : []]) });   // dr: things on the ground
 }
-function loadFarm(json, at = i => i) {        // false: no farm saved yet · at: turns a saved cell index into this world's
+function loadFarm(json, at = i => i, dx = 0, dz = 0) {   // false: no farm saved yet · at: turns a saved cell index into this world's · dx, dz: moves positions the same way
   const f = JSON.parse(json || 'null');
   if (!f) return false;
   if (Number.isFinite(f.c)) coins = f.c;
@@ -4603,10 +5069,10 @@ function loadFarm(json, at = i => i) {        // false: no farm saved yet · at:
   pets.length = 0;
   for (const q of f.pets || []) {             // tamed pets (wild ones are not kept: new ones turn up)
     if (!q || !PETS[q.s] || ![q.x, q.y, q.z].every(Number.isFinite)) continue;
-    const p = newPet(q.s, q.x, q.y, q.z, false), num = (v, d) => Number.isFinite(v) ? v : d;
+    const p = newPet(q.s, q.x + dx, q.y, q.z + dz, false), num = (v, d) => Number.isFinite(v) ? v : d;
     p.name = String(q.n || '').slice(0, 12) || petName();
     p.aff = Math.max(0, Math.min(100, num(q.a, 20))); p.fed = num(q.f, 0); p.pat = num(q.p, 0); p.mode = q.m ? 1 : 0; p.tr = num(q.tr, 0);
-    p.hx = num(q.hx, q.x); p.hy = num(q.hy, q.y); p.hz = num(q.hz, q.z); p.grown = Math.max(.55, Math.min(1, num(q.g, 1)));
+    p.hx = num(q.hx, q.x) + dx; p.hy = num(q.hy, q.y); p.hz = num(q.hz, q.z) + dz; p.grown = Math.max(.55, Math.min(1, num(q.g, 1)));
     p.o = typeof q.o === 'string' ? q.o.slice(0, 10) : '';                // a friend's pet (multiplayer), or yours ('')
     pets.push(p);
   }
@@ -4619,10 +5085,12 @@ function loadFarm(json, at = i => i) {        // false: no farm saved yet · at:
     if (!Array.isArray(c) || !Array.isArray(c[1]) || !(c[0] >= 0 && c[0] < VOL) || !isChest(world[at(c[0])])) continue;
     const s = emptySlots(), l = c[1];
     for (let k = 0; k + 2 < l.length; k += 3) if (l[k] >= 0 && l[k] < CHEST_SLOTS && okItem(l[k + 1], l[k + 2])) s[l[k]] = { id: l[k + 1], n: Math.min(l[k + 2], maxStack(l[k + 1])) };
+    const gl = Array.isArray(c[2]) ? c[2] : [];
+    for (let k = 0; k + 1 < gl.length; k += 2) { const q = Number.isInteger(gl[k]) && s[gl[k]], g = q && cleanG(q.id, gl[k + 1]); if (g) q.g = g; }
     chests.set(at(c[0]), s);
   }
   for (const q of Array.isArray(f.dr) ? f.dr : [])     // things lying on the ground
-    if (Array.isArray(q) && okItem(q[0], q[1]) && [q[2], q[3], q[4]].every(Number.isFinite)) spawnDrop(q[0], Math.min(q[1], maxStack(q[0])), q[2], q[3], q[4], 0, 0, 0, 0);
+    if (Array.isArray(q) && okItem(q[0], q[1]) && [q[2], q[3], q[4]].every(Number.isFinite)) spawnDrop(q[0], Math.min(q[1], maxStack(q[0])), q[2] + dx, q[3], q[4] + dz, 0, 0, 0, 0, cleanG(q[0], q[5]));
   return true;
 }
 function starterPack() {                      // farming tools for a save that predates farming
@@ -5456,13 +5924,13 @@ const int AIR = 0, LEAF = 4, GLASS = 5, TORCH = 6, GRASS = 11, FARM = 12, FARM_F
           SPRINK = 18, SPRINK2 = 19, BED = 20, PLANK = 21, EGG = 22, EGG3 = 24, CROP0 = 128,
           ROOF = ${ROOF}, SHOJI = ${SHOJI}, PAVING = ${PAVING}, LANTERN = ${LANTERN}, TOURO = ${TOURO},
           SLAB_ROOF = ${SLAB_ROOF}, SLAB_WOOD = ${SLAB_WOOD}, SLOPE0 = ${SLOPE0}, SLOPE_END = ${SLOPE_END},
-          CHEST0 = ${CHEST0}, CHEST_L = ${CHEST_L};
+          CHEST0 = ${CHEST0}, CHEST_L = ${CHEST_L}, CACTUS = ${CACTUS}, SNOWB = ${SNOWB}, BASALT = ${BASALT}, MAGMA = ${MAGMA};
 const float CRACK0 = 96.0, PLANT0 = 112.0, TALL_L = 240.0, WATER_Y = .875;
 const ivec3 WDIM = ivec3(${SX}, ${SY}, ${SZ});    // the world's size in cells
-const vec3 MKS[4] = vec3[4](${MOBK.map(K => `vec3(${K.sx}, ${K.sy}, ${K.sx})`).join(', ')});   // monster kinds: size
-const vec3 MKC[4] = vec3[4](vec3(0.), vec3(.84, .81, .72), vec3(.07, .06, .09), vec3(.43, .44, .46));      // its colour
-const float MKM[4] = float[4](0., .85, .85, .8);                                                         // how much of it
-const vec3 MKE[4] = vec3[4](vec3(1., .38, .2), vec3(.5, .82, 1.), vec3(.78, .55, 1.), vec3(1., .7, .28));   // glowing eyes
+const vec3 MKS[${MOBK.length}] = vec3[${MOBK.length}](${MOBK.map(K => `vec3(${glf(K.sx)}, ${glf(K.sy)}, ${glf(K.sx)})`).join(', ')});   // monster kinds: size
+const vec3 MKC[${MOBK.length}] = vec3[${MOBK.length}](${MOBK.map(K => `vec3(${K.gc.map(glf).join(', ')})`).join(', ')});   // its colour
+const float MKM[${MOBK.length}] = float[${MOBK.length}](${MOBK.map(K => glf(K.gm)).join(', ')});                 // how much of it
+const vec3 MKE[${MOBK.length}] = vec3[${MOBK.length}](${MOBK.map(K => `vec3(${K.ge.map(glf).join(', ')})`).join(', ')});   // glowing eyes
 const vec3 PMIN[6] = vec3[6](vec3(-.24, 0., -.12), vec3(.01, 0., -.12), vec3(-.24, .72, -.13),
                              vec3(-.46, 1.12, -.12), vec3(.24, 1.12, -.12), vec3(-.23, 1.36, -.23));
 const vec3 PMAX[6] = vec3[6](vec3(-.01, .72, .12), vec3(.24, .72, .12), vec3(.24, 1.36, .13),
@@ -5533,10 +6001,13 @@ vec2 faceUV(vec3 f, int axis, vec3 n) {         // f = point inside the cell; v 
   return mix(mix(uz, ux, bvec2(axis == 0)), uy, bvec2(axis == 1));
 }
 int texBase(int b) {                            // see texBase() in the textures section
-  return isel(b < 32, b * 3, isel(b < SLAB_ROOF, 244 + (b - 32) * 3, isel(b >= CHEST0, CHEST_L,
-              isel(any(bvec2(b == SLAB_WOOD, b == SLAB_WOOD + 1)), PLANK * 3, ROOF * 3))));
+  return isel(b < 32, b * 3, isel(b < SLAB_ROOF, 244 + (b - 32) * 3,
+              isel(all(bvec2(b >= CACTUS, b <= MAGMA)), isel(b == CACTUS, ${REG_L[0]}, isel(b == SNOWB, ${REG_L[1]}, ${REG_L[2]} + b - BASALT)),
+              isel(b >= CHEST0, CHEST_L, isel(any(bvec2(b == SLAB_WOOD, b == SLAB_WOOD + 1)), PLANK * 3, ROOF * 3)))));
 }
-float layerOf(int id, vec3 n) { return float(texBase(id) + isel(n.y > 0.5, 0, isel(n.y < -0.5, 2, 1))); }
+float layerOf(int id, vec3 n) {                 // 火山岩 and 岩漿石: one picture on every face
+  return float(texBase(id) + isel(all(bvec2(id >= BASALT, id <= MAGMA)), 0, isel(n.y > 0.5, 0, isel(n.y < -0.5, 2, 1))));
+}
 float texLod(float dist, vec3 n, vec3 rd) {     // mip level from distance and viewing angle
   return max(0.0, log2(16.0 * dist / (uFocal * sqrt(max(abs(dot(n, rd)), 0.06)))));
 }
@@ -5984,7 +6455,7 @@ void main() {
     vec2 hc = texelFetch(uHeight, cell.xz, 0).rg;
     if (grassy) tex *= uGrass;
     else if (id == LEAF) tex *= mix(uLeaf, uLeaf2, bvec3(hc.g < uLeafMix));
-    if (all(bvec4(uSnow > 0., id != GLASS, any(bvec2(id < FARM, id > FARM_FW)), hc.r * 255. < float(cell.y) + .5))) {   // snow on the top block of each column (roofs too)
+    if (all(bvec4(uSnow > 0., all(bvec2(id != GLASS, id != MAGMA)), any(bvec2(id < FARM, id > FARM_FW)), hc.r * 255. < float(cell.y) + .5))) {   // snow on the top block of each column (roofs too)
       vec3 snow = vec3(.9, .93, .97) * (.95 + .08 * hash3(vec3(floor(uv * 16.), float(id))));
       if (any(bvec2(n.y > .5, grassy))) tex = mix(tex, snow, uSnow);
       else if (id == LEAF) tex = mix(tex, snow, uSnow * .3);
@@ -6364,11 +6835,11 @@ function drawEntities(gpu) {                  // CPU: billboards, far to near ·
       continue;
     }
     if (gpu) {
-      const top = o.hp < K.hp && u > 3 ? project(o.x, o.y + 2.02 * K.sy, o.z) : null;
+      const top = o.hp < (o.mx || K.hp) && u > 3 ? project(o.x, o.y + 2.02 * K.sy, o.z) : null;
       if (top) {
         const hb = Math.max(2, u * .06);
         g2d.fillStyle = '#000'; g2d.fillRect(top[0] - bw / 2, top[1], bw, hb);
-        g2d.fillStyle = '#6ee27a'; g2d.fillRect(top[0] - bw / 2, top[1], bw * (o.hp / K.hp), hb);
+        g2d.fillStyle = '#6ee27a'; g2d.fillRect(top[0] - bw / 2, top[1], bw * (o.hp / (o.mx || K.hp)), hb);
       }
       continue;
     }
@@ -6382,9 +6853,9 @@ function drawEntities(gpu) {                  // CPU: billboards, far to near ·
       g2d.fillRect(s[0] - bw * .3, s[1] - bh * .8, e, e);
       g2d.fillRect(s[0] + bw * .3 - e, s[1] - bh * .8, e, e);
     }
-    if (o.hp < K.hp && u > 5) {                                      // tiny health bar
+    if (o.hp < (o.mx || K.hp) && u > 5) {                                      // tiny health bar
       g2d.fillStyle = '#000'; g2d.fillRect(s[0] - bw / 2, s[1] - bh * 1.12, bw, Math.max(1, u * .07));
-      g2d.fillStyle = '#6ee27a'; g2d.fillRect(s[0] - bw / 2, s[1] - bh * 1.12, bw * (o.hp / K.hp), Math.max(1, u * .07));
+      g2d.fillStyle = '#6ee27a'; g2d.fillRect(s[0] - bw / 2, s[1] - bh * 1.12, bw * (o.hp / (o.mx || K.hp)), Math.max(1, u * .07));
     }
   }
 }
@@ -6564,8 +7035,8 @@ function drawOverlays(dt, tg) {
 
 // ---- HUD: hotbar, bag, crafting, health ----
 function slotHTML(it, i, hb, on, pick) {
-  return '<div class="slot' + (it.id ? ' i' + it.id : ' e') + (hb ? ' hb' : '') + (on ? ' on' : '') + (i === dragI ? ' src' : '') + (pick ? ' pick' : '') +
-    '" data-i="' + i + '" title="' + nameOf(it.id) + '">' +
+  return '<div class="slot' + (it.id ? ' i' + it.id + rcls(it) : ' e') + (hb ? ' hb' : '') + (on ? ' on' : '') + (i === dragI ? ' src' : '') + (pick ? ' pick' : '') +
+    '" data-i="' + i + '" title="' + slotName(it) + '">' +
     (hb ? '<span>' + (i + 1) + '</span>' : '') + (it.id ? '<i>' + (it.n < 0 ? '∞' : it.n > 1 ? it.n : '') + '</i>' : '') + '</div>';
 }
 function drawBar() {
@@ -6577,9 +7048,9 @@ function drawInv() {
   if (creative) drawCatalog();
   else {
     let s = '';
-    for (let i = 0; i < 24; i++) s += slotHTML(INV[i], i, i < 6, i === selI, i === infoI);
+    for (let i = 0; i < 24; i++) s += slotHTML(INV[i], i, i < 6, i === selI, eqSel < 0 && i === infoI);
     invGrid.innerHTML = s;
-    drawItemInfo(); drawCraft();
+    drawEq(); drawItemInfo(); drawCraft();
   }
   invTitle.textContent = creative ? '創造模式:點一個物品放進選中的快捷欄格子(也可以拖曳),全部無限;生存背包原封不動'
                                   : '背包 · 金框的第一排是快捷欄';
@@ -6658,19 +7129,44 @@ $('rlist').onclick = e => {
   const rc = RCP[+ri];
   if (!rc[0].every(g => has(g[0], g[1]))) return;
   rc[0].forEach(g => take(g[0], g[1]));
-  give(rc[1][0], rc[1][1]);
-  toast('🔨 做好了:' + nameOf(rc[1][0]) + (rc[1][1] > 1 ? ' ×' + rc[1][1] : ''));
+  const out = rc[1][0], g = isGear(out) ? rollGear('craft') : 0;   // equipment: its rarity and stats are rolled now
+  give(out, rc[1][1], g);
+  toast('🔨 做好了:' + slotName({ id: out, g }) + (rc[1][1] > 1 ? ' ×' + rc[1][1] : ''));
   drawInv();
 };
+// what you wear: six slots over the bag (an empty one says what goes there), and what it all adds up to
+function drawEq() {
+  $('eqg').innerHTML = EQ.map((q, k) => '<div class="slot' + (q.id ? ' i' + q.id + rcls(q) : ' e') + (k === eqSel ? ' pick' : '') + '" data-e="' + k +
+    '" title="' + (q.id ? slotName(q) : GPART[EQ_PART[k]].s) + '">' + (q.id ? '' : '<u>' + GPART[EQ_PART[k]].s + '</u>') + '</div>').join('');
+  const l = GKEYS.filter(k => GS[k]).map(k => GSTAT[k].n + ' +' + gEff(k) + GSTAT[k].u + (GS[k] > gEff(k) ? '(上限)' : ''));
+  $('eqs').textContent = l.length ? '🛡 ' + l.join(' · ') : '🛡 還沒穿裝備:合成或打怪拿到後,點它按「穿上」';
+}
+$('eqg').onclick = e => {                     // a worn piece: described below, with 脫下
+  const n = e.target.closest && e.target.closest('.slot');
+  if (!n || creative) return;
+  eqSel = EQ[+n.dataset.e].id ? +n.dataset.e : -1;
+  drawInv();
+};
+const gearHTML = q => '<div class="gs" style="color:' + RARITY[gRarity(q.g)].c + '">' + RARITY[gRarity(q.g)].n + ' · ' + GPART[IT[q.id].gear.p].s + '</div>' +
+  '<div class="gl">' + gearStats(q.id, q.g).map(statText).join('<br>') + '</div>';
 // the picked bag slot, described under the grid: what it is for, what it sells for, and a button to hold it
 let infoI = -1;
 function drawItemInfo() {
-  const el = $('iinfo'), it = infoI >= 0 ? INV[infoI] : null;
+  const el = $('iinfo');
+  if (eqSel >= 0 && EQ[eqSel] && EQ[eqSel].id) {   // a worn piece
+    const q = EQ[eqSel];
+    el.innerHTML = iconImg(q.id, 'big') + '<div class="ix"><div class="nm">' + nameOf(q.id) + '</div>' + gearHTML(q) +
+      '<div class="ib"><span class="dim">🛡 穿在身上</span><button id="iunequip">脫下</button></div></div>';
+    return;
+  }
+  eqSel = -1;
+  const it = infoI >= 0 ? INV[infoI] : null;
   if (!it || !it.id) { el.innerHTML = '<p class="dim">' + (isTouch() ? '點一下物品,看它的用途' : '滑鼠指著物品,看它的用途') + ';按住拖曳可以搬到別格' + (isTouch() ? '' : ',用右鍵拖曳只搬一半') + '</p>'; return; }
-  const pr = sellPrice(it.id), how = dev(itemHow(it.id));
+  const pr = sellPrice(it.id, it.g), how = dev(itemHow(it.id)), gear = isGear(it.id);
   el.innerHTML = iconImg(it.id, 'big') + '<div class="ix"><div class="nm">' + nameOf(it.id) + (it.n > 1 ? ' ×' + it.n : '') + '</div>' +
-    (how ? '<div class="how">' + how + '</div>' : '') + (pr ? '<div class="dim">市集收購 💰' + pr + '</div>' : '') +
-    '<div class="ib">' + (infoI === selI ? '<span class="dim">✋ 正拿在手上</span>' : '<button id="ihold">✋ 拿在手上</button>') +
+    (gear ? gearHTML(it) : '') + (how ? '<div class="how">' + how + '</div>' : '') + (pr ? '<div class="dim">市集收購 💰' + pr + '</div>' : '') +
+    '<div class="ib">' + (gear ? '<button id="iequip">🛡 穿上</button>' : '') +
+    (infoI === selI ? '<span class="dim">✋ 正拿在手上</span>' : '<button id="ihold">✋ 拿在手上</button>') +
     '<button id="itoss" class="toss">丟出 1 個</button>' + (it.n > 1 ? '<button id="itossall" class="toss">整組丟出</button><button id="isplit">分一半</button>' : '') + '</div></div>';
 }
 function splitSlot(i, to = -1) {              // half of the stack (rounded down) moves to slot to (-1: the first empty one, bag first)
@@ -6687,6 +7183,8 @@ function splitSlot(i, to = -1) {              // half of the stack (rounded down
   return true;
 }
 $('iinfo').onclick = e => {                   // hold it: a hotbar slot is picked, anything else swaps into the held slot
+  if (e.target.id === 'iequip' && infoI >= 0) { const k = equipSlot(infoI); if (k >= 0) { eqSel = k; drawInv(); } return; }
+  if (e.target.id === 'iunequip' && eqSel >= 0) { const j = unequip(eqSel); if (j >= 0) { eqSel = -1; infoI = j; drawInv(); } return; }
   if ((e.target.id === 'itoss' || e.target.id === 'itossall') && infoI >= 0) { throwSlot(infoI, e.target.id === 'itossall'); return; }
   if (e.target.id === 'isplit' && infoI >= 0) { splitSlot(infoI); return; }
   if (e.target.id !== 'ihold' || infoI < 0 || !INV[infoI].id) return;
@@ -6721,12 +7219,12 @@ function toast(msg, kind) {
   const d = document.createElement('div');
   d.className = 'toast' + (kind ? ' ' + kind : ''); d.textContent = dev(msg);
   toastsEl.appendChild(d);
-  while (toastsEl.children.length > 4) toastsEl.firstChild.remove();
+  for (let t = toastsEl.querySelectorAll('.toast'); t.length > 4; t = toastsEl.querySelectorAll('.toast')) t[0].remove();
   setTimeout(() => d.classList.add('out'), kind === 'big' ? 3200 : 2200);
   setTimeout(() => d.remove(), kind === 'big' ? 3800 : 2800);
 }
 function drawCoins() {                        // season · day, and coins, under the clock (and in the panel)
-  coinEl.innerHTML = SEASON_ICON[season()] + ' ' + SEASONS[season()] + '天 第 ' + day + ' 天 · <b>💰 ' + coins + '</b>';
+  coinEl.innerHTML = (curRegion >= 0 ? REGIONS[curRegion].ic + ' ' + REGIONS[curRegion].n + ' · ' : '') + SEASON_ICON[season()] + ' ' + SEASONS[season()] + '天 第 ' + day + ' 天 · <b>💰 ' + coins + '</b>';
   $('pcoin').textContent = '💰 ' + coins;
 }
 function fadeSleep() {                        // the screen goes black, then fades back in: a night has passed
@@ -6783,6 +7281,10 @@ function itemHow(id) {                        // one line on what a thing is for
   if (!id || !it.n) return '';
   const fans = PETS.filter(d => d.food === id).map(d => d.n), fan = fans.length ? ' · ' + fans.join('、') + '最愛吃' : '';
   if (id === 800) return '法杖:魔法師的武器,打怪物每下 ' + it.dmg + ' 點傷害';
+  if (it.gear) return '裝備:拿著右鍵、或按「穿上」,穿在' + GPART[it.gear.p].s + (it.gear.p === 3 ? '(加的是攻擊力,手上拿的武器照用)' : '') +
+                      ' · 稀有度越高,多的隨機屬性越多';
+  if (it.summon !== undefined) return '右鍵:在' + REGIONS[it.summon].ic + REGIONS[it.summon].n + '叫出 Boss「' + BOSS_N[it.summon] +
+                                      '」· 和平模式不能叫,一次只能有一隻 · 人越多血越多 · 打倒會掉史詩或傳說裝備';
   if (it.book) { const S = SKILLS[it.book]; return '右鍵讀:' + JOBS[S.job].n + '學會「' + S.n + '」,' + S.d; }
   if (it.scroll) return '右鍵讀:經驗 +' + it.scroll;
   if (it.kind === 'p') return '鎬:挖石頭和礦石,' + ['', '能挖石頭、煤礦', '也能挖鐵礦', '也能挖鑽石礦', '什麼礦都能挖,最快'][it.tier];
@@ -6809,6 +7311,8 @@ function itemHow(id) {                        // one line on what a thing is for
   if (id === SPRINK2) return '放在田裡,周圍 5×5 的耕地一直保持濕潤';
   if (id === GLASS) return '透明的方塊;玻璃屋頂下的作物不分季節';
   if (id === 102) return '怪物掉的,可以做火把和肥料';
+  if (id >= MAT0 && id < MAT0 + REGIONS.length) return REGIONS[id - MAT0].n + '的' + REGIONS[id - MAT0].mob + '掉的素材,可以賣錢';
+  if (id === MAGMA) return '方塊:右鍵放下,會發光(亮的地方不會生怪物)';
   if (id === 103) return '做工具和火把的材料';
   if (id === 104) return '做火把的材料';
   if (id === 105) return '做鐵工具、水桶、澆水壺、灑水器';
@@ -6899,11 +7403,11 @@ function drawShop() {
   if (!invOpen || panelTab !== 'shop') return;
   let sell = '', any = false;
   INV.forEach((s, i) => {
-    const pr = s.id ? sellPrice(s.id) : 0;
+    const pr = s.id ? sellPrice(s.id, s.g) : 0;
     if (!pr) return;
     any = true;
     const off = info(s.id).crop !== undefined && !inSeason(info(s.id).crop);
-    sell += '<div class="row">' + iconImg(s.id) + '<span class="nm">' + nameOf(s.id) + ' ×' + s.n + '</span>' +
+    sell += '<div class="row">' + iconImg(s.id) + '<span class="nm">' + slotName(s) + ' ×' + s.n + '</span>' +
             '<span class="pr">💰' + pr + (off ? '<em>非當季</em>' : '') + '</span>' +
             '<button data-sell="' + i + '">賣 1</button><button data-sellall="' + i + '">全部</button></div>';
   });
@@ -7295,7 +7799,7 @@ function chestDo(op) {                        // an op on the open chest (see ch
     return;
   }
   const r = chestApply(s, op, gotItems);
-  if (r) throwItem(r[0], r[1]);
+  if (r) throwItem(r[0], r[1], r[2]);
   chestChanged(i);
 }
 function chestChanged(i) {                    // host / alone: whoever has this chest open sees it as it is now
@@ -7304,7 +7808,7 @@ function chestChanged(i) {                    // host / alone: whoever has this 
   const s = chests.get(i), m = JSON.stringify({ t: 'chest', a: 'data', i, s: s ? packSlots(s) : null });
   for (const p of net.peers) if (p.ready && p.chestI === i) netSend(p, m);
 }
-const cslot = (it, kind, k, cls) => '<div class="slot' + (it.id ? ' i' + it.id : ' e') + cls + '" data-' + kind + '="' + k + '" title="' + nameOf(it.id) + '">' +
+const cslot = (it, kind, k, cls) => '<div class="slot' + (it.id ? ' i' + it.id + rcls(it) : ' e') + cls + '" data-' + kind + '="' + k + '" title="' + slotName(it) + '">' +
   (it.id ? '<i>' + (it.n < 0 ? '∞' : it.n > 1 ? it.n : '') + '</i>' : '') + '</div>';
 function drawChest() {
   if (!invOpen || panelTab !== 'chest') return;
@@ -7347,7 +7851,7 @@ function chTap(src, k) {                      // a whole stack across: out of th
     const it = q.id, n = simGive(s.map(c => ({ id: c.id, n: c.n })), it, q.n);
     if (!n) { toast('箱子滿了'); return; }
     q.n -= n; if (!q.n) INV[k] = { id: 0, n: 0 };
-    chestDo({ a: 'put', k: -1, it, n, to: k });
+    chestDo({ a: 'put', k: -1, it, n, to: k, g: q.g });
     drawBar(); drawInv();
   } else if (CINV[k]) chestDo({ a: 'put', k: -1, it: CINV[k], n: maxStack(CINV[k]), to: -1 });   // creative: a stack out of nowhere
 }
@@ -7366,7 +7870,7 @@ function chDrop(src, k, dst, j) {             // a stack dragged from one slot o
     } else {                                  // it holds something else: the two trade places
       INV[j] = { id: 0, n: 0 };
       chestDo({ a: 'take', k, it: a.id, n: a.n, to: j });
-      chestDo({ a: 'put', k, it: b.id, n: b.n, to: j });
+      chestDo({ a: 'put', k, it: b.id, n: b.n, to: j, g: b.g });
     }
     drawBar(); drawInv();
   } else if (dst === 'c') {                   // into the chest, onto slot j
@@ -7381,10 +7885,10 @@ function chDrop(src, k, dst, j) {             // a stack dragged from one slot o
       const it = a.id, n = Math.min(a.n, maxStack(it) - (c.id ? c.n : 0));
       if (n <= 0) return;
       a.n -= n; if (!a.n) INV[k] = { id: 0, n: 0 };
-      chestDo({ a: 'put', k: j, it, n, to: k });
+      chestDo({ a: 'put', k: j, it, n, to: k, g: a.g });
     } else {                                  // it holds something else: the two trade places
       INV[k] = { id: 0, n: 0 };
-      chestDo({ a: 'swap', k: j, it: a.id, n: a.n, to: k, w: c.id, wn: c.n });
+      chestDo({ a: 'swap', k: j, it: a.id, n: a.n, to: k, w: c.id, wn: c.n, g: a.g });
     }
     drawBar(); drawInv();
   } else if (src === 'b' && dst === 'b') {    // within the bag, as on the bag page
@@ -7457,7 +7961,7 @@ $('chin').onclick = () => {                   // 全部放進箱子: everything 
     if (n < q.n) short = true;
     if (!n) continue;
     q.n -= n; if (!q.n) INV[j] = { id: 0, n: 0 };
-    chestDo({ a: 'put', k: -1, it, n, to: j });
+    chestDo({ a: 'put', k: -1, it, n, to: j, g: q.g });
   }
   if (short) toast('箱子滿了,有些東西放不進去');
   drawBar(); drawInv();
@@ -7595,7 +8099,7 @@ $('rb').onclick = () => { respawn(); if (!isTouch()) lockPointer(); };
 //      (LINE, Discord…). The host runs the world — crops, monsters, pets, time and weather — and sends it
 //      out; guests send what they change. Everyone keeps their own bag, wallet and health.
 // =============================================================================
-const NET_VER = 5, NET_MAX = 8;               // 5: factions · 4: jobs and skills · 3: chests and things on the ground · 2: Japanese building blocks (older games can't show them)
+const NET_VER = 5, NET_MAX = 8;               // 5: factions, equipment (chest data is [id, n, g] per slot) · 4: jobs and skills · 3: chests and things on the ground · 2: Japanese building blocks (older games can't show them)
 const NET_COLS = ['#4f8ef7', '#ef5350', '#43c465', '#f5a623', '#ab5fe8', '#f06ba8', '#26b5a8', '#f57c33'];   // shirts and name tags
 const ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
 const net = {
@@ -7863,8 +8367,9 @@ function netWorldArrived() {                  // the host's world takes the plac
 function savePockets() {                      // a guest keeps their bag and wallet; their own world is left as it was saved
   try {
     localStorage.voxelI = JSON.stringify(INV);
-    const f = JSON.parse(localStorage.voxelF3 || 'null');
-    if (f) { f.c = coins; localStorage.voxelF3 = JSON.stringify(f); }
+    localStorage.voxelE = JSON.stringify(EQ);
+    const f = JSON.parse(localStorage.voxelF4 || 'null');
+    if (f) { f.c = coins; localStorage.voxelF4 = JSON.stringify(f); }
   } catch (e) {}
 }
 
@@ -7902,7 +8407,13 @@ const HOST = {                                // what the host hears from a gues
   ed(peer, m) { if (Array.isArray(m.e)) netApplyEdits(m.e, m.g, peer); },
   hit(peer, m) {                              // a guest hit a monster
     const k = mobs.findIndex(o => o.id === m.m), q = net.players.get(peer.id);
-    if (k >= 0 && q && hurtMob(mobs[k], Math.max(1, Math.min(40, m.d | 0)), q.x, q.z)) { mobs.splice(k, 1); rpgCredit(peer.id); }
+    if (k >= 0 && q && hurtMob(mobs[k], Math.max(1, Math.min(160, m.d | 0)), q.x, q.z)) { mobs.splice(k, 1); rpgCredit(peer.id); }
+  },
+  boss(peer, m) {                             // a guest used a 召喚石: call the boss if it may come, and tell them
+    const q = net.players.get(peer.id), r = m.r | 0;
+    if (!q || q.dead || !IT[BOSS0 + r] || r < 0) return;
+    const s = guestSpot(q, m), no = q.cr ? '創造模式叫不出 Boss' : bossSpawn(r, s.x, s.y, s.z, s.a, peer.name);
+    netSend(peer, no ? { t: 'boss', no } : { t: 'boss', ok: BOSS0 + r });
   },
   pvp(peer, m) {                              // a guest hit another player
     const q = net.players.get(peer.id);
@@ -7912,7 +8423,7 @@ const HOST = {                                // what the host hears from a gues
     if ([m.x, m.y, m.z, m.vx, m.vy, m.vz].every(Number.isFinite) && arrows.length < 60)
     {
       const k = m.k === 'f' || m.k === 'm' ? m.k : '';   // (as much as a full tree can give, no more)
-      const a = { x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz, life: k ? 2.5 : 4, by: peer.id, d: m.d ? Math.max(1, Math.min(70, m.d | 0)) : 7, k };
+      const a = { x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz, life: k ? 2.5 : 4, by: peer.id, d: m.d ? Math.max(1, Math.min(280, m.d | 0)) : 7, k };
       if (m.pc && !k) a.pc = [];
       if (k && m.br) a.br = Math.max(1, Math.min(k === 'm' ? 4.6 : 3.4, +m.br || 2.4));
       arrows.push(a);
@@ -7922,10 +8433,10 @@ const HOST = {                                // what the host hears from a gues
     const q = net.players.get(peer.id), k = m.k;
     if (!q || !SKILLS[k]) return;
     let x = q.x, y = q.y, z = q.z;
-    if (k === 'whirl') skWhirl(x, y, z, Math.max(1, Math.min(40, m.d | 0)), peer.id, Math.max(1, Math.min(4.7, +m.r || 3.2)));
+    if (k === 'whirl') skWhirl(x, y, z, Math.max(1, Math.min(160, m.d | 0)), peer.id, Math.max(1, Math.min(4.7, +m.r || 3.2)));
     if (k === 'charge') {
       if (![m.x0, m.z0, m.x, m.y, m.z].every(Number.isFinite) || Math.hypot(m.x0 - q.x, m.z0 - q.z) > 4 || Math.hypot(m.x - m.x0, m.z - m.z0) > 7) return;
-      skCharge(m.x0, m.z0, m.x, m.z, m.y, Math.max(1, Math.min(40, m.d | 0)), peer.id);
+      skCharge(m.x0, m.z0, m.x, m.z, m.y, Math.max(1, Math.min(160, m.d | 0)), peer.id);
       x = m.x; y = m.y; z = m.z;
     }
     if (k === 'heal' && m.g) healFriends(q.x, q.y, q.z, Math.max(1, Math.min(20, m.n | 0)), peer.id);
@@ -7934,7 +8445,7 @@ const HOST = {                                // what the host hears from a gues
       if (![m.x, m.y, m.z].every(Number.isFinite) || Math.hypot(m.x - q.x, m.z - q.z) > 6) return;
       x = m.x; y = m.y; z = m.z;
       const cl = (v, hi) => Math.max(1, Math.min(hi, +v || 1));   // (as much as a full tree can give, no more)
-      skSummon(k, x, y, z, peer.name, cl(m.p, 1.6), { dm: cl(m.dm, 1.75), lm: cl(m.lm, 1.5), ex: m.ex ? 1 : 0, fm: cl(m.fm, 1.6), el: m.el ? 1 : 0 });
+      skSummon(k, x, y, z, peer.name, cl(m.p, 1.6), { dm: cl(m.dm, 3.5), lm: cl(m.lm, 1.5), ex: m.ex ? 1 : 0, fm: cl(m.fm, 3.2), el: m.el ? 1 : 0 });
     }
     rpgFx(k, x, y, z);
     netAll({ t: 'fx', k, x: r2(x), y: r2(y), z: r2(z) }, peer);
@@ -7943,8 +8454,9 @@ const HOST = {                                // what the host hears from a gues
     const q = net.players.get(peer.id), it = m.it | 0, n = m.n | 0;
     if (!q || !IT[it] || n < 1 || n > maxStack(it)) return;
     const s = guestSpot(q, m);
-    if (m.feet) spawnDrop(it, n, s.x, s.y + .2, s.z, 0, 1.2, 0, 2);
-    else tossFrom(s.x, s.y, s.z, s.a, s.b, it, n);
+    const g = cleanG(it, m.g);
+    if (m.feet) spawnDrop(it, n, s.x, s.y + .2, s.z, 0, 1.2, 0, 2, g);
+    else tossFrom(s.x, s.y, s.z, s.a, s.b, it, n, g);
   },
   pick(peer, m) {                             // a guest walked up to something on the ground: it is theirs, if it is still there
     const k = drops.findIndex(d => d.id === m.id), q = net.players.get(peer.id);
@@ -7953,7 +8465,7 @@ const HOST = {                                // what the host hears from a gues
     if (n < 1 || d.pick > 0 || d.mag || (q.x - d.x) ** 2 + (q.z - d.z) ** 2 > 6.25 || Math.abs(q.y + .6 - d.y) > 2.5) return;
     d.n -= n; d.rest = false;
     if (!d.n) drops.splice(k, 1);
-    netSend(peer, { t: 'give', l: [[d.it, n]], c: 0, ts: [], pk: 1 });
+    netSend(peer, { t: 'give', l: [[d.it, n, d.g || 0]], c: 0, ts: [], pk: 1 });
   },
   chest(peer, m) {                            // a guest at a chest: opening it, closing it, or one op on it (see chestApply)
     const i = m.i | 0, q = net.players.get(peer.id);
@@ -7961,13 +8473,13 @@ const HOST = {                                // what the host hears from a gues
     const ok = !!q && i >= 0 && i < VOL && isChest(world[i]) && Math.hypot(ixOf(i) + .5 - q.x, iyOf(i) + .5 - q.y - 1, izOf(i) + .5 - q.z) < 10;
     if (!ok || m.a === 'open') {
       if (!ok && (m.a === 'put' || m.a === 'swap') && !m.cr && IT[m.it | 0] && (m.n | 0) > 0)   // no chest there now: what they put in goes back
-        netSend(peer, { t: 'chest', a: 'got', it: m.it | 0, n: Math.min(m.n | 0, maxStack(m.it | 0)), to: Number.isInteger(m.to) ? m.to : -1 });
+        netSend(peer, { t: 'chest', a: 'got', it: m.it | 0, n: Math.min(m.n | 0, maxStack(m.it | 0)), to: Number.isInteger(m.to) ? m.to : -1, g: cleanG(m.it | 0, m.g) || undefined });
       peer.chestI = ok ? i : -1;
       netSend(peer, { t: 'chest', a: 'data', i, s: ok ? packSlots(chestAt(i)) : null });
       return;
     }
-    const r = chestApply(chestAt(i), m, (it, n, to) => netSend(peer, { t: 'chest', a: 'got', it, n, to }));
-    if (r) { const s = guestSpot(q, m); tossFrom(s.x, s.y, s.z, s.a, s.b, r[0], r[1]); }
+    const r = chestApply(chestAt(i), m, (it, n, to, g) => netSend(peer, { t: 'chest', a: 'got', it, n, to, g: g || undefined }));
+    if (r) { const s = guestSpot(q, m); tossFrom(s.x, s.y, s.z, s.a, s.b, r[0], r[1], r[2]); }
     chestChanged(i);
   },
   pet(peer, m) {                              // a guest feeding, patting or taming an animal, or looking after their own pets
@@ -8034,9 +8546,10 @@ const GUEST = {                               // what a guest hears from the hos
     if (!peer.ready) return;
     const om = new Map(mobs.map(o => [o.id, o]));
     mobs.length = 0;
-    for (const [id, x, y, z, ht, hp, k] of m.m) {
+    for (const [id, x, y, z, ht, hp, k, mx] of m.m) {
       const o = om.get(id) || { id, k: MOBK[k] ? k : 0, x, y, z, vy: 0, hp, gr: 1, ht: 0, ck: 0, jc: 0, bn: 0 };
       o.tx = x; o.ty = y; o.tz = z; o.hp = hp; if (ht) o.ht = Math.max(o.ht, .2);
+      if (mx > 0) o.mx = mx;                                           // (a boss: its full health)
       mobs.push(o);
     }
     const op = new Map(pets.map(o => [o.id, o]));
@@ -8086,7 +8599,7 @@ const GUEST = {                               // what a guest hears from the hos
     puff(P.x, P.y + .6, P.z, '#8fe0a0', 6, 1, 1.4, '✚');
   },
   give(peer, m) {                             // what our pets brought (pk: something we walked up to on the ground)
-    for (const [id, n] of m.l || []) if (IT[id]) { give(id, Math.min(64, n | 0)); if (m.pk) pickedUp(id, n | 0); }
+    for (const [id, n, g] of m.l || []) if (IT[id]) { give(id, Math.min(64, n | 0), cleanG(id, g)); if (m.pk) pickedUp(id, n | 0); }
     if (m.c > 0) { coins += m.c | 0; drawCoins(); }
     for (const [s, k] of m.ts || []) toast(s, k);
   },
@@ -8095,7 +8608,7 @@ const GUEST = {                               // what a guest hears from the hos
     if (heldItem() === m.h) takeHeld(); else if (take(m.h, 1)) { drawBar(); if (invOpen) drawInv(); }
   },
   chest(peer, m) {                            // the open chest as the host has it, or things out of a chest for us
-    if (m.a === 'got') { const it = m.it | 0, n = m.n | 0; if (IT[it] && n > 0) gotItems(it, Math.min(n, maxStack(it)), Number.isInteger(m.to) ? m.to : -1); return; }
+    if (m.a === 'got') { const it = m.it | 0, n = m.n | 0; if (IT[it] && n > 0) gotItems(it, Math.min(n, maxStack(it)), Number.isInteger(m.to) ? m.to : -1, cleanG(it, m.g)); return; }
     if (m.a !== 'data' || m.i !== chestUI.i) return;
     if (!m.s) { showHint('箱子不見了', 1.5); if (invOpen) toggleInv(false); else chestClose(); return; }
     chestUI.s = unpackSlots(m.s);
@@ -8107,7 +8620,12 @@ const GUEST = {                               // what a guest hears from the hos
   slept(peer, m) { fadeSleep(); hp = maxHp(); toast('☀ 早安!' + m.n + ' 睡了一覺,天亮了', 'big'); },
   bye(peer, m) { peer.why = m.why === 'ver' ? 'ver' : 'bye'; netGone(peer); },
   fx(peer, m) { if (peer.ready && [m.x, m.y, m.z].every(Number.isFinite)) rpgFx(String(m.k), m.x, m.y, m.z); },   // someone's skill
-  xp(peer, m) { gainXp(Math.max(0, Math.min(MOBK[3].xp, m.n | 0))); },   // a monster we (or our summons) defeated
+  boss(peer, m) {                             // a boss came or went (say) · our 召喚石 worked (ok: it's used up) or not (no: why)
+    if (m.say) { toast(String(m.say), 'big'); chatSys(String(m.say)); }
+    if (m.no) showHint(String(m.no), 2);
+    if (m.ok && IT[m.ok] && IT[m.ok].summon !== undefined && !creative) { take(m.ok, 1); drawBar(); if (invOpen) drawInv(); }
+  },
+  xp(peer, m) { gainXp(Math.max(0, Math.min(MOB_XP_MAX, m.n | 0))); },   // a monster we (or our summons) defeated
 };
 function guestSpot(q, m) {                    // where a guest says it stands and looks (more exact than our smoothed copy), if near that
   const ok = [m.px, m.py, m.pz, m.pa, m.pb].every(Number.isFinite) && Math.hypot(m.px - q.x, m.py - q.y, m.pz - q.z) < 4;
@@ -8168,7 +8686,7 @@ function netEntities(peer) {                  // host: what one guest sees movin
   const me = net.players.get(peer.id), px = me ? me.x : P.x, pz = me ? me.z : P.z;
   const near = (x, z) => (x - px) * (x - px) + (z - pz) * (z - pz) < 4096;
   const m = [], p = [], ar = [], pl = [];
-  for (const o of mobs) if (near(o.x, o.z)) m.push([o.id, r2(o.x), r2(o.y), r2(o.z), o.ht > 0 ? 1 : 0, o.hp, o.k || 0]);
+  for (const o of mobs) if (near(o.x, o.z)) m.push([o.id, r2(o.x), r2(o.y), r2(o.z), o.ht > 0 ? 1 : 0, o.hp, o.k || 0, o.mx || 0]);
   for (const o of pets) if (near(o.x, o.z)) p.push([o.id, o.s, r2(o.x), r2(o.y), r2(o.z), r2(o.a), r2(o.amp), r2(o.grown), o.wild ? 1 : 0, o.tmp ? Math.ceil(o.tmp) : 0]);
   for (const a of arrows) if (near(a.x, a.z)) ar.push([r2(a.x), r2(a.y), r2(a.z), r2(a.vx), r2(a.vy), r2(a.vz), a.k ? 1 : 0]);
   pl.push([1, r2(P.x), r2(P.y), r2(P.z), r2(P.a), r2(P.b), flying ? 1 : 0, dead ? 1 : 0, heldItem(), hurtT > 0 ? 1 : 0, creative ? 1 : 0, jobIdx(), rpg.lv]);
@@ -8575,7 +9093,7 @@ addEventListener('keydown', e => {
   else if (k === 'enter' && net.role) chatOpen();
   else if (k === 'q') {                       // Q: throw one out (Shift+Q: the whole stack) — in the bag, the one under the mouse
     if (!invOpen) throwHeld(e.shiftKey);
-    else if (panelTab === 'bag' && !creative && infoI >= 0 && INV[infoI].id) throwSlot(infoI, e.shiftKey);
+    else if (panelTab === 'bag' && !creative && eqSel < 0 && infoI >= 0 && INV[infoI].id) throwSlot(infoI, e.shiftKey);
   }
 });
 addEventListener('keyup', e => { const k = keyOf(e); K[k] = 0; if (k === 'w') sprintLatch = false; });
@@ -8779,12 +9297,13 @@ barEl.addEventListener('touchstart', e => { const i = slotFrom(e); if (i >= 0) {
 invEl.onclick = e => { if (e.target === invEl) toggleInv(false); };  // tap the dim area to close
 const moveGhost = e => { ghostEl.style.left = (e.clientX - 23) + 'px'; ghostEl.style.top = (e.clientY - 23) + 'px'; };
 let bagPress = null;                          // a press in the bag grid: a tap describes (and, on the hotbar row, picks up); a drag moves
-function pickSlot(i) { infoI = i; for (const c of invGrid.children) c.classList.toggle('pick', +c.dataset.i === i); drawItemInfo(); }
+function pickSlot(i) { infoI = i; eqSel = -1; for (const c of invGrid.children) c.classList.toggle('pick', +c.dataset.i === i); drawItemInfo(); }
 invGrid.onpointerdown = e => {
   const i = slotFrom(e);
   if (i < 0) return;
   e.preventDefault();
   bagPress = { i, x: e.clientX, y: e.clientY, moved: false, half: e.button === 2 && INV[i].n > 1 };
+  eqSel = -1;
   dragI = INV[i].id ? i : -1;
   if (dragI >= 0) ghostEl.className = 'i' + INV[i].id;
   if (invGrid.setPointerCapture) invGrid.setPointerCapture(e.pointerId);
@@ -8816,6 +9335,12 @@ invGrid.onpointerup = e => {
   if (n === invEl && p.half) { dragI = -1; drawInv(); return; }                 // half a stack is not thrown out
   if (n === invEl) { const i = dragI; dragI = -1; throwSlot(i, true); return; }   // let go over the dim area: thrown out
   n = n && n.closest && n.closest('.slot');
+  if (n && !p.half && n.dataset && n.dataset.e !== undefined) {   // onto what you wear: put on (if it goes there)
+    const i = dragI; dragI = -1;
+    const k = equipSlot(i, +n.dataset.e);
+    if (k >= 0) eqSel = k; else { if (INV[i].id) toast(isGear(INV[i].id) ? '這件不是穿在那裡的' : '這個不能穿'); }
+    drawInv(); drawBar(); return;
+  }
   const j = n && invGrid.contains(n) ? +n.dataset.i : -1;
   if (p.half) { const i = dragI; dragI = -1; if (!(j >= 0 && splitSlot(i, j))) drawInv(); return; }   // right-drag: half of it goes there
   if (j >= 0 && j !== dragI) {
@@ -8946,7 +9471,7 @@ function frame(tm) {
 
   // ---- physics + entities in ≤20 ms sub-steps, so arrows and falls stay accurate on slow frames ----
   const steps = Math.max(1, Math.ceil(dt / .02)), h = dt / steps;
-  const spd = (flying ? (sprinting ? 14 : 8) : (sprinting ? 7 : 5)) * (buffs.run > 0 ? 1.35 : 1) * (1 + facEff('ms'));
+  const spd = (flying ? (sprinting ? 14 : 8) : (sprinting ? 7 : 5)) * (buffs.run > 0 ? 1.35 : 1) * (1 + facEff('ms') + gEff('spd') / 100);
   const lift = flying && !handsOff ? (K[' '] || upHold ? 1 : 0) - (K.shift || downHold ? 1 : 0) : 0;
   const px0 = P.x, pz0 = P.z;
   for (let i = 0; i < steps; i++) { movePlayer(h, mu, mv, spd, lift); if (guest) tickSelf(h); else { tickEntities(h); tickPets(h); tickDrops(h); } }
