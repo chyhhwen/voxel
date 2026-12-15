@@ -545,6 +545,14 @@
   .skr .pr{color:var(--good)}
   .skr .miss{color:var(--bad)}
   .jhow{margin:0;padding-left:18px;line-height:1.7}
+  #skbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .sbs{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px 6px 8px;border-radius:9px;cursor:grab;touch-action:none;
+       border:2px dashed rgba(150,190,255,.55);background:rgba(18,26,52,.5)}
+  .sbs b{font-weight:600}
+  .sbs small{opacity:.65;font-size:12px}
+  .skr .ski[data-k]{cursor:grab;touch-action:none}
+  #skghost{position:fixed;width:46px;height:46px;border-radius:8px;pointer-events:none;z-index:9;display:none;align-items:center;
+           justify-content:center;font-size:26px;border:2px solid #fff;background:rgba(18,26,52,.85);box-shadow:0 4px 12px rgba(0,0,0,.6)}
 </style>
 </head>
 <body>
@@ -821,6 +829,7 @@
         <h4>生存</h4>
         <ul>
           <li>晚上黑暗的地方會出現怪物;火把附近不會生怪,白天怪物會被太陽燒掉</li>
+          <li>怪物有四種:一般的怪物、會遠遠放箭的骷髏射手、跑得快的影子、又大又痛的石巨人</li>
           <li>被打倒會回到出生點,背包裡的東西都還在</li>
           <li>生命會慢慢恢復,吃料理能馬上回血</li>
         </ul>
@@ -828,6 +837,7 @@
         <ul>
           <li>開始玩時選一個職業:劍士、弓手、魔法師、召喚師;之後可以在職業頁按「換職業」,等級和學過的技能都留著</li>
           <li>每個職業兩招:第一招一開始就會,第二招要合成技能書、右鍵讀了才學會</li>
+          <li>在職業頁的「技能按鈕」把技能拖到另一個按鈕上,就能換按鍵位置</li>
           <li>放技能要花魔力(血條上面的藍色條),魔力會慢慢回來;技能用越多次越熟練,威力變大、冷卻變短</li>
           <li>升級:打倒怪物、讀技能書或修練卷軸、放技能;和平模式沒有怪物,就靠讀書和練技能</li>
         </ul>
@@ -836,6 +846,7 @@
           <li>石頭要木鎬、鐵礦要石鎬、鑽石礦要鐵鎬才挖得動;用對的工具挖得快很多</li>
           <li>🎒 背包右邊是合成清單,材料夠了按「做」</li>
           <li>在背包裡點一下物品,就能看它的用途</li>
+          <li>拖曳可以把東西搬到別格;右鍵點一下或按「分一半」,把一疊分成兩疊</li>
         </ul>
         <h4>箱子與丟東西</h4>
         <ul>
@@ -3002,6 +3013,16 @@ function fellTrees(x0, z0, x1, z1) {          // whole trees standing in this re
 // mob: x,y,z · vy vertical speed · hp · gr grounded · ht hurt flash · ck attack cooldown ·
 //      jc jump cooldown · bn burning-in-sun timer
 const mobs = [], arrows = [], MOB_MAX = 14, HP_MAX = 20;
+// monster kinds: health, speed, bite, size (sideways, up), experience, dark cores, how often (out of 100), colours (CPU), eyes
+//   骷髏射手 keeps its distance and shoots (shoot: arrow damage) · 影子 is small and quick · 石巨人 is slow, big and hits hard
+const MOBK = [
+  { n: '怪物', hp: 12, sp: 2.6, dmg: 3, sx: 1, sy: 1, xp: 15, core: 1, w: 50, c: ['#3a2b50', '#4a3768'], eye: '#ff5a3c' },
+  { n: '骷髏射手', hp: 10, sp: 2.4, dmg: 2, sx: .85, sy: 1, xp: 20, core: 1, w: 22, shoot: 3, c: ['#cfc8b4', '#e6e0d2'], eye: '#7fd0ff' },
+  { n: '影子', hp: 6, sp: 4.2, dmg: 2, sx: .75, sy: .75, xp: 10, core: 1, w: 20, c: ['#17141d', '#262030'], eye: '#c58cff' },
+  { n: '石巨人', hp: 32, sp: 1.7, dmg: 6, sx: 1.35, sy: 1.35, xp: 45, core: 3, w: 8, c: ['#6d6f73', '#878a8e'], eye: '#ffb347' },
+];
+const mobK = m => MOBK[m.k] || MOBK[0];
+let killXp = 15;                              // what the last monster hurtMob finished off was worth
 let mobSeq = 0;                               // monster ids (guests follow them by id)
 let hp = HP_MAX, dead = false, hurtT = 0, regenT = 0, swingT = 0, shakeT = 0, spawnT = 2.5;
 
@@ -3030,16 +3051,27 @@ function spawnMob() {                         // night only, on solid ground, in
     if (y < 0 || lightAt(x, y, z) > 6 || blockAt(x, y, z) === WATER) continue;   // torchlight keeps them away
     if (SHAPE[blockAt(x, y - 1, z)]) continue;                       // not on roofs and half slabs
     if (petNear('dragon', x + .5, y, z + .5, 16, 16)) continue;       // and so does a tamed dragon
-    mobs.push({ id: ++mobSeq, x: x + .5, y, z: z + .5, vy: 0, hp: 12, gr: 0, ht: 0, ck: 0, jc: 0, bn: 0 });
+    let roll = Math.random() * 100, k = 0;
+    while (k < MOBK.length - 1 && (roll -= MOBK[k].w) >= 0) k++;
+    mobs.push({ id: ++mobSeq, k, x: x + .5, y, z: z + .5, vy: 0, hp: MOBK[k].hp, gr: 0, ht: 0, ck: 0, jc: 0, bn: 0 });
     return;
   }
+}
+function mobShoot(m, tg, dmg) {              // a skeleton's arrow, aimed a little high so it drops onto the target
+  const x = m.x, y = m.y + 1.5, z = m.z, dx = tg.x - x, dy = tg.y + 1.2 - y, dz = tg.z - z, d = Math.hypot(dx, dz) || 1, v = 18, t = d / v;
+  arrows.push({ x, y, z, vx: dx / d * v, vy: dy / t + 8 * t, vz: dz / d * v, life: 3, d: dmg, mob: 1 });
+}
+function lineBlockedFrom(x0, y0, z0, x1, y1, z1) {   // a solid block between two points (steps of a quarter block)
+  const d = Math.hypot(x1 - x0, y1 - y0, z1 - z0), n = Math.ceil(d * 4);
+  for (let i = 1; i < n; i++) { const t = i / n; if (solidAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t)) return true; }
+  return false;
 }
 function hurtMob(m, dmg, fx = P.x, fz = P.z) {   // damage with knockback away from whoever hit it; true when it dies
   m.hp -= dmg; m.ht = .25;
   const dx = m.x - fx, dz = m.z - fz, l = Math.sqrt(dx * dx + dz * dz) || 1;
   m.x += dx / l * .45; m.z += dz / l * .45;
   if (mobHits(m)) { m.x -= dx / l * .45; m.z -= dz / l * .45; }
-  if (m.hp <= 0) { give(102, 1 + (Math.random() < .35 ? 1 : 0)); return true; }
+  if (m.hp <= 0) { const K = mobK(m); killXp = K.xp; give(102, K.core + (Math.random() < .35 ? 1 : 0)); return true; }
   return false;
 }
 function hurtPlayer(n, fx, fz, by) {           // fx, fz: knocked away from there (multiplayer hits) · by: who, for the message
@@ -3056,10 +3088,10 @@ function mobUnderAim() {                      // the nearest monster in reach: i
   const [lx, ly, lz] = lookDir(), ey = P.y + EYE;
   let best = -1, bestD = 1e9;
   for (let i = 0; i < mobs.length; i++) {
-    const m = mobs[i], dx = m.x - P.x, dy = m.y + .8 - ey, dz = m.z - P.z;
+    const m = mobs[i], K = mobK(m), dx = m.x - P.x, dy = m.y + .8 * K.sy - ey, dz = m.z - P.z;
     const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (d > 3.2) continue;                                             // reach
-    if (aimDir ? rayBox(P.x, ey, P.z, lx, ly, lz, m.x - .45, m.y - .1, m.z - .45, m.x + .45, m.y + 1.9, m.z + .45) > 3.8
+    if (aimDir ? rayBox(P.x, ey, P.z, lx, ly, lz, m.x - .45 * K.sx, m.y - .1, m.z - .45 * K.sx, m.x + .45 * K.sx, m.y + 1.9 * K.sy, m.z + .45 * K.sx) > 3.8
                : (dx * lx + dy * ly + dz * lz) / d < .55) continue;    // under the finger · roughly in front
     if (d < bestD) { bestD = d; best = i; }
   }
@@ -3101,13 +3133,15 @@ function tickEntities(h) {                    // one sub-step of h seconds (need
     } else m.bn = 0;
     m.vy -= 18 * h;
     const tg = mobTarget(m);                  // the nearest player it can go for (alone: you)
-    if (tg) {                                                        // chase
-      const dx = tg.x - m.x, dz = tg.z - m.z, dy = tg.y - m.y, d = tg.d;
-      const sp = d > 1.4 ? 2.6 : 0, mx = dx / (d || 1) * sp * h, mz = dz / (d || 1) * sp * h;
+    if (tg) {                                                        // chase (a skeleton: keep 5–9 blocks off and shoot)
+      const K = mobK(m), dx = tg.x - m.x, dz = tg.z - m.z, dy = tg.y - m.y, d = tg.d;
+      const sp = K.shoot ? (d > 9 ? K.sp : d < 5 ? -K.sp : 0) : d > 1.4 * K.sx ? K.sp : 0, mx = dx / (d || 1) * sp * h, mz = dz / (d || 1) * sp * h;
       const px = m.x, pz = m.z;
       mobMove(m, mx, m.vy * h, mz);
       if (m.gr && !m.jc && Math.abs(m.x - px) + Math.abs(m.z - pz) < Math.abs(mx) + Math.abs(mz) - 1e-4) { m.vy = 7.4; m.jc = .6; }  // blocked: hop
-      if (d < 1.5 && Math.abs(dy) < 2 && !m.ck) { m.ck = 1; if (tg.id === 1) hurtPlayer(3); else netHurt(tg.id, 3, m.x, m.z); }
+      if (K.shoot) {
+        if (d < 14 && !m.ck && !lineBlockedFrom(m.x, m.y + 1.5, m.z, tg.x, tg.y + 1.2, tg.z)) { m.ck = 2.2; mobShoot(m, tg, K.shoot); }
+      } else if (d < 1.5 * K.sx && Math.abs(dy) < 2 && !m.ck) { m.ck = 1; if (tg.id === 1) hurtPlayer(K.dmg); else netHurt(tg.id, K.dmg, m.x, m.z); }
     } else mobMove(m, 0, m.vy * h, 0);
     if (m.y < -8 || farFromAll(m.x, m.z, 64)) mobs.splice(i, 1);      // fell out, or left far behind
   }
@@ -3121,11 +3155,19 @@ function tickEntities(h) {                    // one sub-step of h seconds (need
     let hit = false;
     for (let j = mobs.length; j--;) {
       const m = mobs[j];
-      if (Math.abs(m.x - nx) < .45 && Math.abs(m.z - nz) < .45 && ny > m.y - .2 && ny < m.y + 1.9) {
+      const K = mobK(m);
+      if (a.mob) break;                         // (a skeleton's arrow flies past monsters)
+      if (Math.abs(m.x - nx) < .45 * K.sx && Math.abs(m.z - nz) < .45 * K.sx && ny > m.y - .2 && ny < m.y + 1.9 * K.sy) {
         if (a.k) { skBoom(nx, ny, nz, a.d || 9, a.by); hit = true; break; }
         if (a.by > 1 ? hurtMob(m, a.d || 7, a.x - a.vx, a.z - a.vz) : hurtMob(m, a.d || 7)) { mobs.splice(j, 1); rpgCredit(a.by); }
         hit = true; break;
       }
+    }
+    if (!hit && a.mob) {                              // a skeleton's arrow: whoever it reaches (you, or a friend on the host)
+      const on = (x, y, z) => Math.abs(x - nx) < .4 && Math.abs(z - nz) < .4 && ny > y - .1 && ny < y + 1.9;
+      if (!dead && !creative && on(P.x, P.y, P.z)) { hurtPlayer(a.d, a.x - a.vx, a.z - a.vz); hit = true; }
+      else for (const q of net.players.values())
+        if (!q.dead && !q.cr && on(q.x, q.y, q.z)) { netHurt(q.id, a.d, a.x - a.vx, a.z - a.vz); hit = true; break; }
     }
     if (!hit && a.by && net.pvp && !a.k) {            // multiplayer: arrows hit players too (never the one who shot)
       const on = (x, y, z) => Math.abs(x - nx) < .4 && Math.abs(z - nz) < .4 && ny > y - .1 && ny < y + 1.9;
@@ -3437,7 +3479,16 @@ const skRank = k => { const u = rpg.u[k] || 0; let r = 1; while (r < 5 && u >= R
 const skPower = k => 1 + (skRank(k) - 1) * .15;          // +15% per rank
 const skCdMul = k => 1 - (skRank(k) - 1) * .08;          // −8% cooldown per rank
 const CAST_DUR = .45;
-const rpg = { job: '', lv: 1, xp: 0, mp: 30, learn: [], u: {}, cd: {}, bf: {} };   // cd, bf: not saved (cooldowns, 戰吼/鷹眼 timers)
+const rpg = { job: '', lv: 1, xp: 0, mp: 30, learn: [], u: {}, cd: {}, bf: {}, bar: {} };   // cd, bf: not saved (cooldowns, 戰吼/鷹眼 timers)
+// bar: job → the skills on its buttons in order (Z, V · touch: right, left); a job missing from it uses JOBS[job].sk
+const skBar = () => { const J = JOBS[rpg.job], b = rpg.bar[rpg.job]; return b && b.length === J.sk.length && J.sk.every(k => b.includes(k)) ? b : J.sk; };
+function skBarPut(k, i) {                     // put skill k on button i; whatever was there goes where k was
+  const b = skBar().slice(), j = b.indexOf(k);
+  if (j < 0 || i < 0 || i >= b.length || i === j) return false;
+  b[j] = b[i]; b[i] = k; rpg.bar[rpg.job] = b;
+  rpgSave(); lastRpgHud = ''; rpgHud();
+  return true;
+}
 let castK = '', castT = 0, rpgHudT = 0, jobPicking = false;
 const rpgHp = () => rpg.job ? (rpg.lv / 5 | 0) * 2 + JOBS[rpg.job].hp : 0;   // one more heart at Lv 5, 10, 15 …
 const maxMp = () => 30 + (rpg.lv - 1) * 2 + (rpg.job ? JOBS[rpg.job].mp : 0);
@@ -3461,7 +3512,7 @@ RCP.push(
 CAT.push(['職業', [800, 810, 811, 812, 813, 820, 821]]);
 
 function rpgSave() {
-  try { localStorage.voxelR = JSON.stringify({ job: rpg.job, lv: rpg.lv, xp: rpg.xp, mp: Math.round(rpg.mp), learn: rpg.learn, u: rpg.u }); } catch (e) {}
+  try { localStorage.voxelR = JSON.stringify({ job: rpg.job, lv: rpg.lv, xp: rpg.xp, mp: Math.round(rpg.mp), learn: rpg.learn, u: rpg.u, bar: rpg.bar }); } catch (e) {}
 }
 function rpgLoad() {
   try {
@@ -3470,13 +3521,14 @@ function rpgLoad() {
       rpg.job = r.job; rpg.lv = Math.max(1, Math.min(LV_MAX, r.lv | 0)); rpg.xp = Math.max(0, r.xp | 0);
       rpg.learn = (Array.isArray(r.learn) ? r.learn : []).filter(k => SKILLS[k] && SKILLS[k].job === r.job);
       rpg.u = {}; for (const k in r.u || {}) if (SKILLS[k]) rpg.u[k] = Math.max(0, r.u[k] | 0);
+      rpg.bar = {}; for (const j in r.bar || {}) if (JOBS[j] && Array.isArray(r.bar[j])) rpg.bar[j] = r.bar[j].filter(k => SKILLS[k] && SKILLS[k].job === j);
       rpg.mp = Math.min(maxMp(), Math.max(0, +r.mp || 0));
     }
   } catch (e) {}
   rpgClass();
 }
 function rpgReset() {                         // a new world: no job yet, pick again
-  Object.assign(rpg, { job: '', lv: 1, xp: 0, mp: 30, learn: [], u: {}, cd: {}, bf: {} });
+  Object.assign(rpg, { job: '', lv: 1, xp: 0, mp: 30, learn: [], u: {}, cd: {}, bf: {}, bar: {} });
   try { localStorage.removeItem('voxelR'); } catch (e) {}
   rpgClass(); rpgHud();
   if (!paused) showJobPick();
@@ -3542,9 +3594,10 @@ function gainXp(n) {
   if (invOpen && panelTab === 'job') drawJob();
 }
 function rpgCredit(who) {                     // host (or alone): a monster was defeated by who (1, undefined or '': us · a guest's id or name)
-  if (who === undefined || who === 1 || who === '') { gainXp(XP_KILL); return; }
+  const n = killXp;                           // (set by hurtMob as it died)
+  if (who === undefined || who === 1 || who === '') { gainXp(n); return; }
   const p = net.peers.find(q => q.ready && (q.id === who || q.name === who));
-  if (p) netSend(p, { t: 'xp', n: XP_KILL });
+  if (p) netSend(p, { t: 'xp', n });
 }
 function rpgRead(id) {                        // right-click a skill book or a scroll
   const it = info(id);
@@ -3568,7 +3621,7 @@ function rpgRead(id) {                        // right-click a skill book or a s
 // ---- casting ----
 function castSlot(i) {
   if (dead || paused || invOpen || !rpg.job) return;
-  const k = JOBS[rpg.job].sk[i], S = SKILLS[k];
+  const k = skBar()[i], S = SKILLS[k];
   if (!rpg.learn.includes(k)) { showHint('「' + S.n + '」還沒學會:讀「' + S.n + '之書」(合成清單裡有)', 2.2); return; }
   if (rpg.cd[k] > 0) { showHint(S.n + ' 還要 ' + Math.ceil(rpg.cd[k]) + ' 秒', 1); return; }
   if (!creative && rpg.mp < S.mp) { showHint('魔力不夠:' + S.n + '要 ' + S.mp + ' 點', 1.4); return; }
@@ -3806,7 +3859,7 @@ let lastRpgHud = '';
 function rpgHud() {
   if (!rpg.job) { if (lastRpgHud) { $('sks').innerHTML = ''; lastRpgHud = ''; } return; }
   const J = JOBS[rpg.job], mx = maxMp(), need = xpNeed(rpg.lv);
-  const sk = J.sk.map(k => [k, rpg.learn.includes(k), rpg.cd[k] > 0 ? rpg.cd[k] / (SKILLS[k].cd * skCdMul(k)) : 0, Math.ceil(rpg.cd[k] || 0)]);
+  const sk = skBar().map(k => [k, rpg.learn.includes(k), rpg.cd[k] > 0 ? rpg.cd[k] / (SKILLS[k].cd * skCdMul(k)) : 0, Math.ceil(rpg.cd[k] || 0)]);
   const key = [rpg.job, rpg.lv, Math.floor(rpg.mp), mx, rpg.xp, sk.map(s => s[1] + ':' + s[3] + ':' + (s[2] * 20 | 0)).join()].join('|');
   if (key === lastRpgHud) return;
   lastRpgHud = key;
@@ -3831,9 +3884,9 @@ function drawJob() {
   const J = JOBS[rpg.job], need = xpNeed(rpg.lv), touch = isTouch();
   const row = k => {
     const S = SKILLS[k], ok = rpg.learn.includes(k), r = skRank(k), u = rpg.u[k] || 0, next = RANK_AT[r];
-    const key = touch ? '' : '<kbd>' + 'ZV'[J.sk.indexOf(k)] + '</kbd> ';
+    const key = touch ? '' : '<kbd>' + 'ZV'[skBar().indexOf(k)] + '</kbd> ';
     const rc = S.book ? RCP.find(x => x[1][0] === S.book) : null;
-    return '<div class="skr' + (ok ? '' : ' lk') + '"><span class="ski">' + S.ic + '</span><div class="skd"><b>' + key + S.n + '</b>' +
+    return '<div class="skr' + (ok ? '' : ' lk') + '"><span class="ski" data-k="' + k + '" title="拖到上面的按鈕換位置">' + S.ic + '</span><div class="skd"><b>' + key + S.n + '</b>' +
       '<span class="dim"> 魔力 ' + S.mp + ' · 冷卻 ' + (S.cd * skCdMul(k)).toFixed(1) + ' 秒</span><br>' + S.d +
       (ok ? '<br><span class="pr">熟練度 ' + r + ' / 5' + (r < 5 ? '(用了 ' + u + ' 次,' + next + ' 次升級)' : '(滿了)') + ' · 威力 ×' + skPower(k).toFixed(2) + '</span>'
           : '<br><span class="miss">還沒學會:讀「' + S.n + '之書」' + (rc ? '(' + rc[2].split(' → ')[0] + ')' : '') + '</span>') +
@@ -3844,18 +3897,49 @@ function drawJob() {
     '<div class="xpl"><i style="width:' + (rpg.lv >= LV_MAX ? 100 : rpg.xp / need * 100).toFixed(1) + '%"></i></div>' +
     '<span class="dim">' + (rpg.lv >= LV_MAX ? '已經是最高等級' : '經驗 ' + rpg.xp + ' / ' + need) + ' · 生命上限 ' + maxHp() + ' · 魔力上限 ' + maxMp() + '</span></div></div>' +
     '<p class="dim">' + J.d + '</p>' +
+    '<h3>技能按鈕</h3><div id="skbar">' + skBar().map((k, i) =>
+      '<div class="sbs" data-slot="' + i + '" data-k="' + k + '"><span class="ski">' + SKILLS[k].ic + '</span><b>' + SKILLS[k].n + '</b><small>' +
+      (touch ? (i ? '左邊的按鈕' : '右邊的按鈕') : '按 ' + 'ZV'[i]) + '</small></div>').join('') + '</div>' +
+    '<p class="dim">' + (touch ? '按住' : '拖曳') + '技能的圖示,放到另一個按鈕上就能換位置。</p>' +
     '<h3>技能</h3>' + J.sk.map(row).join('') +
     '<h3>怎麼升級</h3><ul class="jhow">' +
-    '<li>打倒怪物 +' + XP_KILL + '(召喚出來的動物打倒的也算;和平模式沒有怪物)</li>' +
+    '<li>打倒怪物:' + MOBK.map(K => K.n + ' +' + K.xp).join('、') + '(召喚出來的動物打倒的也算;和平模式沒有怪物)</li>' +
     '<li>讀技能書 +' + XP_BOOK + ',修練卷軸 +' + IT[820].scroll + '、高級修練卷軸 +' + IT[821].scroll + '(在合成清單做)</li>' +
     '<li>每放一次技能 +' + XP_CAST + ',技能也會越用越熟練</li>' +
     '<li>每升 1 級魔力上限 +2,每 5 級生命多一顆心</li></ul>' +
     '<p class="dim">職業跟著你走,到朋友的世界也一樣。</p><button class="mb" id="jobch">換職業</button>';
 }
+// drag a skill (its icon in a row, or a button in 技能按鈕) onto a button in 技能按鈕: the two trade places
+function skDragInit() {
+  const el = $('jobp'), gh = document.createElement('div');
+  gh.id = 'skghost'; document.body.appendChild(gh);
+  let pr = null;
+  el.addEventListener('pointerdown', e => {
+    const n = e.target.closest && e.target.closest('.sbs, .ski[data-k]');
+    if (!n || !rpg.job) return;
+    e.preventDefault();
+    pr = { k: n.dataset.k, x: e.clientX, y: e.clientY, moved: false };
+    if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', e => {
+    if (!pr) return;
+    if (!pr.moved && Math.abs(e.clientX - pr.x) + Math.abs(e.clientY - pr.y) > 6) { pr.moved = true; gh.textContent = SKILLS[pr.k].ic; gh.style.display = 'flex'; }
+    if (pr.moved) { gh.style.left = (e.clientX - 23) + 'px'; gh.style.top = (e.clientY - 23) + 'px'; }
+  });
+  const end = e => {
+    const p = pr; pr = null; gh.style.display = 'none';
+    if (!p || !p.moved || !e) return;
+    const n = document.elementFromPoint(e.clientX, e.clientY), b = n && n.closest && n.closest('.sbs');
+    if (b && skBarPut(p.k, +b.dataset.slot)) { toast('「' + SKILLS[p.k].n + '」換到' + (isTouch() ? (+b.dataset.slot ? '左邊的按鈕' : '右邊的按鈕') : ' ' + 'ZV'[+b.dataset.slot] + ' 鍵')); drawJob(); }
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', () => end(null));
+}
 function rpgInit() {                          // buttons (the page is loaded by now)
   $('jobl').onclick = e => { const b = e.target.closest('.jc'); if (b) pickJob(b.dataset.job); };
   $('jobx').onclick = closeJobPick;
   $('jobp').onclick = e => { if (e.target.closest('#jobch')) showJobPick(); };
+  skDragInit();
   $('sks').onclick = e => { const b = e.target.closest('.sk'); if (b) castSlot(+b.dataset.sk); };
   touchButton('bs1', () => castSlot(0));
   touchButton('bs2', () => castSlot(1));
@@ -5024,7 +5108,7 @@ uniform vec3 uGrass, uLeaf, uLeaf2;             // season tints: grass, leaves, 
 uniform int uShadows, uMobN, uUnder;
 uniform ivec4 uTarget;
 uniform vec4 uMob[14];                          // feet position, yaw
-uniform float uMobHurt[14];
+uniform float uMobHurt[14];                     // just hit (0 / 1) + 2 × kind
 uniform sampler2D uAnimal;                      // pet shapes (see animalTexture): part boxes, kinds, colours
 uniform vec4 uPetA[12];                         // feet position, kind
 uniform vec4 uPetB[12];                         // cos(heading) / size, sin(heading) / size, 1 / size, walk phase
@@ -5043,6 +5127,10 @@ const int AIR = 0, LEAF = 4, GLASS = 5, TORCH = 6, GRASS = 11, FARM = 12, FARM_F
           CHEST0 = ${CHEST0}, CHEST_L = ${CHEST_L};
 const float CRACK0 = 96.0, PLANT0 = 112.0, TALL_L = 240.0, WATER_Y = .875;
 const ivec3 WDIM = ivec3(${SX}, ${SY}, ${SZ});    // the world's size in cells
+const vec3 MKS[4] = vec3[4](${MOBK.map(K => `vec3(${K.sx}, ${K.sy}, ${K.sx})`).join(', ')});   // monster kinds: size
+const vec3 MKC[4] = vec3[4](vec3(0.), vec3(.84, .81, .72), vec3(.07, .06, .09), vec3(.43, .44, .46));      // its colour
+const float MKM[4] = float[4](0., .85, .85, .8);                                                         // how much of it
+const vec3 MKE[4] = vec3[4](vec3(1., .38, .2), vec3(.5, .82, 1.), vec3(.78, .55, 1.), vec3(1., .7, .28));   // glowing eyes
 const vec3 PMIN[6] = vec3[6](vec3(-.24, 0., -.12), vec3(.01, 0., -.12), vec3(-.24, .72, -.13),
                              vec3(-.46, 1.12, -.12), vec3(.24, 1.12, -.12), vec3(-.23, 1.36, -.23));
 const vec3 PMAX[6] = vec3[6](vec3(-.01, .72, .12), vec3(.24, .72, .12), vec3(.24, 1.36, .13),
@@ -5299,9 +5387,9 @@ void main() {
   for (int i = 0; i < 14; i++) {
     if (i >= uMobN) break;
     float cy = cos(uMob[i].w), sy = sin(uMob[i].w);
-    vec3 o = ro - uMob[i].xyz;
-    vec3 lo = vec3(o.x * cy - o.z * sy, o.y, o.x * sy + o.z * cy);        // into the mob's frame (it faces +z)
-    vec3 ld = vec3(r.x * cy - r.z * sy, r.y, r.x * sy + r.z * cy), li = 1.0 / ld, n;
+    vec3 o = ro - uMob[i].xyz, sc = MKS[int(uMobHurt[i] * .5)];
+    vec3 lo = vec3(o.x * cy - o.z * sy, o.y, o.x * sy + o.z * cy) / sc;   // into the mob's frame (it faces +z), its size undone
+    vec3 ld = vec3(r.x * cy - r.z * sy, r.y, r.x * sy + r.z * cy) / sc, li = 1.0 / ld, n;
     vec2 bb = boxT(lo, li, vec3(-.5, 0., -.26), vec3(.5, 1.84, .66), n);
     if (any(bvec3(bb.x > bb.y, bb.y < 0., bb.x > tMob))) continue;
     for (int p = 0; p < 6; p++) {
@@ -5469,17 +5557,18 @@ void main() {
     HP = ro + rd * tPl; SH = mix(mix(uShade.z, uShade.y, abs(N.y) > .5), uShade.x, abs(N.x) > .5); dist = tPl; aimed = false;
   } else if (all(bvec3(mob >= 0, tMob < tHit, tMob <= tPet))) {   // ---- mob ----
     float cy = cos(uMob[mob].w), sy = sin(uMob[mob].w);
-    vec3 o = ro - uMob[mob].xyz, lo = vec3(o.x * cy - o.z * sy, o.y, o.x * sy + o.z * cy);
-    vec3 ld = vec3(r.x * cy - r.z * sy, r.y, r.x * sy + r.z * cy), ln;
+    int mk = int(uMobHurt[mob] * .5);
+    vec3 o = ro - uMob[mob].xyz, sc = MKS[mk], lo = vec3(o.x * cy - o.z * sy, o.y, o.x * sy + o.z * cy) / sc;
+    vec3 ld = vec3(r.x * cy - r.z * sy, r.y, r.x * sy + r.z * cy) / sc, ln;
     boxT(lo, 1.0 / ld, PMIN[part], PMAX[part], ln);
     vec3 lp = lo + ld * tMob;
     N = vec3(ln.x * cy + ln.z * sy, ln.y, -ln.x * sy + ln.z * cy);
-    base = PCOL[part] * (.92 + .16 * hash3(floor(lp * 16.)));
-    if (uMobHurt[mob] > 0.) base = mix(base, vec3(1., .5, .5), .6);
+    base = mix(PCOL[part], MKC[mk], MKM[mk]) * (.92 + .16 * hash3(floor(lp * 16.)));
+    if (fract(uMobHurt[mob] * .5) > .25) base = mix(base, vec3(1., .5, .5), .6);
     HP = ro + rd * tMob; SH = mix(mix(uShade.z, uShade.y, abs(N.y) > .5), uShade.x, abs(N.x) > .5); dist = tMob; aimed = false;
     vec2 e = vec2((lp.x + .23) / .46, (1.82 - lp.y) / .46);             // eyes on the front of the head glow
     if (all(bvec2(all(bvec4(part == 5, ln.z > .5, e.y > .36, e.y < .5)), any(bvec2(all(bvec2(e.x > .18, e.x < .4)), all(bvec2(e.x > .6, e.x < .82))))))) {
-      col = vec3(1., .38, .2) * (1.1 + .2 * uFlk); lit = false;
+      col = MKE[mk] * (1.1 + .2 * uFlk); lit = false;
     }
   } else if (all(bvec2(pet >= 0, tPet < tHit))) {   // ---- pet: its colours, a pattern, eyes; glowing parts shine ----
     vec4 pb = uPetB[pet];
@@ -5828,7 +5917,7 @@ function renderGL(tg) {
     const m = mobs[i];
     mobBuf[i * 4] = m.x; mobBuf[i * 4 + 1] = m.y; mobBuf[i * 4 + 2] = m.z;
     mobBuf[i * 4 + 3] = Math.atan2(P.x - m.x, P.z - m.z);          // they always face the player
-    mobHurtBuf[i] = m.ht > 0 ? 1 : 0;
+    mobHurtBuf[i] = (m.ht > 0 ? 1 : 0) + (m.k || 0) * 2;
   }
   gl.uniform1i(u.uMobN, n);
   gl.uniform4fv(u.uMob, mobBuf); gl.uniform1fv(u.uMobHurt, mobHurtBuf);
@@ -5918,12 +6007,12 @@ function drawEntities(gpu) {                  // CPU: billboards, far to near ·
   for (const a of arrows) list.push([a, 1, 0]);
   for (const q of net.players.values()) if (!q.dead) list.push([q, 2, 0]);   // other players (multiplayer)
   for (const e of list) {
-    const o = e[0], dx = o.x - P.x, dy = o.y + (e[1] === 1 ? 0 : .85) - (P.y + EYE), dz = o.z - P.z;
+    const o = e[0], dx = o.x - P.x, dy = o.y + (e[1] === 1 ? 0 : e[1] === 0 ? .85 * mobK(o).sy : .85) - (P.y + EYE), dz = o.z - P.z;
     e[2] = dx * dx + dy * dy + dz * dz;
   }
   list.sort((a, b) => b[2] - a[2]);
   for (const [o, kind, d2] of list) {
-    const isArrow = kind === 1, d = Math.sqrt(d2), oy = o.y + (isArrow ? 0 : .85);
+    const isArrow = kind === 1, K = kind === 0 ? mobK(o) : MOBK[0], d = Math.sqrt(d2), oy = o.y + (isArrow ? 0 : .85 * K.sy);
     if (d > 40) continue;
     const s = project(o.x, oy, o.z);
     if (!s || lineBlocked(o.x, oy, o.z, d)) continue;
@@ -5934,7 +6023,7 @@ function drawEntities(gpu) {                  // CPU: billboards, far to near ·
       g2d.fillRect(s[0] - u * .06, s[1] - u * .06, Math.max(1, u * .12), Math.max(1, u * .12));
       continue;
     }
-    const bw = u * .62, bh = u * 1.7;                                // body width / height
+    const bw = u * .62 * K.sx, bh = u * 1.7 * K.sy;                  // body width / height
     if (kind === 2) {                         // a player: trousers, a shirt in their colour, a face (the GPU draws them in 3D)
       if (gpu) continue;
       g2d.fillStyle = o.ht > 0 ? '#ff9a9a' : '#384870'; g2d.fillRect(s[0] - bw * .42, s[1] + bh * .08, bw * .84, bh * .42);
@@ -5943,27 +6032,27 @@ function drawEntities(gpu) {                  // CPU: billboards, far to near ·
       continue;
     }
     if (gpu) {
-      const top = o.hp < 12 && u > 3 ? project(o.x, o.y + 2.02, o.z) : null;
+      const top = o.hp < K.hp && u > 3 ? project(o.x, o.y + 2.02 * K.sy, o.z) : null;
       if (top) {
         const hb = Math.max(2, u * .06);
         g2d.fillStyle = '#000'; g2d.fillRect(top[0] - bw / 2, top[1], bw, hb);
-        g2d.fillStyle = '#6ee27a'; g2d.fillRect(top[0] - bw / 2, top[1], bw * (o.hp / 12), hb);
+        g2d.fillStyle = '#6ee27a'; g2d.fillRect(top[0] - bw / 2, top[1], bw * (o.hp / K.hp), hb);
       }
       continue;
     }
-    g2d.fillStyle = o.ht ? '#ff9a9a' : '#3a2b50';
+    g2d.fillStyle = o.ht ? '#ff9a9a' : K.c[0];
     g2d.fillRect(s[0] - bw / 2, s[1] - bh * .55, bw, bh * .72);      // torso
-    g2d.fillStyle = o.ht ? '#ffbdbd' : '#4a3768';
+    g2d.fillStyle = o.ht ? '#ffbdbd' : K.c[1];
     g2d.fillRect(s[0] - bw * .42, s[1] - bh * .95, bw * .84, bh * .42);   // head
     if (u > 7) {                                                     // eyes only when close enough to matter
       const e = Math.max(1, u * .1);
-      g2d.fillStyle = '#ff5a3c';
+      g2d.fillStyle = K.eye;
       g2d.fillRect(s[0] - bw * .3, s[1] - bh * .8, e, e);
       g2d.fillRect(s[0] + bw * .3 - e, s[1] - bh * .8, e, e);
     }
-    if (o.hp < 12 && u > 5) {                                        // tiny health bar
+    if (o.hp < K.hp && u > 5) {                                      // tiny health bar
       g2d.fillStyle = '#000'; g2d.fillRect(s[0] - bw / 2, s[1] - bh * 1.12, bw, Math.max(1, u * .07));
-      g2d.fillStyle = '#6ee27a'; g2d.fillRect(s[0] - bw / 2, s[1] - bh * 1.12, bw * (o.hp / 12), Math.max(1, u * .07));
+      g2d.fillStyle = '#6ee27a'; g2d.fillRect(s[0] - bw / 2, s[1] - bh * 1.12, bw * (o.hp / K.hp), Math.max(1, u * .07));
     }
   }
 }
@@ -6030,7 +6119,7 @@ function dropBlocked(px, py, pz, d) {         // lineBlocked, but slabs and slop
 }
 function hiddenByCreature(x, y, z, d) {       // a monster, an animal or a player stands between the eye and this point
   const ey = P.y + EYE, ux = (x - P.x) / d, uy = (y - ey) / d, uz = (z - P.z) / d, far = d - .15;
-  for (const m of mobs) if (rayBox(P.x, ey, P.z, ux, uy, uz, m.x - .3, m.y, m.z - .3, m.x + .3, m.y + 1.8, m.z + .3) < far) return true;
+  for (const m of mobs) { const K = mobK(m); if (rayBox(P.x, ey, P.z, ux, uy, uz, m.x - .3 * K.sx, m.y, m.z - .3 * K.sx, m.x + .3 * K.sx, m.y + 1.8 * K.sy, m.z + .3 * K.sx) < far) return true; }
   for (const p of pets) { const r = petR(p); if (rayBox(P.x, ey, P.z, ux, uy, uz, p.x - r, p.y, p.z - r, p.x + r, p.y + petH(p), p.z + r) < far) return true; }
   for (const q of net.players.values()) if (!q.dead && rayBox(P.x, ey, P.z, ux, uy, uz, q.x - .3, q.y, q.z - .3, q.x + .3, q.y + 1.8, q.z + .3) < far) return true;
   return false;
@@ -6245,15 +6334,29 @@ $('rlist').onclick = e => {
 let infoI = -1;
 function drawItemInfo() {
   const el = $('iinfo'), it = infoI >= 0 ? INV[infoI] : null;
-  if (!it || !it.id) { el.innerHTML = '<p class="dim">' + (isTouch() ? '點一下物品,看它的用途' : '滑鼠指著物品,看它的用途') + ';按住拖曳可以搬到別格</p>'; return; }
+  if (!it || !it.id) { el.innerHTML = '<p class="dim">' + (isTouch() ? '點一下物品,看它的用途' : '滑鼠指著物品,看它的用途') + ';按住拖曳可以搬到別格' + (isTouch() ? '' : ',用右鍵拖曳只搬一半') + '</p>'; return; }
   const pr = sellPrice(it.id), how = dev(itemHow(it.id));
   el.innerHTML = iconImg(it.id, 'big') + '<div class="ix"><div class="nm">' + nameOf(it.id) + (it.n > 1 ? ' ×' + it.n : '') + '</div>' +
     (how ? '<div class="how">' + how + '</div>' : '') + (pr ? '<div class="dim">市集收購 💰' + pr + '</div>' : '') +
     '<div class="ib">' + (infoI === selI ? '<span class="dim">✋ 正拿在手上</span>' : '<button id="ihold">✋ 拿在手上</button>') +
-    '<button id="itoss" class="toss">丟出 1 個</button>' + (it.n > 1 ? '<button id="itossall" class="toss">整組丟出</button>' : '') + '</div></div>';
+    '<button id="itoss" class="toss">丟出 1 個</button>' + (it.n > 1 ? '<button id="itossall" class="toss">整組丟出</button><button id="isplit">分一半</button>' : '') + '</div></div>';
+}
+function splitSlot(i, to = -1) {              // half of the stack (rounded down) moves to slot to (-1: the first empty one, bag first)
+  const a = INV[i];
+  if (!a || !a.id || a.n < 2) return false;
+  if (to < 0) { to = INV.findIndex((s, j) => j >= 6 && !s.id); if (to < 0) to = INV.findIndex(s => !s.id); }
+  if (to < 0) { showHint('背包沒有空格可以分', 1.4); return false; }
+  const b = INV[to], k = a.n >> 1;
+  if (to === i || (b.id && b.id !== a.id)) return false;
+  const m = b.id ? Math.min(k, maxStack(a.id) - b.n) : k;
+  if (m <= 0) return false;
+  INV[to] = { id: a.id, n: (b.id ? b.n : 0) + m }; a.n -= m;
+  infoI = to; drawInv(); drawBar();
+  return true;
 }
 $('iinfo').onclick = e => {                   // hold it: a hotbar slot is picked, anything else swaps into the held slot
   if ((e.target.id === 'itoss' || e.target.id === 'itossall') && infoI >= 0) { throwSlot(infoI, e.target.id === 'itossall'); return; }
+  if (e.target.id === 'isplit' && infoI >= 0) { splitSlot(infoI); return; }
   if (e.target.id !== 'ihold' || infoI < 0 || !INV[infoI].id) return;
   if (infoI < 6) selI = infoI;
   else { const a = INV[selI]; INV[selI] = INV[infoI]; INV[infoI] = a; infoI = selI; }
@@ -7586,8 +7689,8 @@ const GUEST = {                               // what a guest hears from the hos
     if (!peer.ready) return;
     const om = new Map(mobs.map(o => [o.id, o]));
     mobs.length = 0;
-    for (const [id, x, y, z, ht, hp] of m.m) {
-      const o = om.get(id) || { id, x, y, z, vy: 0, hp, gr: 1, ht: 0, ck: 0, jc: 0, bn: 0 };
+    for (const [id, x, y, z, ht, hp, k] of m.m) {
+      const o = om.get(id) || { id, k: MOBK[k] ? k : 0, x, y, z, vy: 0, hp, gr: 1, ht: 0, ck: 0, jc: 0, bn: 0 };
       o.tx = x; o.ty = y; o.tz = z; o.hp = hp; if (ht) o.ht = Math.max(o.ht, .2);
       mobs.push(o);
     }
@@ -7654,7 +7757,7 @@ const GUEST = {                               // what a guest hears from the hos
   slept(peer, m) { fadeSleep(); hp = maxHp(); toast('☀ 早安!' + m.n + ' 睡了一覺,天亮了', 'big'); },
   bye(peer, m) { peer.why = m.why === 'ver' ? 'ver' : 'bye'; netGone(peer); },
   fx(peer, m) { if (peer.ready && [m.x, m.y, m.z].every(Number.isFinite)) rpgFx(String(m.k), m.x, m.y, m.z); },   // someone's skill
-  xp(peer, m) { gainXp(Math.max(0, Math.min(XP_KILL, m.n | 0))); },   // a monster we (or our summons) defeated
+  xp(peer, m) { gainXp(Math.max(0, Math.min(MOBK[3].xp, m.n | 0))); },   // a monster we (or our summons) defeated
 };
 function guestSpot(q, m) {                    // where a guest says it stands and looks (more exact than our smoothed copy), if near that
   const ok = [m.px, m.py, m.pz, m.pa, m.pb].every(Number.isFinite) && Math.hypot(m.px - q.x, m.py - q.y, m.pz - q.z) < 4;
@@ -7715,7 +7818,7 @@ function netEntities(peer) {                  // host: what one guest sees movin
   const me = net.players.get(peer.id), px = me ? me.x : P.x, pz = me ? me.z : P.z;
   const near = (x, z) => (x - px) * (x - px) + (z - pz) * (z - pz) < 4096;
   const m = [], p = [], ar = [], pl = [];
-  for (const o of mobs) if (near(o.x, o.z)) m.push([o.id, r2(o.x), r2(o.y), r2(o.z), o.ht > 0 ? 1 : 0, o.hp]);
+  for (const o of mobs) if (near(o.x, o.z)) m.push([o.id, r2(o.x), r2(o.y), r2(o.z), o.ht > 0 ? 1 : 0, o.hp, o.k || 0]);
   for (const o of pets) if (near(o.x, o.z)) p.push([o.id, o.s, r2(o.x), r2(o.y), r2(o.z), r2(o.a), r2(o.amp), r2(o.grown), o.wild ? 1 : 0, o.tmp ? Math.ceil(o.tmp) : 0]);
   for (const a of arrows) if (near(a.x, a.z)) ar.push([r2(a.x), r2(a.y), r2(a.z), r2(a.vx), r2(a.vy), r2(a.vz), a.k ? 1 : 0]);
   pl.push([1, r2(P.x), r2(P.y), r2(P.z), r2(P.a), r2(P.b), flying ? 1 : 0, dead ? 1 : 0, heldItem(), hurtT > 0 ? 1 : 0, creative ? 1 : 0, jobIdx(), rpg.lv]);
@@ -8331,7 +8434,7 @@ invGrid.onpointerdown = e => {
   const i = slotFrom(e);
   if (i < 0) return;
   e.preventDefault();
-  bagPress = { i, x: e.clientX, y: e.clientY, moved: false };
+  bagPress = { i, x: e.clientX, y: e.clientY, moved: false, half: e.button === 2 && INV[i].n > 1 };
   dragI = INV[i].id ? i : -1;
   if (dragI >= 0) ghostEl.className = 'i' + INV[i].id;
   if (invGrid.setPointerCapture) invGrid.setPointerCapture(e.pointerId);
@@ -8352,6 +8455,7 @@ invGrid.onpointerup = e => {
   const p = bagPress;
   bagPress = null; ghostEl.style.display = 'none';
   if (!p) return;
+  if (!p.moved && p.half) { dragI = -1; infoI = p.i; if (!splitSlot(p.i)) drawInv(); return; }   // a right click: split it in half
   if (!p.moved) {                             // a tap: describe it; on the hotbar row it is picked up as well
     dragI = -1; infoI = p.i;
     if (p.i < 6) selectSlot(p.i); else drawInv();
@@ -8359,9 +8463,11 @@ invGrid.onpointerup = e => {
   }
   if (dragI < 0) { drawInv(); return; }
   let n = document.elementFromPoint(e.clientX, e.clientY);
+  if (n === invEl && p.half) { dragI = -1; drawInv(); return; }                 // half a stack is not thrown out
   if (n === invEl) { const i = dragI; dragI = -1; throwSlot(i, true); return; }   // let go over the dim area: thrown out
   n = n && n.closest && n.closest('.slot');
   const j = n && invGrid.contains(n) ? +n.dataset.i : -1;
+  if (p.half) { const i = dragI; dragI = -1; if (!(j >= 0 && splitSlot(i, j))) drawInv(); return; }   // right-drag: half of it goes there
   if (j >= 0 && j !== dragI) {
     const a = INV[dragI], b = INV[j];
     if (a.id && a.id === b.id && b.n < maxStack(a.id)) {            // same item: merge stacks
