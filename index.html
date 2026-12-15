@@ -524,6 +524,10 @@
   .jc .js{color:#a8d0ff}
   .jc em{font-style:normal;align-self:flex-start;margin-top:4px;padding:7px 16px;border-radius:9px;font-weight:600;font-size:14px;
          background:linear-gradient(180deg,#4aa56a,#327a4c);border:1px solid rgba(160,240,180,.6)}
+  .jc.now{border-color:var(--acc)}
+  .jc.now em{background:rgba(255,255,255,.12);border-color:var(--line2)}
+  #jobx{align-self:center;min-height:44px}
+  #jobch{margin-top:8px;min-height:44px}
   @media (max-width:560px){#jobl{grid-template-columns:1fr}}
   @media (max-height:500px){.jc{padding:8px} .jc .ji{font-size:24px} #jobov .card{padding:14px}}
   #jobp{max-width:720px;font-size:13px}
@@ -574,7 +578,7 @@
 <div id="toasts"></div>
 <div id="chat"><div id="chatlog"></div><input id="chatin" type="text" maxlength="80" placeholder="說點什麼…(Enter 送出,Esc 取消)" autocomplete="off" spellcheck="false" enterkeyhint="send"></div>
 <div id="netov"><div class="card"><h2 id="nvt"></h2><p id="nvp"></p><div id="nvbar"><i></i></div><button id="nvb" class="mb pri">回到我的世界</button></div></div>
-<div id="jobov"><div class="card"><h2>選一個職業</h2><p>每個職業有兩招技能:一招現在就會,另一招讀技能書學。選了就一直用到開新世界。</p><div id="jobl"></div></div></div>
+<div id="jobov"><div class="card"><h2 id="jobh">選一個職業</h2><p id="jobt"></p><div id="jobl"></div><button class="mb" id="jobx" hidden>不換了</button></div></div>
 <div id="sleep"></div>
 <div id="dmg"></div>
 <div id="inv"><div class="pw">
@@ -822,7 +826,7 @@
         </ul>
         <h4>職業與技能</h4>
         <ul>
-          <li>開始玩時選一個職業:劍士、弓手、魔法師、召喚師;開新世界可以重選</li>
+          <li>開始玩時選一個職業:劍士、弓手、魔法師、召喚師;之後可以在職業頁按「換職業」,等級和學過的技能都留著</li>
           <li>每個職業兩招:第一招一開始就會,第二招要合成技能書、右鍵讀了才學會</li>
           <li>放技能要花魔力(血條上面的藍色條),魔力會慢慢回來;技能用越多次越熟練,威力變大、冷卻變短</li>
           <li>升級:打倒怪物、讀技能書或修練卷軸、放技能;和平模式沒有怪物,就靠讀書和練技能</li>
@@ -3480,24 +3484,43 @@ function rpgReset() {                         // a new world: no job yet, pick a
 function rpgClass() { document.body.classList.toggle('hasjob', !!rpg.job); }
 function pickJob(j) {
   const J = JOBS[j];
+  if (j === rpg.job) { closeJobPick(); return; }
+  if (rpg.job) {                              // changing: level, experience, books read and practice all stay (the kit is not given again)
+    rpg.job = j;
+    if (!rpg.learn.includes(J.sk[0])) rpg.learn.push(J.sk[0]);
+    rpg.mp = Math.min(rpg.mp, maxMp());
+    rpgSave(); rpgClass(); rpgHud(); drawHP();
+    closeJobPick();
+    toast(J.ic + ' 換成' + J.n + '了!等級和學過的技能都還在' + (creative || J.kit.length === 0 ? '' : '\n起始裝備不會再給,要的話自己做'), 'big');
+    return;
+  }
   rpg.job = j; rpg.lv = 1; rpg.xp = 0; rpg.learn = [J.sk[0]]; rpg.u = {}; rpg.cd = {}; rpg.bf = {};
   rpg.mp = maxMp();
   if (!creative) for (const [id, n] of J.kit) give(id, n);
   rpgSave(); rpgClass(); rpgHud(); drawHP();
-  $('jobov').classList.remove('on'); jobPicking = false; paused = false;
+  closeJobPick();
   toast(J.ic + ' 你是' + J.n + '了!' + (isTouch() ? '右下角的按鈕' : '按 Z') + '放「' + SKILLS[J.sk[0]].n + '」' +
         '\n第二招要讀「' + SKILLS[J.sk[1]].n + '之書」才會 · ' + (isTouch() ? '背包的 ⚔ 職業頁' : 'J') + ' 看等級和技能', 'big');
+}
+function closeJobPick() {                     // back to the game
+  $('jobov').classList.remove('on'); jobPicking = false; paused = false;
   if (!isTouch()) lockPointer();
 }
-function showJobPick() {                      // the first time in a world (a new one, or one from before jobs): choose
+function showJobPick() {                      // the first time in a world (a new one, or one from before jobs), or 換職業 on the job page
   if (jobPicking) return;
+  if (invOpen) toggleInv(false);
   jobPicking = true; paused = true;
   releaseInput(); unlockPointer();
+  const ch = !!rpg.job;
+  $('jobh').textContent = ch ? '換職業' : '選一個職業';
+  $('jobt').textContent = ch ? '等級、經驗、讀過的技能書和熟練度都會留著,換回來還能用;起始裝備不會再給一次。'
+                             : '每個職業有兩招技能:一招現在就會,另一招讀技能書學。之後可以在職業頁換。';
+  $('jobx').hidden = !ch;
   $('jobl').innerHTML = JOB_KEYS.map(j => {
-    const J = JOBS[j], s0 = SKILLS[J.sk[0]], s1 = SKILLS[J.sk[1]];
-    return '<button class="jc" data-job="' + j + '"><span class="ji">' + J.ic + '</span><span class="jt"><b>' + J.n + '</b>' +
+    const J = JOBS[j], s0 = SKILLS[J.sk[0]], s1 = SKILLS[J.sk[1]], now = j === rpg.job;
+    return '<button class="jc' + (now ? ' now' : '') + '" data-job="' + j + '"><span class="ji">' + J.ic + '</span><span class="jt"><b>' + J.n + '</b>' +
            '<span>' + J.d + '</span><span class="js">' + s0.ic + ' ' + s0.n + ' · ' + s1.ic + ' ' + s1.n + '(技能書)</span>' +
-           '<em>當' + J.n + '</em></span></button>';
+           '<em>' + (now ? '現在的職業' : (ch ? '換成' : '當') + J.n) + '</em></span></button>';
   }).join('');
   $('jobov').classList.add('on');
 }
@@ -3827,10 +3850,12 @@ function drawJob() {
     '<li>讀技能書 +' + XP_BOOK + ',修練卷軸 +' + IT[820].scroll + '、高級修練卷軸 +' + IT[821].scroll + '(在合成清單做)</li>' +
     '<li>每放一次技能 +' + XP_CAST + ',技能也會越用越熟練</li>' +
     '<li>每升 1 級魔力上限 +2,每 5 級生命多一顆心</li></ul>' +
-    '<p class="dim">職業跟著你走,到朋友的世界也一樣;開新世界時可以重選。</p>';
+    '<p class="dim">職業跟著你走,到朋友的世界也一樣。</p><button class="mb" id="jobch">換職業</button>';
 }
 function rpgInit() {                          // buttons (the page is loaded by now)
   $('jobl').onclick = e => { const b = e.target.closest('.jc'); if (b) pickJob(b.dataset.job); };
+  $('jobx').onclick = closeJobPick;
+  $('jobp').onclick = e => { if (e.target.closest('#jobch')) showJobPick(); };
   $('sks').onclick = e => { const b = e.target.closest('.sk'); if (b) castSlot(+b.dataset.sk); };
   touchButton('bs1', () => castSlot(0));
   touchButton('bs2', () => castSlot(1));
@@ -4424,7 +4449,9 @@ function tickPets(h) {
       const dist = Math.hypot(L.x - p.x, L.z - p.z), py = L.fly ? standY(L.x, L.y, L.z) : L.y;   // flying: pets keep to the ground under them
       if (dist > 20 || Math.abs(py - p.y) > (d.fly ? 18 : 10) || (p.stuck > 3 && dist > 5)) { petTeleport(p, L); continue; }
       const gd = Math.hypot(gx - p.x, gz - p.z);
-      if (gd > .6) speed = Math.min(d.spd * 2.4, gd * 3);               // the further behind, the faster it runs
+      if (!p.fw && dist > rad + 1.5) p.fw = 1;                          // its owner has walked off: go after them
+      else if (p.fw && gd < .6) p.fw = 0;                               // back in its place: stop (turning on the spot moves no one)
+      if (p.fw) speed = Math.min(d.spd * 2.4, gd * 3);                  // the further behind, the faster it runs
       else look = [L.x, L.z];
     } else if (p.mode === 0) {                              // its owner is away: it waits around where it is
       const g = petWander(p, h, p.x, p.z, 3);
@@ -7034,6 +7061,7 @@ function setMenu(open) {                      // the menu pauses the world (not 
     if (!started) { started = true; $('bstart').textContent = '繼續遊戲'; if (bootMsg) { toast(bootMsg, 'big'); bootMsg = ''; } }
     tutPA = P.a; tutPB = P.b; drawTut();
     if (!rpg.job) { jobPicking = false; showJobPick(); }   // (Esc on the picker comes back here: show it again)
+    else if (jobPicking) closeJobPick();                   // (Esc while changing job: keep the old one)
   }
 }
 function showSettings(on) { setpEl.classList.toggle('on', !!on); menuEl.classList.toggle('cfg', !!on); }
