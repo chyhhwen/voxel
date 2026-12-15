@@ -852,7 +852,7 @@
           <li>開始玩時選一個職業:劍士、弓手、魔法師、召喚師;之後可以在職業頁按「換職業」,等級和學過的技能都留著</li>
           <li>每個職業兩招:第一招一開始就會,第二招要合成技能書、右鍵讀了才學會</li>
           <li>在職業頁的「技能按鈕」把技能拖到另一個按鈕上,就能換按鍵位置</li>
-          <li>召喚師到 Lv5 可以選派系(野獸或龍語者);之後每升一級多 1 點,在職業頁的技能樹點,會學到新招</li>
+          <li>到 Lv5 可以選派系(每個職業兩個);之後每升一級多 1 點,在職業頁的技能樹點,會學到新招</li>
           <li>放技能要花魔力(血條上面的藍色條),魔力會慢慢回來;技能用越多次越熟練,威力變大、冷卻變短</li>
           <li>升級:打倒怪物、讀技能書或修練卷軸、放技能;和平模式沒有怪物,就靠讀書和練技能</li>
         </ul>
@@ -3091,7 +3091,17 @@ function hurtMob(m, dmg, fx = P.x, fz = P.z) {   // damage with knockback away f
 }
 function hurtPlayer(n, fx, fz, by) {           // fx, fz: knocked away from there (multiplayer hits) · by: who, for the message
   if (creative || dead) return;
+  if (rpg.bf.wall > 0) { puff(P.x, P.y + 1, P.z, '#9cc8ff', 4, .5, 1.2); return; }   // 盾牆: nothing gets through
+  if (facEff('dr')) n = Math.max(1, Math.round(n * (1 - facEff('dr'))));
+  if (rpg.bf.ward > 0) {                      // 光盾 takes what it can
+    const a = Math.min(n, rpg.wd || 0);
+    rpg.wd -= a; n -= a;
+    if (rpg.wd <= 0) { delete rpg.bf.ward; drawBuffs(); }
+    puff(P.x, P.y + 1, P.z, '#fff3a0', 4, .5, 1.2);
+    if (n <= 0) return;
+  }
   hp -= n; hurtT = .35; regenT = 0; shakeT = .3;
+  if (hp <= 0 && facEff('ud') && !rpg.cd._ud) { hp = 1; rpg.cd._ud = 120; toast('👑 不倒!留下 1 點血'); }
   if (fx !== undefined && Number.isFinite(fx)) {
     const dx = P.x - fx, dz = P.z - fz, l = Math.hypot(dx, dz) || 1, kx = dx / l * .5, kz = dz / l * .5;
     P.x += kx; collide(0, kx); P.z += kz; collide(2, kz);
@@ -3166,14 +3176,20 @@ function tickEntities(h) {                    // one sub-step of h seconds (need
     if (a.life <= 0) { arrows.splice(i, 1); continue; }
     if (!a.k) a.vy -= 16 * h;                // (a fireball flies straight)
     const nx = a.x + a.vx * h, ny = a.y + a.vy * h, nz = a.z + a.vz * h;
-    if (outside(nx | 0, ny | 0, nz | 0) || solidAt(nx, ny, nz)) { if (a.k) skBoom(a.x, a.y, a.z, a.d || 9, a.by); arrows.splice(i, 1); continue; }
+    if (outside(nx | 0, ny | 0, nz | 0) || solidAt(nx, ny, nz)) { if (a.k) skBoom(a.x, a.y, a.z, a.d || 9, a.by, a.br); arrows.splice(i, 1); continue; }
     let hit = false;
     for (let j = mobs.length; j--;) {
       const m = mobs[j];
       const K = mobK(m);
       if (a.mob) break;                         // (a skeleton's arrow flies past monsters)
       if (Math.abs(m.x - nx) < .45 * K.sx && Math.abs(m.z - nz) < .45 * K.sx && ny > m.y - .2 && ny < m.y + 1.9 * K.sy) {
-        if (a.k) { skBoom(nx, ny, nz, a.d || 9, a.by); hit = true; break; }
+        if (a.k) { skBoom(nx, ny, nz, a.d || 9, a.by, a.br); hit = true; break; }
+        if (a.pc) {                           // 貫穿箭: each monster once, and on it goes
+          if (a.pc.includes(m.id)) continue;
+          a.pc.push(m.id);
+          if (a.by > 1 ? hurtMob(m, a.d || 7, a.x - a.vx, a.z - a.vz) : hurtMob(m, a.d || 7)) { mobs.splice(j, 1); rpgCredit(a.by); }
+          continue;
+        }
         if (a.by > 1 ? hurtMob(m, a.d || 7, a.x - a.vx, a.z - a.vz) : hurtMob(m, a.d || 7)) { mobs.splice(j, 1); rpgCredit(a.by); }
         hit = true; break;
       }
@@ -3486,6 +3502,12 @@ const SKILLS = {
   heal:  { job: 'mage', n: '治療術', ic: '✨', mp: 18, cd: 12, book: 812, d: '馬上回 8 點血' },
   dog:   { job: 'summ', n: '召喚狗', ic: '🐕', mp: 20, cd: 20, d: '叫出一隻狗幫你打怪 30 秒' },
   fox:   { job: 'summ', n: '召喚狐狸', ic: '🦊', mp: 25, cd: 30, book: 813, d: '叫出兩隻狐狸幫你打怪 40 秒' },
+  charge: { job: 'sword', n: '衝鋒', ic: '💨', mp: 15, cd: 10, fac: 'berserk', d: '往前衝 6 格,撞到路上的怪' },
+  wall:  { job: 'sword', n: '盾牆', ic: '🛡', mp: 20, cd: 30, fac: 'guard', d: '4 秒內不受任何傷害' },
+  pierce: { job: 'bow', n: '貫穿箭', ic: '📌', mp: 12, cd: 8, fac: 'sniper', d: '一支很痛的箭,穿過一路上所有的怪' },
+  rain:  { job: 'bow', n: '箭雨', ic: '🌧', mp: 25, cd: 20, fac: 'ranger', d: '準心指的地方落下 12 支箭' },
+  meteor: { job: 'mage', n: '流星', ic: '☄', mp: 30, cd: 20, fac: 'pyro', d: '準心指的地方掉下一顆大火球,炸得更大' },
+  ward:  { job: 'mage', n: '光盾', ic: '💠', mp: 20, cd: 25, fac: 'light', d: '15 秒內替你擋下 8 點傷害' },
   pack:  { job: 'summ', n: '召喚狗群', ic: '🐾', mp: 30, cd: 35, fac: 'beast', d: '一次叫出三隻狗幫你打怪 25 秒' },
   drake: { job: 'summ', n: '召喚小龍', ic: '🐲', mp: 35, cd: 45, fac: 'drake', d: '叫出一隻會飛、會吐火球的小龍幫你打怪 30 秒' },
 };
@@ -3499,11 +3521,63 @@ const CAST_DUR = .45;
 const rpg = { job: '', lv: 1, xp: 0, mp: 30, learn: [], u: {}, cd: {}, bf: {}, bar: {}, fac: {}, tree: {} };   // cd, bf: not saved (cooldowns, 戰吼/鷹眼 timers)
 // bar: job → the skills on its buttons in order (Z, V · touch: right, left); a job missing from it uses JOBS[job].sk
 // fac: job → its faction (picked at Lv FAC_LV) · tree: job → { node: rank } (one point per level from FAC_LV on)
-// Factions so far: only the summoner. Each has a new skill (a node in its tree) and passive nodes; ef: per rank
-//   dm summons' bite ×(1+) · lm how long they stay ×(1+) · cd summoning cooldown −· mp max magic + · mpm summoning magic −
-//   fm the dragon's fireball ×(1+) · ex one more dog in the pack · el the dragon stays twice as long and fires faster
+// Two factions per job. Each has a new skill (a node in its tree) and passive nodes; ef: per rank
+//   sword: atk melee ×(1+) · wr 旋風斬 radius + · rl 戰吼 length ×(1+) · rx 戰吼 ×2 · dr damage taken − · hp max health + · wt 盾牆 seconds + · ud survive one lethal hit
+//   bow:   ad arrows ×(1+) · eg 鷹眼 length ×(1+) · pd 貫穿箭 ×(1+) · crit chance of double · ms move speed ×(1+) · rn 箭雨 arrows + · five 三連箭 → five
+//   mage:  fd 火球 ×(1+) · br burst radius + · md 流星 ×(1+) · hl heal ×(1+) · mr magic back ×(1+) · wa 光盾 absorbs + · hf 治療術 heals friends
+//   summ:  dm summons' bite ×(1+) · lm how long they stay ×(1+) · cd summoning cooldown − · mp max magic + · mpm summoning magic −
+//          fm the dragon's fireball ×(1+) · ex one more dog in the pack · el the dragon stays twice as long and fires faster
+//   cd_<skill>: that skill's cooldown −
 const FAC_LV = 5, FAC_RESET = 100;
 const FACTIONS = {
+  sword: [
+    { id: 'berserk', n: '狂戰士', ic: '🪓', d: '打得更痛、旋風斬更大,學得會「衝鋒」', sk: 'charge', nodes: [
+      { id: 'rage', n: '怒氣', ic: '💢', max: 5, d: r => '近戰攻擊 +' + r * 8 + '%', ef: { atk: .08 } },
+      { id: 'spin', n: '大旋風', ic: '🌀', max: 5, d: r => '旋風斬範圍 +' + (r * .3).toFixed(1) + ' 格', ef: { wr: .3 } },
+      { id: 'charge', n: '衝鋒', ic: '💨', max: 1, sp: 2, skill: 'charge', d: () => '新招:往前衝,撞到路上的怪' },
+      { id: 'fury', n: '怒吼', ic: '📣', max: 5, need: 'charge', d: r => '戰吼時間 +' + r * 10 + '%', ef: { rl: .1 } },
+      { id: 'frenzy', n: '狂暴', ic: '👑', max: 1, need: 'fury', lv: 20, d: () => '戰吼時攻擊力 ×2(原本 ×1.5)', ef: { rx: 1 } },
+    ] },
+    { id: 'guard', n: '守護者', ic: '🛡', d: '受傷更少、血更多,學得會「盾牆」', sk: 'wall', nodes: [
+      { id: 'hide', n: '厚皮', ic: '🪨', max: 5, d: r => '受到的傷害 −' + r * 6 + '%', ef: { dr: .06 } },
+      { id: 'body', n: '體魄', ic: '❤️', max: 5, d: r => '血量上限 +' + r + ' 顆心', ef: { hp: 2 } },
+      { id: 'wall', n: '盾牆', ic: '🛡', max: 1, sp: 2, skill: 'wall', d: () => '新招:幾秒內完全不受傷' },
+      { id: 'hold', n: '堅守', ic: '⏱', max: 5, need: 'wall', d: r => '盾牆 +' + r + ' 秒', ef: { wt: 1 } },
+      { id: 'undying', n: '不倒', ic: '👑', max: 1, need: 'hold', lv: 20, d: () => '會被打倒時留 1 點血(兩分鐘一次)', ef: { ud: 1 } },
+    ] },
+  ],
+  bow: [
+    { id: 'sniper', n: '狙擊手', ic: '🎯', d: '箭更痛、鷹眼更久,學得會「貫穿箭」', sk: 'pierce', nodes: [
+      { id: 'aim', n: '準心', ic: '🎯', max: 5, d: r => '箭的傷害 +' + r * 8 + '%', ef: { ad: .08 } },
+      { id: 'far', n: '遠望', ic: '🦅', max: 5, d: r => '鷹眼時間 +' + r * 10 + '%', ef: { eg: .1 } },
+      { id: 'pierce', n: '貫穿箭', ic: '📌', max: 1, sp: 2, skill: 'pierce', d: () => '新招:穿過一路上所有怪的箭' },
+      { id: 'lethal', n: '致命', ic: '🩸', max: 5, need: 'pierce', d: r => '貫穿箭傷害 +' + r * 12 + '%', ef: { pd: .12 } },
+      { id: 'head', n: '爆頭', ic: '👑', max: 1, need: 'lethal', lv: 20, d: () => '每支箭有 15% 機會兩倍傷害', ef: { crit: .15 } },
+    ] },
+    { id: 'ranger', n: '遊俠', ic: '🍃', d: '跑得更快、射得更多,學得會「箭雨」', sk: 'rain', nodes: [
+      { id: 'light', n: '輕盈', ic: '🪶', max: 5, d: r => '移動速度 +' + r * 4 + '%', ef: { ms: .04 } },
+      { id: 'rapid', n: '連射', ic: '⚡', max: 5, d: r => '三連箭冷卻 −' + r * 6 + '%', ef: { cd_tri: .06 } },
+      { id: 'rain', n: '箭雨', ic: '🌧', max: 1, sp: 2, skill: 'rain', d: () => '新招:準心指的地方落下一陣箭' },
+      { id: 'dense', n: '密集', ic: '🏹', max: 5, need: 'rain', d: r => '箭雨多 ' + r * 2 + ' 支', ef: { rn: 2 } },
+      { id: 'gale', n: '疾風', ic: '👑', max: 1, need: 'dense', lv: 20, d: () => '三連箭變成五連箭', ef: { five: 1 } },
+    ] },
+  ],
+  mage: [
+    { id: 'pyro', n: '火系', ic: '🔥', d: '火球更痛、炸得更大,學得會「流星」', sk: 'meteor', nodes: [
+      { id: 'flame', n: '烈焰', ic: '🔥', max: 5, d: r => '火球傷害 +' + r * 10 + '%', ef: { fd: .1 } },
+      { id: 'blast', n: '爆炸', ic: '💥', max: 5, d: r => '爆炸範圍 +' + (r * .2).toFixed(1) + ' 格', ef: { br: .2 } },
+      { id: 'meteor', n: '流星', ic: '☄', max: 1, sp: 2, skill: 'meteor', d: () => '新招:從天上砸下一顆大火球' },
+      { id: 'magma', n: '熔岩', ic: '🌋', max: 5, need: 'meteor', d: r => '流星傷害 +' + r * 12 + '%', ef: { md: .12 } },
+      { id: 'ifrit', n: '炎魔', ic: '👑', max: 1, need: 'magma', lv: 20, d: () => '火球冷卻減半', ef: { cd_fire: .5 } },
+    ] },
+    { id: 'light', n: '光系', ic: '✨', d: '補得更多、魔力回得更快,學得會「光盾」', sk: 'ward', nodes: [
+      { id: 'bless', n: '祝福', ic: '✨', max: 5, d: r => '治療量 +' + r * 10 + '%', ef: { hl: .1 } },
+      { id: 'medit', n: '冥想', ic: '🧘', max: 5, d: r => '魔力回復 +' + r * 10 + '%', ef: { mr: .1 } },
+      { id: 'ward', n: '光盾', ic: '💠', max: 1, sp: 2, skill: 'ward', d: () => '新招:一層替你擋傷害的光' },
+      { id: 'glow', n: '光輝', ic: '🔆', max: 5, need: 'ward', d: r => '光盾多擋 ' + r * 3 + ' 點', ef: { wa: 3 } },
+      { id: 'holy', n: '聖光', ic: '👑', max: 1, need: 'glow', lv: 20, d: () => '治療術也補到 6 格內的朋友', ef: { hf: 1 } },
+    ] },
+  ],
   summ: [
     { id: 'beast', n: '野獸', ic: '🐺', d: '狗和狐狸咬得更痛、留得更久,學得會「召喚狗群」', sk: 'pack', nodes: [
       { id: 'fang', n: '利牙', ic: '🦷', max: 5, d: r => '召喚出來的動物攻擊 +' + r * 10 + '%', ef: { dm: .1 } },
@@ -3589,7 +3663,7 @@ function showFacPick() {                      // at Lv FAC_LV (or 選派系 / �
 }
 const isSumm = k => SKILLS[k].job === 'summ';
 const skMp = k => Math.max(1, Math.round(SKILLS[k].mp * (isSumm(k) ? 1 - facEff('mpm') : 1)));
-const skCd = k => SKILLS[k].cd * skCdMul(k) * (isSumm(k) ? 1 - facEff('cd') : 1);
+const skCd = k => SKILLS[k].cd * skCdMul(k) * (isSumm(k) ? 1 - facEff('cd') : 1) * (1 - facEff('cd_' + k));
 const sumMods = () => ({ dm: 1 + facEff('dm'), lm: 1 + facEff('lm'), ex: facEff('ex') ? 1 : 0, fm: 1 + facEff('fm'), el: facEff('el') ? 1 : 0 });
 const skAll = () => { const J = JOBS[rpg.job], f = facOf(); return f && rpg.learn.includes(f.sk) ? J.sk.concat(f.sk) : J.sk; };   // what can go on the buttons
 const skBar = () => { const b = rpg.bar[rpg.job], all = skAll(); return b && b.length === 2 && b[0] !== b[1] && b.every(k => all.includes(k)) ? b : JOBS[rpg.job].sk; };
@@ -3602,7 +3676,7 @@ function skBarPut(k, i) {                     // put skill k on button i; whatev
   return true;
 }
 let castK = '', castT = 0, rpgHudT = 0, jobPicking = false;
-const rpgHp = () => rpg.job ? (rpg.lv / 5 | 0) * 2 + JOBS[rpg.job].hp : 0;   // one more heart at Lv 5, 10, 15 …
+const rpgHp = () => rpg.job ? (rpg.lv / 5 | 0) * 2 + JOBS[rpg.job].hp + facEff('hp') : 0;   // one more heart at Lv 5, 10, 15 …
 const maxMp = () => 30 + (rpg.lv - 1) * 2 + (rpg.job ? JOBS[rpg.job].mp + facEff('mp') : 0);
 const jobIdx = () => JOB_KEYS.indexOf(rpg.job);
 const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -3762,41 +3836,102 @@ function castSlot(i) {
   if (skRank(k) > r0) toast('🎖 「' + S.n + '」熟練度升到 ' + skRank(k) + '!更強,冷卻也更短', 'big');
   gainXp(XP_CAST);
 }
-const roarMul = () => rpg.bf.roar > 0 ? 1.5 : 1;
+const roarMul = () => (rpg.bf.roar > 0 ? (facEff('rx') ? 2 : 1.5) : 1) * (1 + facEff('atk'));   // 戰吼 (狂暴) and 怒氣
 function rpgMelee(d) {                        // a melee hit with what you hold
   if (!rpg.job) return d;
   return Math.round((d + (rpg.job === 'sword' && info(heldItem()).kind === 'w' ? 2 : 0) + (rpg.lv / 5 | 0)) * roarMul());
 }
-const arrowDmg = () => 7 + (rpg.job === 'bow' ? 2 : 0) + (rpg.bf.eagle > 0 ? 5 : 0);
+function aimPoint(far) {                      // where the crosshair meets a block (or far blocks out), then down to the ground
+  const [dx, dy, dz] = lookDir(), ey = P.y + EYE;
+  let x = P.x, y = ey, z = P.z;
+  for (let t = .5; t <= far; t += .5) {
+    const nx = P.x + dx * t, ny = ey + dy * t, nz = P.z + dz * t;
+    if (outside(nx | 0, ny | 0, nz | 0) || solidAt(nx, ny, nz)) break;
+    x = nx; y = ny; z = nz;
+  }
+  for (let n = 0; n < 40 && y > .5 && !solidAt(x, y - .5, z); n++) y -= .5;
+  return [x, y, z];
+}
+function skyAbove(x, y, z, up) {              // how high above (x, y, z) something can start falling (under a roof: lower)
+  let t = y;
+  while (t < y + up && !outside(x | 0, (t + 1) | 0, z | 0) && !solidAt(x, t + 1, z)) t += 1;
+  return t;
+}
+const arrowDmg = () => Math.round((7 + (rpg.job === 'bow' ? 2 : 0) + (rpg.bf.eagle > 0 ? 5 : 0)) * (1 + facEff('ad')) *
+                             (Math.random() < facEff('crit') ? 2 : 1));   // (爆頭 rolls once per shot)
 function doSkill(k, pw) {
   const [dx, dy, dz] = lookDir(), guest = net.role === 'guest', host = netHost();
   const hl = Math.hypot(dx, dz) || 1, fx = dx / hl, fz = dz / hl;
-  const fly = (x, y, z, vx, vy, vz, d, kind) => {   // an arrow or a fireball, flown by the host
-    if (guest) netSend(host, { t: 'arrow', x: r2(x), y: r2(y), z: r2(z), vx: r2(vx), vy: r2(vy), vz: r2(vz), d, k: kind || '' });
-    else { const a = { x, y, z, vx, vy, vz, life: kind ? 2.5 : 4, d, k: kind || '' }; if (net.role) a.by = 1; arrows.push(a); }
+  const fly = (x, y, z, vx, vy, vz, d, kind, o = {}) => {   // an arrow or a fireball, flown by the host · o.pc: 貫穿箭 · o.br: burst radius
+    if (guest) netSend(host, { t: 'arrow', x: r2(x), y: r2(y), z: r2(z), vx: r2(vx), vy: r2(vy), vz: r2(vz), d, k: kind || '', pc: o.pc ? 1 : 0, br: o.br ? r2(o.br) : 0 });
+    else {
+      const a = { x, y, z, vx, vy, vz, life: kind ? 2.5 : 4, d, k: kind || '' };
+      if (o.pc) a.pc = []; if (o.br) a.br = o.br; if (net.role) a.by = 1;
+      arrows.push(a);
+    }
   };
   if (k === 'whirl') {
-    const d = Math.round((6 + (rpg.lv / 3 | 0)) * pw * roarMul());
-    if (guest) netSend(host, { t: 'sk', k, d });
-    else { skWhirl(P.x, P.y, P.z, d, 1); netAll({ t: 'fx', k, x: r2(P.x), y: r2(P.y), z: r2(P.z) }); }
+    const d = Math.round((6 + (rpg.lv / 3 | 0)) * pw * roarMul()), r = 3.2 + facEff('wr');
+    if (guest) netSend(host, { t: 'sk', k, d, r: r2(r) });
+    else { skWhirl(P.x, P.y, P.z, d, 1, r); netAll({ t: 'fx', k, x: r2(P.x), y: r2(P.y), z: r2(P.z) }); }
+    rpgFx(k, P.x, P.y, P.z);
+    return;
+  }
+  if (k === 'charge') {                       // dash up to 6 blocks along where you face, stopping at a wall
+    const x0 = P.x, z0 = P.z, d = Math.round((8 + (rpg.lv / 3 | 0)) * pw * roarMul());
+    for (let t = 0; t < 6; t += .25) {
+      const nx = P.x + fx * .25, nz = P.z + fz * .25, hx = nx + fx * .35, hz = nz + fz * .35;   // (the front of your body)
+      if (outside(hx | 0, (P.y + .3) | 0, hz | 0) || solidAt(hx, P.y + .3, hz) || solidAt(hx, P.y + 1.5, hz)) break;
+      P.x = nx; P.z = nz;
+    }
+    if (guest) netSend(host, { t: 'sk', k, d, x0: r2(x0), z0: r2(z0), x: r2(P.x), y: r2(P.y), z: r2(P.z) });
+    else { skCharge(x0, z0, P.x, P.z, P.y, d, 1); netAll({ t: 'fx', k, x: r2(P.x), y: r2(P.y), z: r2(P.z) }); }
     rpgFx(k, P.x, P.y, P.z);
     return;
   }
   if (k === 'tri') {
     const d = Math.round(arrowDmg() * pw);
-    for (const s of [-.1, 0, .1]) {
+    for (const s of facEff('five') ? [-.2, -.1, 0, .1, .2] : [-.1, 0, .1]) {
       const c = Math.cos(s), sn = Math.sin(s), vx = dx * c - dz * sn, vz = dx * sn + dz * c;
       fly(P.x, P.y + 1.4, P.z, vx * 24, dy * 24 + 2, vz * 24, d);
     }
     return;
   }
+  if (k === 'pierce') {                       // fast and flat, through every monster on its way
+    fly(P.x, P.y + 1.4, P.z, dx * 32, dy * 32 + 1, dz * 32, Math.round(arrowDmg() * 1.5 * pw * (1 + facEff('pd'))), '', { pc: 1 });
+    return;
+  }
+  if (k === 'rain') {                         // arrows falling around where the crosshair points
+    const [ax, ay, az] = aimPoint(24), n = 12 + facEff('rn'), top = skyAbove(ax, ay, az, 9);
+    for (let j = 0; j < n; j++) {
+      const a = Math.random() * 6.2832, r = Math.sqrt(Math.random()) * 2.5;
+      fly(ax + Math.cos(a) * r, top - Math.random(), az + Math.sin(a) * r, 0, -14 - Math.random() * 4, 0, Math.round(arrowDmg() * .8 * pw));
+    }
+    rpgFx(k, ax, ay, az);
+    if (guest) netSend(host, { t: 'sk', k, x: r2(ax), y: r2(ay), z: r2(az) }); else netAll({ t: 'fx', k, x: r2(ax), y: r2(ay), z: r2(az) });
+    return;
+  }
   if (k === 'fire') {
-    fly(P.x + fx * .4, P.y + 1.35, P.z + fz * .4, dx * 16, dy * 16, dz * 16, Math.round(9 * pw), 'f');
+    fly(P.x + fx * .4, P.y + 1.35, P.z + fz * .4, dx * 16, dy * 16, dz * 16, Math.round(9 * pw * (1 + facEff('fd'))), 'f', { br: 2.4 + facEff('br') });
     puff(P.x + dx * .8, P.y + 1.4 + dy * .8, P.z + dz * .8, '#ffb040', 8, .3, 1.2);
     return;
   }
-  if (k === 'heal') hp = Math.min(maxHp(), hp + Math.round(8 * pw));
-  if (k === 'roar' || k === 'eagle') { rpg.bf[k] = 20 * pw; drawBuffs(); }
+  if (k === 'meteor') {                       // a big fireball dropping on where the crosshair points
+    const [ax, ay, az] = aimPoint(24), top = skyAbove(ax, ay, az, 12);
+    fly(ax, top, az, 0, -18, 0, Math.round(16 * pw * (1 + facEff('md'))), 'm', { br: 3.6 + facEff('br') });
+    rpgFx(k, ax, ay, az);
+    if (guest) netSend(host, { t: 'sk', k, x: r2(ax), y: r2(ay), z: r2(az) }); else netAll({ t: 'fx', k, x: r2(ax), y: r2(ay), z: r2(az) });
+    return;
+  }
+  let ex = null;
+  if (k === 'heal') {
+    const n = Math.round(8 * pw * (1 + facEff('hl')));
+    hp = Math.min(maxHp(), hp + n);
+    if (facEff('hf') && net.role) ex = { n, g: 1 };   // 聖光: friends close by too
+  }
+  if (k === 'roar' || k === 'eagle') { rpg.bf[k] = 20 * pw * (1 + facEff(k === 'roar' ? 'rl' : 'eg')); drawBuffs(); }
+  if (k === 'wall') { rpg.bf.wall = 4 * pw + facEff('wt'); drawBuffs(); }
+  if (k === 'ward') { rpg.bf.ward = 15; rpg.wd = Math.round((8 + facEff('wa')) * pw); drawBuffs(); }
   let x = P.x, y = P.y, z = P.z;
   if (SUMMON[k]) {                            // a spot on the ground a little in front of you
     x = P.x + fx * 1.8; z = P.z + fz * 1.8;
@@ -3807,22 +3942,39 @@ function doSkill(k, pw) {
     else skSummon(k, x, y, z, '', pw, mo);
   }
   rpgFx(k, x, y, z);
-  if (guest) { if (!SUMMON[k]) netSend(host, { t: 'sk', k, x: r2(x), y: r2(y), z: r2(z) }); }
-  else netAll({ t: 'fx', k, x: r2(x), y: r2(y), z: r2(z) });
+  if (guest) { if (!SUMMON[k]) netSend(host, Object.assign({ t: 'sk', k, x: r2(x), y: r2(y), z: r2(z) }, ex)); }
+  else { netAll({ t: 'fx', k, x: r2(x), y: r2(y), z: r2(z) }); if (ex) healFriends(x, y, z, ex.n, 1); }
 }
-function skWhirl(x, y, z, d, by) {            // host: every monster within 3.2 blocks around (x, y, z)
+function healFriends(x, y, z, n, who) {       // host: 聖光 — everyone within 6 blocks of (x, y, z) but who cast it (1: the host)
+  if (who !== 1 && !dead && Math.hypot(P.x - x, P.y - y, P.z - z) < 6) { hp = Math.min(maxHp(), hp + n); puff(P.x, P.y + .6, P.z, '#8fe0a0', 6, 1, 1.4, '✚'); }
+  for (const q of net.players.values()) {
+    if (q.id === who || q.dead || Math.hypot(q.x - x, q.y - y, q.z - z) >= 6) continue;
+    const peer = net.peers.find(p => p.id === q.id);
+    if (peer) netSend(peer, { t: 'heal', n });
+  }
+}
+function skCharge(x0, z0, x1, z1, y, d, by) { // host: every monster within reach of the line you dashed along
+  const lx = x1 - x0, lz = z1 - z0, L2 = lx * lx + lz * lz || 1;
+  for (let j = mobs.length; j--;) {
+    const m = mobs[j], K = mobK(m), t = Math.max(0, Math.min(1, ((m.x - x0) * lx + (m.z - z0) * lz) / L2));
+    if (Math.hypot(m.x - x0 - lx * t, m.z - z0 - lz * t) > .9 + .45 * K.sx || Math.abs(m.y - y) > 2.2) continue;
+    puff(m.x, m.y + 1, m.z, '#e8d8b8', 4, .4, 1.5);
+    if (hurtMob(m, d, x0, z0)) { mobs.splice(j, 1); rpgCredit(by); }
+  }
+}
+function skWhirl(x, y, z, d, by, R = 3.2) {   // host: every monster within R blocks around (x, y, z)
   for (let j = mobs.length; j--;) {
     const m = mobs[j];
-    if (Math.hypot(m.x - x, m.z - z) > 3.2 || Math.abs(m.y - y) > 2.2) continue;
+    if (Math.hypot(m.x - x, m.z - z) > R || Math.abs(m.y - y) > 2.2) continue;
     puff(m.x, m.y + 1, m.z, '#fff', 4, .4, 1.5);
     if (hurtMob(m, d, x, z)) { mobs.splice(j, 1); rpgCredit(by); }
   }
 }
-function skBoom(x, y, z, d, by) {             // host: a fireball bursts here
+function skBoom(x, y, z, d, by, R = 2.4) {    // host: a fireball bursts here, R blocks wide
   for (let j = mobs.length; j--;) {
     const m = mobs[j], r = Math.hypot(m.x - x, m.y + .9 - y, m.z - z);
-    if (r > 2.4) continue;
-    if (hurtMob(m, Math.max(1, Math.round(d * (1 - r / 2.4 * .5))), x, z)) { mobs.splice(j, 1); rpgCredit(by); }
+    if (r > R) continue;
+    if (hurtMob(m, Math.max(1, Math.round(d * (1 - r / R * .5))), x, z)) { mobs.splice(j, 1); rpgCredit(by); }
   }
   rpgFx('boom', x, y, z);
   netAll({ t: 'fx', k: 'boom', x: r2(x), y: r2(y), z: r2(z) });
@@ -3844,7 +3996,8 @@ function skSummon(k, x, y, z, owner, pw, mo = {}) {   // host: animals that figh
 
 // ---- what the cast looks like: in the world (everyone sees these), and the weapon in your hand ----
 const rfx = [];                               // { k, x, y, z, t, d }
-const FX_DUR = { whirl: .45, roar: .7, eagle: .8, heal: 1, dog: 1.3, fox: 1.3, pack: 1.3, drake: 1.3, boom: .5 };
+const FX_DUR = { whirl: .45, roar: .7, eagle: .8, heal: 1, dog: 1.3, fox: 1.3, pack: 1.3, drake: 1.3, boom: .5,
+                 charge: .5, wall: .8, ward: .9, rain: 1, meteor: 1 };
 function rpgFx(k, x, y, z) {
   if (!FX_DUR[k]) return;
   rfx.push({ k, x, y, z, t: 0, d: FX_DUR[k] });
@@ -3855,6 +4008,9 @@ function rpgFx(k, x, y, z) {
   else if (k === 'eagle') puff(x, y + 1.7, z, '#ffd766', 8 * few | 0, .7, 1.2, '✦');
   else if (k === 'boom') { puff(x, y, z, '#ff9a3a', 18 * few | 0, 1.2, 3); puff(x, y, z, '#ffe08a', 8 * few | 0, .6, 2); }
   else if (k === 'whirl') puff(x, y + .9, z, '#e8f4ff', 8 * few | 0, 3, 1);
+  else if (k === 'charge') puff(x, y + .3, z, '#d8c8a8', 10 * few | 0, .8, 1.5);
+  else if (k === 'wall') puff(x, y + 1, z, '#9cc8ff', 10 * few | 0, .9, 1.4, '◆');
+  else if (k === 'ward') puff(x, y + 1, z, '#fff3a0', 10 * few | 0, .9, 1.4, '✦');
 }
 function ringPts(x, y, z, r, a0, a1, n) {     // screen points on a flat circle (null where it is behind the camera)
   const pts = [];
@@ -3892,6 +4048,13 @@ function drawRpgFx(dt) {
     } else if (e.k === 'eagle') {             // a golden ring closing in around your head
       g2d.globalAlpha = 1 - q; g2d.strokeStyle = '#ffd766'; g2d.lineWidth = Math.max(1.5, u * .08);
       strokePts(ringPts(e.x, e.y + 1.7, e.z, 1.3 - q, 0, 6.2832, 24), true);
+    } else if (e.k === 'rain' || e.k === 'meteor') {   // where it will land: a ring on the ground, shrinking
+      g2d.globalAlpha = 1 - q; g2d.strokeStyle = e.k === 'rain' ? '#d8e8ff' : '#ff7a3a'; g2d.lineWidth = Math.max(1.5, u * .1);
+      strokePts(ringPts(e.x, e.y + .05, e.z, (e.k === 'rain' ? 2.5 : 3.6) * (1 - q * .4), 0, 6.2832, 28), true);
+    } else if (e.k === 'charge' || e.k === 'wall' || e.k === 'ward') {   // a ring around the body: dust, blue, gold
+      g2d.globalAlpha = 1 - q; g2d.strokeStyle = e.k === 'charge' ? '#d8c8a8' : e.k === 'wall' ? '#9cc8ff' : '#fff3a0';
+      g2d.lineWidth = Math.max(1.5, u * .12);
+      strokePts(ringPts(e.x, e.y + .9, e.z, .7 + q * .6, 0, 6.2832, 24), true);
     } else if (e.k === 'heal') {              // a green ring rising up the body
       g2d.globalAlpha = 1 - q; g2d.strokeStyle = '#8fe0a0'; g2d.lineWidth = Math.max(1.5, u * .1);
       strokePts(ringPts(e.x, e.y + .1 + q * 1.8, e.z, .8, 0, 6.2832, 24), true);
@@ -3953,6 +4116,11 @@ function drawCastHand(VW, VH) {               // the job's weapon moving with th
     g2d.translate(VW - 60 + sh, VH - 30 - ease * 40); g2d.rotate(-.5);
     g2d.fillStyle = 'rgba(255,90,60,.35)'; g2d.beginPath(); g2d.arc(10, -10, 30 * ease, 0, 6.2832); g2d.fill();
     g2d.drawImage(ic, -30, -30, 60, 60);
+  } else if (J === 'sword') {                 // 衝鋒: the sword thrust forward · 盾牆: held across, glowing blue
+    const wl = castK === 'wall';
+    g2d.translate(VW * .55, VH - 20 - ease * (wl ? 30 : 50)); g2d.rotate(wl ? -1.57 : -.785);
+    if (wl) { g2d.fillStyle = 'rgba(156,200,255,' + (.5 * (1 - t)) + ')'; g2d.beginPath(); g2d.arc(0, 0, 26 + t * 20, 0, 6.2832); g2d.fill(); }
+    g2d.drawImage(ic, -30, -30, 60, 60);
   } else if (J === 'bow') {                   // the bow comes up, the string draws back, and lets go
     const pull = t < .6 ? t / .6 : Math.max(0, 1 - (t - .6) * 8);
     g2d.translate(VW * .62, VH * .7 - ease * 18); g2d.rotate(-.785);
@@ -3961,7 +4129,7 @@ function drawCastHand(VW, VH) {               // the job's weapon moving with th
     g2d.beginPath(); g2d.moveTo(-26, -9); g2d.lineTo(-9 - pull * 16, 9 + pull * 16); g2d.lineTo(9, 26); g2d.stroke();
     if (castK === 'eagle') { g2d.fillStyle = 'rgba(255,215,102,' + (1 - t) + ')'; g2d.beginPath(); g2d.arc(14, -14, 6 + t * 10, 0, 6.2832); g2d.fill(); }
   } else {                                    // staff or rod thrust up, its gem glowing in the skill's colour
-    const col = castK === 'fire' ? '255,150,50' : castK === 'heal' ? '130,230,150' : '190,130,255';
+    const col = castK === 'fire' || castK === 'meteor' ? '255,150,50' : castK === 'heal' ? '130,230,150' : castK === 'ward' ? '255,240,150' : '190,130,255';
     g2d.translate(VW - 52, VH - 18 - ease * 34); g2d.rotate(-.15 - ease * .2);
     const gl = g2d.createRadialGradient(10, -19, 0, 10, -19, 12 + ease * 16);
     gl.addColorStop(0, 'rgba(' + col + ',.95)'); gl.addColorStop(1, 'rgba(' + col + ',0)');
@@ -3985,7 +4153,7 @@ function rpgTick(h) {
   if (!rpg.job) return;
   const mx = maxMp();
   if (creative) rpg.mp = mx;
-  else if (!dead && rpg.mp < mx) rpg.mp = Math.min(mx, rpg.mp + h / (JOBS[rpg.job].mpr || 1));
+  else if (!dead && rpg.mp < mx) rpg.mp = Math.min(mx, rpg.mp + h / (JOBS[rpg.job].mpr || 1) * (1 + facEff('mr')));
   if ((rpgHudT += h) > .1) { rpgHudT = 0; rpgHud(); }
 }
 let lastRpgHud = '';
@@ -7427,7 +7595,7 @@ $('rb').onclick = () => { respawn(); if (!isTouch()) lockPointer(); };
 //      (LINE, Discord…). The host runs the world — crops, monsters, pets, time and weather — and sends it
 //      out; guests send what they change. Everyone keeps their own bag, wallet and health.
 // =============================================================================
-const NET_VER = 4, NET_MAX = 8;               // 4: jobs and skills · 3: chests and things on the ground · 2: Japanese building blocks (older games can't show them)
+const NET_VER = 5, NET_MAX = 8;               // 5: factions · 4: jobs and skills · 3: chests and things on the ground · 2: Japanese building blocks (older games can't show them)
 const NET_COLS = ['#4f8ef7', '#ef5350', '#43c465', '#f5a623', '#ab5fe8', '#f06ba8', '#26b5a8', '#f57c33'];   // shirts and name tags
 const ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
 const net = {
@@ -7742,14 +7910,26 @@ const HOST = {                                // what the host hears from a gues
   },
   arrow(peer, m) {
     if ([m.x, m.y, m.z, m.vx, m.vy, m.vz].every(Number.isFinite) && arrows.length < 60)
-      arrows.push({ x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz, life: m.k === 'f' ? 2.5 : 4, by: peer.id,
-                    d: m.d ? Math.max(1, Math.min(30, m.d | 0)) : 7, k: m.k === 'f' ? 'f' : '' });
+    {
+      const k = m.k === 'f' || m.k === 'm' ? m.k : '';   // (as much as a full tree can give, no more)
+      const a = { x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz, life: k ? 2.5 : 4, by: peer.id, d: m.d ? Math.max(1, Math.min(70, m.d | 0)) : 7, k };
+      if (m.pc && !k) a.pc = [];
+      if (k && m.br) a.br = Math.max(1, Math.min(k === 'm' ? 4.6 : 3.4, +m.br || 2.4));
+      arrows.push(a);
+    }
   },
   sk(peer, m) {                               // a guest used a skill: the host does what touches monsters, and shows it to the others
     const q = net.players.get(peer.id), k = m.k;
     if (!q || !SKILLS[k]) return;
     let x = q.x, y = q.y, z = q.z;
-    if (k === 'whirl') skWhirl(x, y, z, Math.max(1, Math.min(40, m.d | 0)), peer.id);
+    if (k === 'whirl') skWhirl(x, y, z, Math.max(1, Math.min(40, m.d | 0)), peer.id, Math.max(1, Math.min(4.7, +m.r || 3.2)));
+    if (k === 'charge') {
+      if (![m.x0, m.z0, m.x, m.y, m.z].every(Number.isFinite) || Math.hypot(m.x0 - q.x, m.z0 - q.z) > 4 || Math.hypot(m.x - m.x0, m.z - m.z0) > 7) return;
+      skCharge(m.x0, m.z0, m.x, m.z, m.y, Math.max(1, Math.min(40, m.d | 0)), peer.id);
+      x = m.x; y = m.y; z = m.z;
+    }
+    if (k === 'heal' && m.g) healFriends(q.x, q.y, q.z, Math.max(1, Math.min(20, m.n | 0)), peer.id);
+    if ((k === 'rain' || k === 'meteor') && [m.x, m.y, m.z].every(Number.isFinite) && Math.hypot(m.x - q.x, m.z - q.z) < 30) { x = m.x; y = m.y; z = m.z; }   // (only the ring)
     if (SUMMON[k]) {
       if (![m.x, m.y, m.z].every(Number.isFinite) || Math.hypot(m.x - q.x, m.z - q.z) > 6) return;
       x = m.x; y = m.y; z = m.z;
@@ -7900,6 +8080,11 @@ const GUEST = {                               // what a guest hears from the hos
   chat(peer, m) { chatShow(m.n, m.c, m.m); },
   sys(peer, m) { chatSys(m.m); },
   hurt(peer, m) { hurtPlayer(Math.max(1, Math.min(20, m.d | 0)), m.fx, m.fz, m.by); },
+  heal(peer, m) {                             // a friend's 聖光 reached you
+    if (dead) return;
+    hp = Math.min(maxHp(), hp + Math.max(1, Math.min(20, m.n | 0)));
+    puff(P.x, P.y + .6, P.z, '#8fe0a0', 6, 1, 1.4, '✚');
+  },
   give(peer, m) {                             // what our pets brought (pk: something we walked up to on the ground)
     for (const [id, n] of m.l || []) if (IT[id]) { give(id, Math.min(64, n | 0)); if (m.pk) pickedUp(id, n | 0); }
     if (m.c > 0) { coins += m.c | 0; drawCoins(); }
@@ -8761,7 +8946,7 @@ function frame(tm) {
 
   // ---- physics + entities in ≤20 ms sub-steps, so arrows and falls stay accurate on slow frames ----
   const steps = Math.max(1, Math.ceil(dt / .02)), h = dt / steps;
-  const spd = (flying ? (sprinting ? 14 : 8) : (sprinting ? 7 : 5)) * (buffs.run > 0 ? 1.35 : 1);
+  const spd = (flying ? (sprinting ? 14 : 8) : (sprinting ? 7 : 5)) * (buffs.run > 0 ? 1.35 : 1) * (1 + facEff('ms'));
   const lift = flying && !handsOff ? (K[' '] || upHold ? 1 : 0) - (K.shift || downHold ? 1 : 0) : 0;
   const px0 = P.x, pz0 = P.z;
   for (let i = 0; i < steps; i++) { movePlayer(h, mu, mv, spd, lift); if (guest) tickSelf(h); else { tickEntities(h); tickPets(h); tickDrops(h); } }
