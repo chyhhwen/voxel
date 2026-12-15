@@ -26,11 +26,15 @@
 
   /* ---- in-game HUD: a one-line hint (or the first-time guide) top left, time · money · ❔ ⚙ top right,
           the aim info under the crosshair, the held item · hearts · hotbar at the bottom ---- */
-  #hud{position:fixed;top:calc(10px + var(--st));left:calc(10px + var(--sl));z-index:2;pointer-events:none;border-radius:999px;
-       padding:4px 12px;font-size:12px;line-height:1.5;white-space:nowrap;max-width:calc(100vw - 330px);overflow:hidden;text-overflow:ellipsis}
+  #mini{position:fixed;top:calc(10px + var(--st));left:calc(10px + var(--sl));z-index:2;pointer-events:none;width:120px;height:120px;
+        box-sizing:border-box;border-radius:12px;border:1px solid var(--line2);background:var(--pan);image-rendering:pixelated;
+        box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  body.inv #mini{display:none}
+  #hud{position:fixed;top:calc(10px + var(--st));left:calc(140px + var(--sl));z-index:2;pointer-events:none;border-radius:999px;
+       padding:4px 12px;font-size:12px;line-height:1.5;white-space:nowrap;max-width:calc(100vw - 470px);overflow:hidden;text-overflow:ellipsis}
   #hud b{font-weight:600;color:var(--gold)}
   #hud.off,body.tut #hud{display:none}
-  #tut{position:fixed;top:calc(10px + var(--st));left:calc(10px + var(--sl));z-index:3;display:none;box-sizing:border-box;
+  #tut{position:fixed;top:calc(10px + var(--st));left:calc(140px + var(--sl));z-index:3;display:none;box-sizing:border-box;
        width:min(290px,calc(100vw - 20px));padding:9px 12px 10px;border-radius:12px;pointer-events:none;
        background:rgba(12,28,44,.84);border:1px solid rgba(127,196,255,.5);box-shadow:0 6px 20px rgba(0,0,0,.3)}
   body.tut #tut{display:block}
@@ -159,11 +163,11 @@
     #bdn,#bd{bottom:calc(130px + var(--sb))}
     #bf,#bp,body.crossmode #bf,body.crossmode #bdn{bottom:calc(208px + var(--sb))}
     #stk{bottom:calc(130px + var(--sb))}
-    #hud{top:calc(60px + var(--st));max-width:calc(100vw - 20px)}
-    #tut{top:calc(60px + var(--st))}
-    #toasts{top:calc(60px + var(--st));max-width:92vw}
-    #hud:not(.off)~#toasts{top:calc(94px + var(--st))}
-    body.tut #hud~#toasts{top:calc(156px + var(--st))}
+    #mini{top:calc(60px + var(--st));width:84px;height:84px}
+    #hud{top:calc(60px + var(--st));left:calc(102px + var(--sl));max-width:calc(100vw - 112px)}
+    #tut{top:calc(60px + var(--st));left:calc(102px + var(--sl));width:calc(100vw - 112px)}
+    #toasts{top:calc(152px + var(--st));max-width:92vw}
+    body.tut #hud~#toasts{top:calc(170px + var(--st))}
     #bar{gap:5px}
     #bar .slot,#bi{width:40px;height:40px}
   }
@@ -375,9 +379,8 @@
   /* ---- multiplayer: chat, the 多人連線 card, the joining / lost screen ---- */
   .mpo{display:none!important}
   body.mp .mpo{display:flex!important}
-  #chat{position:fixed;left:calc(10px + var(--sl));top:calc(52px + var(--st));width:min(380px,calc(100vw - 20px));z-index:4;
+  #chat{position:fixed;left:calc(10px + var(--sl));top:calc(140px + var(--st));width:min(380px,calc(100vw - 20px));z-index:4;
         pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
-  body.tut #chat{top:calc(110px + var(--st))}
   #chatlog{display:flex;flex-direction:column;align-items:flex-start;gap:3px;max-width:100%}
   .cl{background:rgba(0,0,0,.5);border-radius:8px;padding:2px 9px;font-size:13px;line-height:1.5;max-width:100%;
       text-shadow:0 1px 1px rgba(0,0,0,.6);transition:opacity .8s;overflow-wrap:anywhere}
@@ -389,7 +392,7 @@
           border:1px solid var(--line2);background:rgba(10,12,16,.88);color:#fff;outline:none;margin-top:4px}
   body.chatting #chatin{display:block}
   body.inv #chat{display:none}
-  @media (max-aspect-ratio:1/1){#chat{top:calc(96px + var(--st))} body.tut #chat{top:calc(160px + var(--st))}}
+  @media (max-aspect-ratio:1/1){#chat{top:calc(152px + var(--st))} body.tut #chat{top:calc(170px + var(--st))}}
   #mpp{display:none;flex-direction:column;gap:8px;width:min(460px,94vw);max-height:calc(100vh - 24px);overflow-y:auto;padding:16px 20px;margin:auto}
   #mnu.mpc #home{display:none}
   #mnu.mpc #mpp{display:flex}
@@ -587,6 +590,7 @@
 </head>
 <body>
 <div id="wrap"><div id="view"><canvas id="gl"></canvas><canvas id="c"></canvas></div></div>
+<canvas id="mini" width="128" height="128"></canvas>
 <div id="hud" class="pill"><span class="kb"><b>左鍵</b> 挖/打 · <b>右鍵</b> 放/用 · <b>I</b> 背包 · <b>Z V</b> 技能 · <b>H</b> 說明 · <b>Esc</b> 選單</span><span class="tap">點一下 <b>使用/放置</b> · 按住 <b>挖/打</b> · 拖曳 <b>看四周</b></span><span class="xh"><b>⛏</b> 挖/打 · <b>＋</b> 使用/放置 · 拖曳 <b>看四周</b></span></div>
 <div id="tut"><div class="th"><b>新手引導</b><span id="tutn"></span><button id="tutx">略過</button></div><div id="tutt"></div><div id="tutd"></div></div>
 <div id="cross"></div>
@@ -7616,6 +7620,45 @@ function drawMap() {
   $('mapzoom').textContent = n + ' × ' + n + ' 格' + (mapView.follow ? '' : ' · 拖曳中');
   drawMapInfo();
 }
+// ---- the minimap, top left: 64 × 64 blocks around you, north up, two canvas pixels a block (the same colours as 農場圖).
+//      The ground is worked out again when you cross into another block or every half second; monsters (a boss bigger, in
+//      gold), other players and you go on top every tenth of a second.
+const MINI = 64, miniC = $('mini'), miniG = miniC.getContext('2d');
+const miniImg = miniG.createImageData(MINI * 2, MINI * 2), miniBuf = new Uint32Array(miniImg.data.buffer);
+let miniT = 0, miniGroundT = 0, miniAt = '';
+function drawMini(dt) {
+  const x0 = Math.floor(P.x) - MINI / 2, z0 = Math.floor(P.z) - MINI / 2, at = x0 + ',' + z0, W = MINI * 2;
+  if (at !== miniAt || (miniGroundT -= dt) <= 0) {
+    miniAt = at; miniGroundT = .5;
+    for (let z = 0; z < MINI; z++) for (let x = 0; x < MINI; x++) {
+      const X = x0 + x, Z = z0 + z;
+      let col = 0xff1a1410;                                              // outside the world
+      if (X >= 0 && Z >= 0 && X < SX && Z < SZ) {
+        const { y, b } = columnTop(X, Z), c = mapColour(X, Z, y, b);
+        col = 0xff000000 | Math.min(255, c[2]) << 16 | Math.min(255, c[1]) << 8 | Math.min(255, c[0]);
+      }
+      const k = z * 2 * W + x * 2;
+      miniBuf[k] = miniBuf[k + 1] = miniBuf[k + W] = miniBuf[k + W + 1] = col;
+    }
+  }
+  const g = miniG;
+  g.putImageData(miniImg, 0, 0);
+  const sx = x => (x - x0) * 2, sz = z => (z - z0) * 2;
+  for (const m of mobs) {
+    const K = mobK(m);
+    g.fillStyle = K.boss ? '#ffc23a' : '#ff5a3c';
+    g.beginPath(); g.arc(sx(m.x), sz(m.z), K.boss ? 4.5 : 2.5, 0, 7); g.fill();
+    if (K.boss) { g.strokeStyle = '#000'; g.lineWidth = 1.5; g.stroke(); }
+  }
+  const arrow = (x, z, a, fill, r) => {
+    g.save(); g.translate(sx(x), sz(z)); g.rotate(-a);
+    g.fillStyle = fill; g.strokeStyle = '#000'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(0, r * 1.5); g.lineTo(-r, -r * .9); g.lineTo(0, -r * .35); g.lineTo(r, -r * .9); g.closePath(); g.stroke(); g.fill();
+    g.restore();
+  };
+  for (const q of net.players.values()) arrow(q.x, q.z, q.a, NET_COLS[q.col], 4);
+  arrow(P.x, P.z, P.a, '#fff', 5);
+}
 function drawMapInfo() {
   const el = $('mapinfo');
   if (mapSel < 0) { el.innerHTML = '<p class="dim">點地圖上的一格看詳細資料。拖曳可以移動地圖,滾輪或 ＋ / − 縮放。</p>'; return; }
@@ -9514,6 +9557,7 @@ function frame(tm) {
   const hk = (creative ? 'c' : 's') + selI + ':' + heldItem();
   if (hk !== heldKey && !handsOff) { heldKey = hk; showHeld(); }
   if (invOpen && panelTab === 'map' && (mapT -= dt) <= 0) { mapT = 1; drawMap(); }
+  if (!invOpen && (miniT -= dt) <= 0) { miniT = .1; drawMini(.1); }
   if (invOpen && panelTab === 'pets' && (petUiT -= dt) <= 0) { petUiT = 1; drawPets(); }
   if (GPU.gl) { renderGL(tg); g2d.clearRect(0, 0, view.w, view.h); } else renderWorld();
   drawOverlays(dt, tg);
