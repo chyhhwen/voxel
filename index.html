@@ -344,6 +344,20 @@
   .dex .q{width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;font-size:20px;opacity:.35;
         border:1px dashed rgba(255,255,255,.3);border-radius:6px;box-sizing:border-box}
   .dex .ok{color:var(--good)}
+  /* the progress page: tiles on top, the five regions, then the achievements by group */
+  #ptiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:8px}
+  #ptiles .pt{display:flex;flex-direction:column;align-items:center;padding:7px 4px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07)}
+  #ptiles .pt span{font-size:20px} #ptiles .pt b{font-size:18px} #ptiles .pt b small{font-size:12px;opacity:.6} #ptiles .pt i{font-style:normal;font-size:11px;opacity:.7}
+  .bossrow{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px}
+  .bossrow span{padding:3px 9px;border-radius:20px;background:rgba(255,255,255,.05);font-size:12px} .bossrow span.ok{background:rgba(246,207,78,.16);color:var(--gold)}
+  #pg-prog h3{margin:12px 0 6px;font-size:14px}
+  .achl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:5px}
+  .ach{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.035);font-size:12px;line-height:1.45;opacity:.78}
+  .ach.got{background:rgba(246,207,78,.1);border:1px solid rgba(246,207,78,.22);opacity:1}
+  .ach .ai{font-size:22px;width:28px;text-align:center;flex:none} .ach>div{flex:1;min-width:0} .ach b{font-size:13px} .ach .ok{color:var(--good)}
+  @media (max-height:480px){#ptiles .pt{padding:4px 2px} #ptiles .pt span{font-size:15px}}
+  @media (max-width:600px){#ptiles{grid-template-columns:repeat(4,1fr);gap:4px} #ptiles .pt{padding:5px 2px} #ptiles .pt span{font-size:16px} #ptiles .pt b{font-size:15px}}
+  .abar{height:5px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:4px;overflow:hidden} .abar i{display:block;height:100%;background:var(--acc)}
   @media (max-width:600px){.cols{grid-template-columns:1fr}}
   @media (max-width:760px){#ptabs .tab span{display:none} #ptabs .tab{padding:5px 11px;font-size:18px}}
   @media (max-width:600px){#ptabs{gap:2px} #ptabs .tab{padding:5px 8px;font-size:17px} #pcoin{padding:0 4px}}
@@ -634,6 +648,7 @@
     <button class="tab" data-p="map">🗺<span> 農場圖</span></button>
     <button class="tab" data-p="pets">🐾<span> 寵物</span></button>
     <button class="tab" data-p="job">⚔<span> 職業</span></button>
+    <button class="tab" data-p="prog">🏆<span> 進度</span></button>
     <span id="pcoin"></span>
     <button id="pclose" title="關閉">✕</button>
   </div>
@@ -660,6 +675,7 @@
       <p class="dim" id="chesthint"></p>
     </div>
     <div class="pg" id="pg-job"><div id="jobp"></div></div>
+    <div class="pg" id="pg-prog"><div id="progp"></div></div>
     <div class="pg" id="pg-shop"><div class="cols"><div id="sell"></div><div id="buy"></div></div></div>
     <div class="pg" id="pg-cook">
       <p class="dim" id="cookhint"></p>
@@ -806,6 +822,7 @@
             <kbd>M · P</kbd><span>農場平面圖 · 寵物</span>
             <kbd>Z · V</kbd><span>放職業的第一招 · 第二招(要先讀技能書)</span>
             <kbd>J</kbd><span>職業頁:等級、技能、熟練度</span>
+            <kbd>L</kbd><span>進度頁:成就、去過的地區、打倒的 Boss</span>
             <kbd>C</kbd><span>生存 ↔ 創造(創造:連按兩下空白鍵飛行,空白上升、Shift 下降)</span>
             <kbd>H · Esc</kbd><span>這個說明 · 選單與設定</span>
             <kbd>T(按住)</kbd><span>時間快轉</span>
@@ -1261,7 +1278,7 @@ function regionTick() {                       // walked into another region: its
   const r = regionAt(P.x | 0, P.z | 0);
   if (r === curRegion) return;
   const first = curRegion < 0;
-  curRegion = r; drawCoins();
+  curRegion = r; drawCoins(); note('reg', r);
   if (!first) toast(REGIONS[r].ic + ' ' + REGIONS[r].n + (settings.peace ? '' : ' · 晚上會有' + REGIONS[r].mob), 'big');
 }
 function oreAt(y) {                           // stone with ores: diamond only near the bottom, iron mostly deep, coal everywhere
@@ -3586,7 +3603,7 @@ function useBlueprint(o, k) {
   bpCache.key = '';
   const B = BUILDS[k];
   puff((plan.x0 + plan.x1 + 1) / 2, plan.ay + 1, (plan.z0 + plan.z1 + 1) / 2, 'rgba(235,225,205,.95)', 40, Math.max(B.w, B.d) * .6, 3);
-  toast('🏯 蓋好了:' + BP_LIST[k][0], 'big');
+  toast('🏯 蓋好了:' + BP_LIST[k][0], 'big'); note('build', k);
 }
 // a new world: a shrine, a pagoda, two farmhouses and a garden in a ring around the start, each on the flattest spot
 // it can find, facing the middle; the ground under each is levelled first
@@ -3820,7 +3837,7 @@ const plGL = () => {                           // the shader's tables: QA (corne
          `const vec3 JC[${PL_JOBC.length}] = vec3[${PL_JOBC.length}](${PL_JOBC.map(c => `vec3(${c.map(v => glf(v / 255)).join(', ')})`).join(', ')});`;
 };
 const mobK = m => MOBK[m.k] || MOBK[0];
-let killXp = 15;                              // what the last monster hurtMob finished off was worth
+let killXp = 15, killK = 0;                              // what the last monster hurtMob finished off was worth
 let mobSeq = 0;                               // monster ids (guests follow them by id)
 let hp = HP_MAX, dead = false, hurtT = 0, regenT = 0, swingT = 0, shakeT = 0, spawnT = 2.5;
 
@@ -3872,7 +3889,7 @@ function hurtMob(m, dmg, fx = P.x, fz = P.z) {   // damage with knockback away f
   m.hp -= dmg; m.ht = .25;
   if (!K.boss) knock(m, fx, fz, 4 / (K.sx * K.sx), 4.5 / K.sx);   // knocked away in an arc, a big one less (a boss stands its ground)
   if (m.hp <= 0) {
-    killXp = K.xp;
+    killXp = K.xp; killK = m.k | 0;
     if (K.boss) { bossDown(m, K); return true; }
     give(102, K.core + (Math.random() < .35 ? 1 : 0));
     if (K.mat && Math.random() < .6) spawnDrop(K.mat, 1, m.x, m.y + .5, m.z, 0, 3, 0, .4);   // the region's material, on the ground
@@ -3940,6 +3957,7 @@ function shoot() {
 function tickSelf(h) {                        // your own timers: hurt flash, swing, shake, health coming back (a guest runs only this)
   hurtT = Math.max(0, hurtT - h); swingT = Math.max(0, swingT - h); shakeT = Math.max(0, shakeT - h);
   regionTick();
+  if ((progT -= h) <= 0) { progT = 2; progCheck(); }
   rpgTick(h);
   bossHud(h);
   if (!dead && hp < maxHp()) { regenT += h; if (regenT > 4) { regenT = 0; hp = Math.min(maxHp(), hp + 1); } }
@@ -4119,6 +4137,8 @@ function bossDown(m, K) {                       // host: a boss is defeated: one
   for (let j = 0; j < n; j++) at(GEAR0 + (2 + K.reg) * 10 + Math.floor(Math.random() * GPART.length), 1, rollGear('boss'));
   at(MAT0 + K.reg, 3 + n); at(102, K.core + 2 * (n - 1));
   puff(m.x, m.y + 1.5, m.z, K.fx, 24, 1.6, 3);
+  if (Math.hypot(P.x - m.x, P.z - m.z) < 64 && !dead) note('boss', K.reg);   // it counts for everyone still nearby
+  for (const p of net.peers) { const q = p.ready && net.players.get(p.id); if (q && Math.hypot(q.x - m.x, q.z - m.z) < 64) netSend(p, { t: 'note', e: 'boss', a: K.reg }); }
   bossSay('👑 打倒了 ' + K.n + '!' + (n > 1 ? '地上有 ' + n + ' 件裝備,一人一件' : '牠掉了一件裝備'));
 }
 let bossHudT = 0, lastBossHud = '';
@@ -4731,10 +4751,10 @@ function gainXp(n) {
   if (invOpen && panelTab === 'job') drawJob();
 }
 function rpgCredit(who) {                     // host (or alone): a monster was defeated by who (1, undefined or '': us · a guest's id or name)
-  const n = killXp;                           // (set by hurtMob as it died)
-  if (who === undefined || who === 1 || who === '') { gainXp(n); return; }
+  const n = killXp, k = killK;                // (set by hurtMob as it died)
+  if (who === undefined || who === 1 || who === '') { gainXp(n); note('kill', k); return; }
   const p = net.peers.find(q => q.ready && (q.id === who || q.name === who));
-  if (p) netSend(p, { t: 'xp', n });
+  if (p) netSend(p, { t: 'xp', n, k });
 }
 function rpgRead(id) {                        // right-click a skill book or a scroll
   const it = info(id);
@@ -5428,7 +5448,7 @@ function harvest(i, replant) {                // ripe crop: produce + seeds; rig
   if (!creative) {                            // creative harvests leave the survival bag (and the records) alone
     give(CROP_ITEM0 + c, n);
     if (seeds) give(SEED0 + c, seeds);
-    harvested[c]++;
+    harvested[c]++; note('harv', c);
     if (cr.tier >= 4 && Math.random() < .03) { give(EGG2, 1); toast('🥚 在' + cr.n + '底下找到一顆稀有寵物蛋!', 'big'); }
   }
   if (replant) { grow[i] = cr.r || 0; world[i] = cropId(c, cr.r ? Math.min(2, cr.r * 3 | 0) : 0); }
@@ -5512,6 +5532,7 @@ function sellSlot(i, all) {
   if (!s.id || !price) return;
   const n = all ? s.n : 1;
   coins += price * n; s.n -= n; if (!s.n) INV[i] = { id: 0, n: 0 };
+  note('sold', 0, price * n);
   toast('💰 +' + price * n + '(' + name + ')');
   drawBar(); drawCoins(); drawShop();
 }
@@ -5526,7 +5547,7 @@ function cookDish(j) {
   const d = DISHES[j];
   if (!d.i.every(([c, k]) => has(ingId(c), k)) || !roomFor(DISH0 + j, 1)) return;
   for (const [c, k] of d.i) take(ingId(c), k);
-  give(DISH0 + j, 1);
+  give(DISH0 + j, 1); note('cook', j);
   toast('🍳 做好了 ' + d.n);
   drawCook();
 }
@@ -6000,11 +6021,12 @@ function petTame(p, who = ME) {
   p.wild = false; p.name = petName(); p.aff = 20; p.mode = 0; p.fed = day; p.life = 0; p.goal = null; p.o = who.name;
   petTamed.add(p.s); petSeen.add(p.s);
   puff(p.x, p.y + petH(p) + .1, p.z, '#ff5d86', 10, .8, 1.6, '♥');
+  who.note('tame', p.s);
   who.toast('💕 ' + d.n + '願意跟著你了!取名叫「' + p.name + '」(按 P 看寵物)', 'big');
   if (invOpen && panelTab === 'pets') drawPets();
 }
 // who is doing it: you (ME), or a guest the host acts for (netActor) — their name, creative mode, what they hold, where words go
-const ME = { name: '', get creative() { return creative; }, take: () => takeHeld(), hint: (s, t) => showHint(s, t), toast: (s, k) => toast(s, k) };
+const ME = { name: '', get creative() { return creative; }, take: () => takeHeld(), hint: (s, t) => showHint(s, t), toast: (s, k) => toast(s, k), note: (e, a) => note(e, a) };
 function petUse(p, held, who = ME) {          // right-click on an animal; false = not for it (the click goes to the block)
   if (p.tmp) return false;                    // summoned: only here to fight
   const used = petUse1(p, held, who);
@@ -7869,6 +7891,109 @@ function drawTut() {
 }
 $('tutx').onclick = e => { e.currentTarget.blur(); tutDone = null; tutSave(); drawTut(); toast('隨時可以在 ❔ 說明裡重新看新手引導'); };
 
+// ---- progress and achievements (localStorage voxelA): yours for good, like a high score. A new world keeps them, and
+//      they come along into a friend's world. note(e, a, n) is told whenever something counts (nothing counts in
+//      creative mode); a check every 2 seconds also reads what the world and your job already show (crops found, the
+//      圖鑑, level, faction, the best piece worn). The host tells a guest about the boss and the pets it handled for them.
+const progNew = () => ({ kill: 0, kk: {}, boss: [0, 0, 0, 0, 0], reg: 0, harv: 0, cook: 0, sold: 0, tame: 0, build: 0, gr: -1, got: {} });
+let prog = progNew(), progT = 0, progNews = false;
+const bits = v => { let c = 0; for (; v; v &= v - 1) c++; return c; };
+const REG_MOBS = MOBK.map((K, k) => K.mat && !K.boss ? k : -1).filter(k => k >= 0);   // the five regions' own monsters
+const progRegions = () => bits(prog.reg), progBosses = () => prog.boss.filter(Boolean).length;
+// id · icon · name · what to do · the number so far · the goal · its group
+const ACH = [
+  ['out', '🧭', '踏出草原', '走進草原以外的地區', () => bits(prog.reg & 30), 1, '探索'],
+  ['reg5', '🗺', '五區走透透', '五個地區都去過', progRegions, 5, '探索'],
+  ['k1', '🗡', '第一戰', '打倒一隻怪物', () => prog.kill, 1, '戰鬥'],
+  ['k100', '⚔', '怪物獵人', '打倒 100 隻怪物', () => prog.kill, 100, '戰鬥'],
+  ['k500', '💀', '怪物剋星', '打倒 500 隻怪物', () => prog.kill, 500, '戰鬥'],
+  ['kreg', '🎯', '五區清道夫', '五個地區自己的怪各打倒一隻', () => REG_MOBS.filter(k => prog.kk[k]).length, 5, '戰鬥'],
+  ['b1', '👑', '王者之路', '打倒一隻 Boss', progBosses, 1, '戰鬥'],
+  ['b5', '🏆', '五王討伐', '五隻 Boss 都打倒過', progBosses, 5, '戰鬥'],
+  ['h1', '🌱', '第一次收成', '收成一次作物', () => prog.harv, 1, '種田'],
+  ['h200', '🧺', '大豐收', '收成 200 次', () => prog.harv, 200, '種田'],
+  ['c16', '🧬', '培育家', '這個世界發現 16 種作物', () => discovered.size, 16, '種田'],
+  ['c32', '🌻', '作物大全', '32 種作物全部發現', () => discovered.size, CROPS.length, '種田'],
+  ['ck1', '🍳', '小廚師', '做一道料理', () => prog.cook, 1, '種田'],
+  ['ck50', '👨‍🍳', '大廚', '做 50 道料理', () => prog.cook, 50, '種田'],
+  ['t1', '💕', '好朋友', '馴服一隻動物', () => Math.max(prog.tame, petTamed.size), 1, '寵物'],
+  ['t5', '🐾', '小小牧場', '圖鑑裡馴服過 5 種', () => petTamed.size, 5, '寵物'],
+  ['t13', '🐉', '動物大師', '13 種動物都馴服過', () => petTamed.size, PETS.length, '寵物'],
+  ['lv5', '⭐', '初出茅廬', '升到 Lv 5', () => rpg.lv, 5, '職業'],
+  ['lv15', '🌟', '獨當一面', '升到 Lv 15', () => rpg.lv, 15, '職業'],
+  ['lv30', '💫', '傳奇冒險者', '升到 Lv ' + LV_MAX, () => rpg.lv, LV_MAX, '職業'],
+  ['fac', '🚩', '入門弟子', '選一個派系', () => Object.keys(rpg.fac).length, 1, '職業'],
+  ['g2', '🔷', '好裝備', '穿上稀有(藍)以上的裝備', () => prog.gr >= 2 ? 1 : 0, 1, '職業'],
+  ['g4', '🔶', '傳說之力', '穿上傳說(橙)裝備', () => prog.gr >= 4 ? 1 : 0, 1, '職業'],
+  ['s1k', '💰', '小有積蓄', '在市集賣到 1,000 金幣', () => prog.sold, 1000, '生活'],
+  ['s10k', '💎', '大富翁', '在市集賣到 10,000 金幣', () => prog.sold, 10000, '生活'],
+  ['bp', '🏯', '建築師', '用藍圖蓋好一棟建築', () => prog.build, 1, '生活'],
+];
+const ACH_CATS = [['探索', '🧭'], ['戰鬥', '⚔'], ['種田', '🌱'], ['寵物', '🐾'], ['職業', '⭐'], ['生活', '🏡']];
+function note(e, a = 0, n = 1) {              // something that counts happened to you
+  if (creative) return;
+  const P0 = prog;
+  if (e === 'kill') { P0.kill++; P0.kk[a] = (P0.kk[a] | 0) + 1; }
+  else if (e === 'boss') { if (a >= 0 && a < 5) P0.boss[a]++; }
+  else if (e === 'reg') P0.reg |= 1 << a;
+  else if (e === 'harv') P0.harv++;
+  else if (e === 'cook') P0.cook++;
+  else if (e === 'sold') P0.sold += n;
+  else if (e === 'tame') P0.tame++;
+  else if (e === 'build') P0.build++;
+  progCheck();
+  progSave();
+}
+function progCheck(quiet) {                   // newly reached achievements: a toast each (quiet: just mark them); how many
+  if (creative) return 0;
+  for (const s of EQ) if (s && s.id && IT[s.id] && IT[s.id].gear) prog.gr = Math.max(prog.gr, Math.floor((s.g || 0) / 16777216));
+  let k = 0;
+  for (const [id, ic, n, , v, goal] of ACH) {
+    if (prog.got[id] || v() < goal) continue;
+    prog.got[id] = day; k++;
+    if (!quiet) { toast('🏆 成就達成:' + ic + ' ' + n, 'big'); puff(P.x, P.y + 1.2, P.z, '#ffd766', 12, .9, 2.6); }
+  }
+  if (k) { progSave(); if (invOpen && panelTab === 'prog') drawProg(); }
+  return k;
+}
+function progSave() { try { localStorage.voxelA = JSON.stringify(prog); } catch (e) {} }
+function progLoad() {
+  let a = null;
+  try { progNews = !localStorage.voxelA; a = JSON.parse(localStorage.voxelA || 'null'); } catch (e) {}
+  prog = progNew();
+  if (!a || typeof a !== 'object') return;
+  for (const k of ['kill', 'reg', 'harv', 'cook', 'sold', 'tame', 'build']) prog[k] = Math.max(0, a[k] | 0);
+  prog.gr = Math.max(-1, Math.min(4, Number.isInteger(a.gr) ? a.gr : -1));
+  for (const k in a.kk || {}) if (MOBK[k]) prog.kk[k] = Math.max(0, a.kk[k] | 0);
+  if (Array.isArray(a.boss)) prog.boss = prog.boss.map((_, r) => Math.max(0, a.boss[r] | 0));
+  for (const [id] of ACH) if (a.got && a.got[id]) prog.got[id] = a.got[id] | 0 || 1;
+}
+function drawProg() {
+  if (!invOpen || panelTab !== 'prog') return;
+  const got = ACH.filter(q => prog.got[q[0]]).length;
+  const tile = (ic, n, v, of) => '<div class="pt"><span>' + ic + '</span><b>' + v + (of ? '<small> / ' + of + '</small>' : '') + '</b><i>' + n + '</i></div>';
+  let h = '<div id="ptiles">' + tile('🗺', '去過的地區', progRegions(), 5) + tile('👑', '打倒的 Boss', progBosses(), 5) +
+          tile('🗡', '打倒的怪物', prog.kill) + tile('🌱', '發現的作物', discovered.size, CROPS.length) +
+          tile('🐾', '馴服過的動物', petTamed.size, PETS.length) + tile('⭐', '等級', rpg.job ? 'Lv ' + rpg.lv : '—') +
+          tile('🏆', '成就', got, ACH.length) + '</div>';
+  h += '<div class="bossrow">' + REGIONS.map((R, r) => '<span class="' + (prog.boss[r] ? 'ok' : prog.reg >> r & 1 ? '' : 'dim') + '">' + R.ic + ' ' + R.n +
+       (prog.boss[r] ? ' 👑×' + prog.boss[r] : prog.reg >> r & 1 ? ' · 去過' : ' · 還沒去') + '</span>').join('') + '</div>';
+  for (const [c, cic] of ACH_CATS) {
+    const l = ACH.filter(q => q[6] === c);
+    h += '<h3>' + cic + ' ' + c + ' <span class="dim">' + l.filter(q => prog.got[q[0]]).length + ' / ' + l.length + '</span></h3><div class="achl">';
+    for (const [id, ic, n, d, v, goal] of l) {
+      const ok = !!prog.got[id], x = Math.min(goal, v());
+      h += '<div class="ach' + (ok ? ' got' : '') + '"><span class="ai">' + (ok ? ic : '🔒') + '</span><div><b>' + n + '</b>' +
+           (ok ? ' <span class="ok">✓</span>' : '') + '<br><span class="dim">' + d + '</span>' +
+           (ok || goal < 2 ? '' : '<div class="abar"><i style="width:' + (x / goal * 100).toFixed(1) + '%"></i></div><small class="dim">' + x.toLocaleString() + ' / ' + goal.toLocaleString() + '</small>') +
+           '</div></div>';
+    }
+    h += '</div>';
+  }
+  h += '<p class="dim">成就跟著你:開新世界、到朋友的世界玩都會留著。創造模式不算。</p>';
+  $('progp').innerHTML = h;
+}
+
 // ---- the panel: bag · market · cooking · breeding graph · farm map ----
 let panelTab = 'bag';
 function showTab(t) {
@@ -7877,7 +8002,7 @@ function showTab(t) {
   for (const p of document.querySelectorAll('#pbody .pg')) p.classList.toggle('on', p.id === 'pg-' + t);
   if (t === 'bag') drawInv(); else if (t === 'shop') drawShop(); else if (t === 'cook') drawCook();
   else if (t === 'tree') drawTree(); else if (t === 'map') drawMap(); else if (t === 'pets') drawPets();
-  else if (t === 'chest') drawChest(); else if (t === 'job') drawJob();
+  else if (t === 'chest') drawChest(); else if (t === 'job') drawJob(); else if (t === 'prog') drawProg();
 }
 for (const b of document.querySelectorAll('#ptabs .tab')) b.onclick = () => showTab(b.dataset.p);
 $('pclose').onclick = () => toggleInv(false);
@@ -8624,7 +8749,7 @@ $('rb').onclick = () => { respawn(); if (!isTouch()) lockPointer(); };
 //      (LINE, Discord…). The host runs the world — crops, monsters, pets, time and weather — and sends it
 //      out; guests send what they change. Everyone keeps their own bag, wallet and health.
 // =============================================================================
-const NET_VER = 6, NET_MAX = 8;               // 6: liquids flow, lava (the host runs them) · 5: factions, equipment (chest data is [id, n, g] per slot) · 4: jobs and skills · 3: chests and things on the ground · 2: Japanese building blocks (older games can't show them)
+const NET_VER = 7, NET_MAX = 8;               // 7: achievements (xp says which monster; note: a boss went down near you, a pet you tamed) · 6: liquids flow, lava (the host runs them) · 5: factions, equipment (chest data is [id, n, g] per slot) · 4: jobs and skills · 3: chests and things on the ground · 2: Japanese building blocks (older games can't show them)
 const NET_COLS = ['#4f8ef7', '#ef5350', '#43c465', '#f5a623', '#ab5fe8', '#f06ba8', '#26b5a8', '#f57c33'];   // shirts and name tags
 const ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
 const net = {
@@ -9150,7 +9275,8 @@ const GUEST = {                               // what a guest hears from the hos
     if (m.no) showHint(String(m.no), 2);
     if (m.ok && IT[m.ok] && IT[m.ok].summon !== undefined && !creative) { take(m.ok, 1); drawBar(); if (invOpen) drawInv(); }
   },
-  xp(peer, m) { gainXp(Math.max(0, Math.min(MOB_XP_MAX, m.n | 0))); },   // a monster we (or our summons) defeated
+  xp(peer, m) { gainXp(Math.max(0, Math.min(MOB_XP_MAX, m.n | 0))); if (MOBK[m.k | 0]) note('kill', m.k | 0); },   // a monster we (or our summons) defeated
+  note(peer, m) { if (m.e === 'boss' || m.e === 'tame') note(m.e, m.a | 0); },   // a boss went down near us · we tamed an animal
 };
 function guestSpot(q, m) {                    // where a guest says it stands and looks (more exact than our smoothed copy), if near that
   const ok = [m.px, m.py, m.pz, m.pa, m.pb].every(Number.isFinite) && Math.hypot(m.px - q.x, m.py - q.y, m.pz - q.z) < 4;
@@ -9158,7 +9284,8 @@ function guestSpot(q, m) {                    // where a guest says it stands an
 }
 function netActor(peer, m) {                  // a guest, as petUse sees them: their name, what they hold, where the words go
   return { name: peer.name, creative: !!m.cr, take: () => netSend(peer, { t: 'take', h: m.h | 0 }),
-           hint: (s, t) => netSend(peer, { t: 'hint', m: s, d: t }), toast: (s, k) => netSend(peer, { t: 'toast', m: s, k: k || '' }) };
+           hint: (s, t) => netSend(peer, { t: 'hint', m: s, d: t }), toast: (s, k) => netSend(peer, { t: 'toast', m: s, k: k || '' }),
+           note: (e, a) => netSend(peer, { t: 'note', e, a }) };
 }
 const netPeerNamed = name => net.peers.find(p => p.ready && p.name === name) || null;
 function netPlayerNamed(name) { for (const q of net.players.values()) if (q.name === name) return q; return null; }
@@ -9610,6 +9737,7 @@ addEventListener('keydown', e => {
   else if (k === 'z') castSlot(0);
   else if (k === 'v') castSlot(1);
   else if (k === 'j') { if (!invOpen) { panelTab = 'job'; toggleInv(true); } else if (panelTab === 'job') toggleInv(false); else showTab('job'); }
+  else if (k === 'l') { if (!invOpen) { panelTab = 'prog'; toggleInv(true); } else if (panelTab === 'prog') toggleInv(false); else showTab('prog'); }
   else if (k === 'c') setCreative(!creative);
   else if (k === 'g') { settings.shadows ^= 1; applySettings(); saveSettings(); }
   else if (k === 'r') { if (net.role === 'guest') showHint('天氣跟著房主的世界', 1.5); else weather = (weather + 1) % 3; }
@@ -10074,7 +10202,8 @@ initGL(1000);                                 // for a second nothing draws (cac
 newKit();
 let jpNews = false, boxNews = false;          // this browser hasn't been told about the Japanese buildings / chests yet
 try { jpNews = !localStorage.voxelJP; localStorage.voxelJP = '1'; boxNews = !localStorage.voxelBox; localStorage.voxelBox = '1'; } catch (e) {}
-if (!loadGame()) {
+const hadSave = loadGame();
+if (!hadSave) {
   generateWorld(); placeAtSpawn();
   bootMsg = '🌱 出生點附近有池塘和一小塊菜園:鋤頭翻土、右鍵播種、成熟後右鍵收成\n🐾 草地上的動物可以馴服:拿牠最愛的食物對牠右鍵(狗最愛背包裡的麵包)\n' +
             '🏯 走遠一點有神社、五重塔和民家;市集有屋瓦和藍圖,屋瓦斜坡能蓋出斜屋頂';
@@ -10088,6 +10217,8 @@ if (!loadGame()) {
                        (isTouch() ? '在背包點物品按「丟出」' : 'Q,或在背包點物品按「丟出」') + '),走過去就撿回來' : ''].filter(Boolean).join('\n');
 }
 rpgLoad();                                    // your job, level and skills (none yet: you pick one when play starts)
+progLoad();                                   // achievements: what your save already shows counts at once (quietly)
+{ const k = progCheck(true); if (progNews && hadSave) bootMsg += (bootMsg ? '\n' : '') + '🏆 新功能:成就和進度頁!按 ' + (isTouch() ? '🎒 再點 🏆' : 'L') + ' 看' + (k ? ',依你現在的進度已經解鎖 ' + k + ' 個' : ''); }
 relight();
 liqLive = true;
 applySettings();
