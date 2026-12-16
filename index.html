@@ -30,6 +30,9 @@
         box-sizing:border-box;border-radius:12px;border:1px solid var(--line2);background:var(--pan);image-rendering:pixelated;
         box-shadow:0 4px 14px rgba(0,0,0,.3)}
   body.inv #mini{display:none}
+  #qtrk{position:fixed;top:calc(138px + var(--st));left:calc(10px + var(--sl));z-index:2;pointer-events:none;max-width:240px;
+        padding:3px 10px;border-radius:10px;font-size:12px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.inv #qtrk{display:none}
   #hud{position:fixed;top:calc(10px + var(--st));left:calc(140px + var(--sl));z-index:2;pointer-events:none;border-radius:999px;
        padding:4px 12px;font-size:12px;line-height:1.5;white-space:nowrap;max-width:calc(100vw - 470px);overflow:hidden;text-overflow:ellipsis}
   #hud b{font-weight:600;color:var(--gold)}
@@ -163,6 +166,7 @@
     #bf,#bp,body.crossmode #bf,body.crossmode #bdn{bottom:calc(208px + var(--sb))}
     #stk{bottom:calc(130px + var(--sb))}
     #mini{top:calc(60px + var(--st));width:84px;height:84px}
+    #qtrk{top:calc(150px + var(--st));max-width:calc(100vw - 20px)}
     #hud{top:calc(60px + var(--st));left:calc(102px + var(--sl));max-width:calc(100vw - 112px)}
     #tut{top:calc(60px + var(--st));left:calc(102px + var(--sl));width:calc(100vw - 112px)}
     #toasts{top:calc(152px + var(--st));max-width:92vw}
@@ -352,6 +356,7 @@
   .bossrow span{padding:3px 9px;border-radius:20px;background:rgba(255,255,255,.05);font-size:12px} .bossrow span.ok{background:rgba(246,207,78,.16);color:var(--gold)}
   #pg-prog h3{margin:12px 0 6px;font-size:14px}
   .achl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:5px}
+  .achl.qlist{margin-bottom:14px}
   .ach{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.035);font-size:12px;line-height:1.45;opacity:.78}
   .ach.got{background:rgba(246,207,78,.1);border:1px solid rgba(246,207,78,.22);opacity:1}
   .ach .ai{font-size:22px;width:28px;text-align:center;flex:none} .ach>div{flex:1;min-width:0} .ach b{font-size:13px} .ach .ok{color:var(--good)}
@@ -560,6 +565,7 @@
          background:rgba(255,255,255,.1);border:0;min-height:30px;box-sizing:border-box}   /* secondary: only 開始 is green */
   .jc.now{border-color:var(--acc);background:rgba(106,184,230,.1)}
   .jc.now em{background:rgba(255,255,255,.1)}
+  div.jc,div.jc:hover{cursor:default;background:rgba(255,255,255,.05);border-color:var(--line)}   /* a quest under way: nothing to press */
   #jobx{align-self:center;min-height:44px}
   #jobch{margin-top:8px;min-height:44px}
   @media (max-width:560px){#jobl{grid-template-columns:1fr}}
@@ -606,6 +612,7 @@
 <body>
 <div id="wrap"><div id="view"><canvas id="gl"></canvas><canvas id="c"></canvas></div></div>
 <canvas id="mini" width="128" height="128"></canvas>
+<div id="qtrk" class="pill" style="display:none"></div>
 <div id="hud" class="pill"><span class="kb"><b>左鍵</b> 挖/打 · <b>右鍵</b> 放/用 · <b>I</b> 背包 · <b>Z V</b> 技能 · <b>H</b> 說明 · <b>Esc</b> 選單</span><span class="tap">點一下 <b>使用/放置</b> · 按住 <b>挖/打</b> · 拖曳 <b>看四周</b></span><span class="xh"><b>⛏</b> 挖/打 · <b>＋</b> 使用/放置 · 拖曳 <b>看四周</b></span></div>
 <div id="tut"><div class="th"><b>新手引導</b><span id="tutn"></span><button id="tutx">略過</button></div><div id="tutt"></div><div id="tutd"></div></div>
 <div id="cross"></div>
@@ -698,7 +705,8 @@
             <span><i style="background:#3a78d8"></i>水</span><span><i style="background:rgba(120,190,255,.5)"></i>灑水範圍</span>
             <span><i style="border:1px solid #c8ecff"></i>溫室</span><span><i style="background:#fff;border-radius:50%"></i>成熟作物</span>
             <span><i style="background:#ff5a3c;border-radius:50%"></i>怪物</span>
-            <span><i style="background:#c49660;border-radius:50%;box-shadow:0 0 0 1px #fff"></i>寵物</span></div>
+            <span><i style="background:#c49660;border-radius:50%;box-shadow:0 0 0 1px #fff"></i>寵物</span>
+            <span><i style="background:#14121c;border-radius:50%;box-shadow:0 0 0 1px #ffc23a"></i>村民(金框:有任務 · 綠框:可以回報)</span></div>
         </div>
       </div>
     </div>
@@ -879,6 +887,13 @@
         </ul>
       </div>
       <div class="hp" id="h-more">
+        <h4>村民與任務</h4>
+        <ul>
+          <li>出生點附近住著村長和三個村民,頭上有 ❗ 就是有事拜託你,<span class="kb">右鍵</span><span class="tc">點一下</span>跟他們說話</li>
+          <li>村長的主線:依序打倒草原、森林、沙漠、火山、雪山的 Boss,每章有金幣、經驗和修練卷軸</li>
+          <li>農夫、獵人、牧場的村民每天各有一個小委託;做完頭上變 ✔,回去交就拿獎勵,隔天再來</li>
+          <li>正在做的任務顯示在小地圖下面,全部的在 🏆 進度頁</li>
+        </ul>
         <h4>生存</h4>
         <ul>
           <li>晚上黑暗的地方會出現怪物;挖出來的地道裡(頭上至少 3 格土或石頭)白天也會有;火把附近不會生怪,白天怪物會被太陽燒掉</li>
@@ -3101,6 +3116,7 @@ function pushApart(dt) {
   const B = [];
   if (!dead && !flying) B.push({ o: P, r: PW, ht: PH, m: 1, me: 1 });
   for (const q of net.players.values()) if (!q.dead && !q.fly) B.push({ o: q, r: PW, ht: PH, m: 0 });
+  for (const q of npcs) B.push({ o: q, r: PW, ht: PH, m: 0 });   // villagers stand their ground
   if (net.role !== 'guest') {                  // (a guest's monsters and animals are moved by the host)
     for (const m of mobs) { const K = mobK(m); B.push({ o: m, r: .3 * K.sx, ht: K.h * K.sy, m: K.boss ? 0 : 1, cr: .3, ch: 1.6 }); }
     for (const p of pets) if (!PETS[p.s].fly) B.push({ o: p, r: petR(p), ht: petH(p), m: .6, cr: petR(p), ch: petH(p) });
@@ -3392,7 +3408,8 @@ function use1() { if (dead || paused) return; if (!melee()) holdMine = true; }  
 function use1Up() { holdMine = false; mineProg = 0; mineIdx = -1; }
 function use2() {                             // right click / E: pets, sleep, harvest, eat, shoot, farm tools, else place
   if (dead || paused) return;
-  const held = heldItem(), it = info(held), o = target(held === 161), pet = pickPet(o);
+  const held = heldItem(), it = info(held), o = target(held === 161), pet = pickPet(o), vil = pickNpc(o);
+  if (vil) { npcTalk(vil); return; }          // a villager: talk
   if (pet && net.role === 'guest') {          // the host has the animals: tell it, if the click is theirs
     if (petTakesClick(pet, held)) { netSend(netHost(), { t: 'pet', id: pet.id, a: 'use', h: held, cr: creative ? 1 : 0 }); swingT = .18; return; }
   } else if (pet && petUse(pet, held)) return;
@@ -3823,10 +3840,15 @@ const PL_LOOK = {
   summ:  [[-.26, .3, -.2, .26, 1.42, -.14, 4, 0], [-.26, 1.3, -.15, .26, 1.42, .15, 4, 0],           // long cape and its collar
           [-.21, 1.82, -.05, -.11, 1.98, .05, 5, 0], [.11, 1.82, -.05, .21, 1.98, .05, 5, 0],        // horns
           [-.18, 1.98, -.03, -.13, 2.06, .03, 5, 0], [.13, 1.98, -.03, .18, 2.06, .03, 5, 0]],
+  elder: [[-.27, .12, -.15, .27, .74, .15, 0, 0], [-.2, 1.36, .2, .2, 1.52, .27, 5, 0],                // villagers: 村長's robe, white beard
+          [-.38, 1.8, -.38, .38, 1.86, .38, 4, 0], [-.2, 1.86, -.2, .2, 1.98, .2, 4, 0]],             // and wide hat
+  folk:  [[-.34, 1.8, -.34, .34, 1.85, .34, 4, 0], [-.16, 1.85, -.16, .16, 1.97, .16, 4, 0],         // the others' straw hat
+          [-.2, .4, .13, .2, 1.2, .16, 5, 0]],                                                        // and apron
 };
-const PL_JOBS = Object.keys(PL_LOOK);          // '' (no job yet), then the jobs: a player's look is PL_JOBS.indexOf(job)
+const PL_JOBS = Object.keys(PL_LOOK);          // '' (no job yet), the jobs, the villagers: a player's look is PL_JOBS.indexOf(job)
 const PL_JOBC = [[0, 0, 0], [0, 0, 0], [200, 204, 216], [124, 80, 48], [63, 148, 84], [164, 116, 62],
-                 [106, 82, 160], [242, 201, 76], [176, 58, 66], [221, 208, 182]];   // each look's colours 4 and 5
+                 [106, 82, 160], [242, 201, 76], [176, 58, 66], [221, 208, 182],
+                 [92, 64, 48], [240, 240, 236], [214, 184, 112], [236, 226, 200]];   // each look's colours 4 and 5
 const plGL = () => {                           // the shader's tables: QA (corner, swing), QB (corner, colour), JC
   const A = [], B = [];
   for (const j of PL_JOBS) for (let p = 0; p < 12; p++) {
@@ -3957,7 +3979,8 @@ function shoot() {
 function tickSelf(h) {                        // your own timers: hurt flash, swing, shake, health coming back (a guest runs only this)
   hurtT = Math.max(0, hurtT - h); swingT = Math.max(0, swingT - h); shakeT = Math.max(0, shakeT - h);
   regionTick();
-  if ((progT -= h) <= 0) { progT = 2; progCheck(); }
+  if ((progT -= h) <= 0) { progT = 2; progCheck(); questHud(); }
+  npcTick(h);
   rpgTick(h);
   bossHud(h);
   if (!dead && hp < maxHp()) { regenT += h; if (regenT > 4) { regenT = 0; hp = Math.min(maxHp(), hp + 1); } }
@@ -4684,6 +4707,7 @@ function rpgLoad() {
 function rpgReset() {                         // a new world: no job yet, pick again
   Object.assign(rpg, { job: '', lv: 1, xp: 0, mp: 30, learn: [], u: {}, cd: {}, bf: {}, bar: {}, fac: {}, tree: {} });
   try { localStorage.removeItem('voxelR'); } catch (e) {}
+  questReset();
   rpgClass(); rpgHud();
   if (!paused) showJobPick();
 }
@@ -5232,7 +5256,7 @@ function skDragInit() {
   el.addEventListener('pointercancel', () => end(null));
 }
 function rpgInit() {                          // buttons (the page is loaded by now)
-  $('jobl').onclick = e => { const b = e.target.closest('.jc'); if (b) { if (b.dataset.fac) pickFac(b.dataset.fac); else pickJob(b.dataset.job); } };
+  $('jobl').onclick = e => { const b = e.target.closest('.jc'); if (b) { if (b.dataset.q) npcAct(b.dataset.q); else if (b.dataset.fac) pickFac(b.dataset.fac); else pickJob(b.dataset.job); } };
   $('jobx').onclick = closeJobPick;
   $('jobp').onclick = e => {
     if (e.target.closest('#jobch')) showJobPick();
@@ -5569,7 +5593,8 @@ function saveFarm() {
   }
   localStorage.voxelF4 = JSON.stringify({ c: coins, d: day, g, w, disc: [...discovered], h: harvested, b: buffs, wx: weather,
                                           pets: pp, seen: [...petSeen], tamed: [...petTamed],
-                                          ch, dr: drops.map(d => [d.it, d.n, f2(d.x), f2(d.y), f2(d.z), ...d.g ? [d.g] : []]) });   // dr: things on the ground
+                                          ch, dr: drops.map(d => [d.it, d.n, f2(d.x), f2(d.y), f2(d.z), ...d.g ? [d.g] : []]),   // dr: things on the ground
+                                          npc: npcList() });
 }
 function loadFarm(json, at = i => i, dx = 0, dz = 0) {   // false: no farm saved yet · at: turns a saved cell index into this world's · dx, dz: moves positions the same way
   const f = JSON.parse(json || 'null');
@@ -5582,6 +5607,7 @@ function loadFarm(json, at = i => i, dx = 0, dz = 0) {   // false: no farm saved
   (f.h || []).forEach((n, c) => { if (c < harvested.length && Number.isFinite(n)) harvested[c] = n; });
   for (const k in f.b || {}) if (FX_NAME[k] && f.b[k] > 0) buffs[k] = f.b[k];
   if (f.wx >= 0 && f.wx <= 2) weather = f.wx;
+  if (Array.isArray(f.npc)) npcSet(f.npc.map(p => Array.isArray(p) ? [p[0] + dx, p[1], p[2] + dz] : p));   // (none: placed at boot)
   pets.length = 0;
   for (const q of f.pets || []) {             // tamed pets (wild ones are not kept: new ones turn up)
     if (!q || !PETS[q.s] || ![q.x, q.y, q.z].every(Number.isFinite)) continue;
@@ -6053,7 +6079,7 @@ function petUse1(p, held, who) {
   }
   if (edible) {
     if (p.fed === day) { who.hint(p.name + '今天吃飽了', 1.5); return true; }
-    who.take(); p.fed = day; petLove(p, food ? 15 : 5);
+    who.take(); p.fed = day; petLove(p, food ? 15 : 5); who.note('feed', p.s);
     who.hint(p.name + (food ? '最愛這個了!好感 +15' : '吃得很開心,好感 +5'), 1.6);
     return true;
   }
@@ -7246,7 +7272,7 @@ function renderGL(tg) {
   }
   gl.uniform1i(u.uPetN, np);
   gl.uniform4fv(u.uPetA, petBufA); gl.uniform4fv(u.uPetB, petBufB); gl.uniform4fv(u.uPetC, petBufC); gl.uniform4fv(u.uPetD, petBufD);
-  gl.uniform1i(u.uPlN, net.players.size ? netGLPlayers(far) : 0);
+  gl.uniform1i(u.uPlN, net.players.size || npcs.length ? netGLPlayers(far) : 0);
   gl.uniform4fv(u.uPl, plBufA); gl.uniform4fv(u.uPlB, plBufB);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
@@ -7317,6 +7343,7 @@ function drawEntities(gpu) {                  // CPU: billboards, far to near ·
   for (const m of mobs) list.push([m, 0, 0]);
   for (const a of arrows) list.push([a, 1, 0]);
   for (const q of net.players.values()) if (!q.dead) list.push([q, 2, 0]);   // other players (multiplayer)
+  for (const q of npcs) list.push([q, 2, 0]);                                    // and the villagers
   for (const e of list) {
     const o = e[0], dx = o.x - P.x, dy = o.y + (e[1] === 1 ? 0 : e[1] === 0 ? .85 * mobK(o).sy : .85) - (P.y + EYE), dz = o.z - P.z;
     e[2] = dx * dx + dy * dy + dz * dz;
@@ -7713,7 +7740,7 @@ function respawn() {
   deadEl.classList.remove('on'); document.body.classList.remove('dead'); drawHP();
 }
 function resetWorld() {
-  generateWorld(); relight(); newKit(); rpgReset(); mapSel = treeSel = -1;
+  generateWorld(); npcPlace(); relight(); newKit(); rpgReset(); mapSel = treeSel = -1;
   drawBar(); if (invOpen) showTab(panelTab); respawn(); drawCoins(); drawBuffs(); saveGame();
 }
 
@@ -7744,12 +7771,14 @@ function drawBuffs() {
   if (s !== lastBuffs) { buffsEl.innerHTML = s; lastBuffs = s; }
 }
 let lastTip = '';
-function updateTip(tg, pk) {                  // what the crosshair is on: an animal, or a farm thing
+function updateTip(tg, pk, vil) {             // what the crosshair is on: a villager, an animal, or a farm thing
   let s = '';
   const bp = info(heldItem()).bp;
   if (bp !== undefined && tg) {               // holding a blueprint: will it fit here?
     const { plan, why } = blueprintAt(tg, bp), B = BUILDS[bp];
     s = BP_LIST[bp][0] + '藍圖 · ' + (why || '右鍵在這裡蓋(寬 ' + B.w + ' × 深 ' + B.d + ' × 高 ' + B.h + ',正面朝你)');
+  } else if (vil) {
+    s = NPCS[vil.i].ic + ' ' + vil.name + ' · ' + (isTouch() ? '點一下' : '右鍵') + '說話';
   } else if (pk) {
     const d = PETS[pk.s];
     s = pk.wild ? '野生的' + d.n + ' · 最愛吃' + nameOf(d.food) + (heldItem() === d.food ? ' · 右鍵餵牠' : '')
@@ -7895,7 +7924,7 @@ $('tutx').onclick = e => { e.currentTarget.blur(); tutDone = null; tutSave(); dr
 //      they come along into a friend's world. note(e, a, n) is told whenever something counts (nothing counts in
 //      creative mode); a check every 2 seconds also reads what the world and your job already show (crops found, the
 //      圖鑑, level, faction, the best piece worn). The host tells a guest about the boss and the pets it handled for them.
-const progNew = () => ({ kill: 0, kk: {}, boss: [0, 0, 0, 0, 0], reg: 0, harv: 0, cook: 0, sold: 0, tame: 0, build: 0, gr: -1, got: {} });
+const progNew = () => ({ kill: 0, kk: {}, boss: [0, 0, 0, 0, 0], reg: 0, harv: 0, cook: 0, sold: 0, tame: 0, build: 0, qd: 0, gr: -1, got: {} });
 let prog = progNew(), progT = 0, progNews = false;
 const bits = v => { let c = 0; for (; v; v &= v - 1) c++; return c; };
 const REG_MOBS = MOBK.map((K, k) => K.mat && !K.boss ? k : -1).filter(k => k >= 0);   // the five regions' own monsters
@@ -7904,6 +7933,7 @@ const progRegions = () => bits(prog.reg), progBosses = () => prog.boss.filter(Bo
 const ACH = [
   ['out', '🧭', '踏出草原', '走進草原以外的地區', () => bits(prog.reg & 30), 1, '探索'],
   ['reg5', '🗺', '五區走透透', '五個地區都去過', progRegions, 5, '探索'],
+  ['hero', '🎖', '村子的英雄', '完成村長的五章主線', () => questCh, 5, '探索'],
   ['k1', '🗡', '第一戰', '打倒一隻怪物', () => prog.kill, 1, '戰鬥'],
   ['k100', '⚔', '怪物獵人', '打倒 100 隻怪物', () => prog.kill, 100, '戰鬥'],
   ['k500', '💀', '怪物剋星', '打倒 500 隻怪物', () => prog.kill, 500, '戰鬥'],
@@ -7928,6 +7958,7 @@ const ACH = [
   ['s1k', '💰', '小有積蓄', '在市集賣到 1,000 金幣', () => prog.sold, 1000, '生活'],
   ['s10k', '💎', '大富翁', '在市集賣到 10,000 金幣', () => prog.sold, 10000, '生活'],
   ['bp', '🏯', '建築師', '用藍圖蓋好一棟建築', () => prog.build, 1, '生活'],
+  ['qd10', '🤝', '好鄰居', '完成 10 個村民的日常任務', () => prog.qd, 10, '生活'],
 ];
 const ACH_CATS = [['探索', '🧭'], ['戰鬥', '⚔'], ['種田', '🌱'], ['寵物', '🐾'], ['職業', '⭐'], ['生活', '🏡']];
 function note(e, a = 0, n = 1) {              // something that counts happened to you
@@ -7941,6 +7972,8 @@ function note(e, a = 0, n = 1) {              // something that counts happened 
   else if (e === 'sold') P0.sold += n;
   else if (e === 'tame') P0.tame++;
   else if (e === 'build') P0.build++;
+  else if (e === 'qd') P0.qd++;
+  questNote(e, a, n);
   progCheck();
   progSave();
 }
@@ -7962,7 +7995,7 @@ function progLoad() {
   try { progNews = !localStorage.voxelA; a = JSON.parse(localStorage.voxelA || 'null'); } catch (e) {}
   prog = progNew();
   if (!a || typeof a !== 'object') return;
-  for (const k of ['kill', 'reg', 'harv', 'cook', 'sold', 'tame', 'build']) prog[k] = Math.max(0, a[k] | 0);
+  for (const k of ['kill', 'reg', 'harv', 'cook', 'sold', 'tame', 'build', 'qd']) prog[k] = Math.max(0, a[k] | 0);
   prog.gr = Math.max(-1, Math.min(4, Number.isInteger(a.gr) ? a.gr : -1));
   for (const k in a.kk || {}) if (MOBK[k]) prog.kk[k] = Math.max(0, a.kk[k] | 0);
   if (Array.isArray(a.boss)) prog.boss = prog.boss.map((_, r) => Math.max(0, a.boss[r] | 0));
@@ -7972,7 +8005,7 @@ function drawProg() {
   if (!invOpen || panelTab !== 'prog') return;
   const got = ACH.filter(q => prog.got[q[0]]).length;
   const tile = (ic, n, v, of) => '<div class="pt"><span>' + ic + '</span><b>' + v + (of ? '<small> / ' + of + '</small>' : '') + '</b><i>' + n + '</i></div>';
-  let h = '<div id="ptiles">' + tile('🗺', '去過的地區', progRegions(), 5) + tile('👑', '打倒的 Boss', progBosses(), 5) +
+  let h = questProgHtml() + '<div id="ptiles">' + tile('🗺', '去過的地區', progRegions(), 5) + tile('👑', '打倒的 Boss', progBosses(), 5) +
           tile('🗡', '打倒的怪物', prog.kill) + tile('🌱', '發現的作物', discovered.size, CROPS.length) +
           tile('🐾', '馴服過的動物', petTamed.size, PETS.length) + tile('⭐', '等級', rpg.job ? 'Lv ' + rpg.lv : '—') +
           tile('🏆', '成就', got, ACH.length) + '</div>';
@@ -7992,6 +8025,242 @@ function drawProg() {
   }
   h += '<p class="dim">成就跟著你:開新世界、到朋友的世界玩都會留著。創造模式不算。</p>';
   $('progp').innerHTML = h;
+}
+
+// ---- villagers and quests (localStorage voxelQ: per world, like your job). Four villagers stand near the spawn,
+//      placed once per world (a save from before them gets them the first time it loads); the host saves where
+//      they stand and sends it to guests. 村長 sends you after the five regions' bosses in order (one chapter at
+//      a time); the other three have one small job a day each. Quests move on through note(), so a quest counts
+//      what an achievement counts; a quest is kept as [id, step, count] and its words come from questDef(id) ----
+const NPCS = [                                // name · icon · look (PL_LOOK) · shirt colour (NET_COLS) · what they say
+  { n: '村長', ic: '👴', lk: 'elder', col: 4, hi: '村子平靜的日子,都靠你們這些冒險者了。' },
+  { n: '農夫阿禾', ic: '🧑‍🌾', lk: 'folk', col: 2, hi: '種田最要緊的是耐心,還有水。' },
+  { n: '獵人阿武', ic: '🏹', lk: 'folk', col: 1, hi: '晚上怪物比較多,出門記得帶火把。' },
+  { n: '牧場小雪', ic: '🐑', lk: 'folk', col: 7, hi: '動物吃到最愛的食物,會跟你更親喔。' },
+];
+const MAIN_TXT = [
+  '最近草原的史萊姆多到擠進菜園了,帶頭的是史萊姆王。',
+  '森林裡的樹精開始拔我們種的樹苗,聽說是古樹王醒了。',
+  '商隊說沙漠的木乃伊晚上到處遊蕩,是沙漠法老在召集手下。',
+  '火山這陣子一直冒煙,熔岩巨獸在底下翻身。',
+  '最後是雪山:冰霜巨人把山路都凍住了。打倒牠,五個地區就都平靜了。',
+];
+const MAIN_N = [5, 6, 6, 8, 8], MAIN_C = [150, 250, 400, 550, 700], MAIN_X = [80, 150, 250, 350, 450];   // monsters · coins · experience
+const MAIN_IT = [[820, 1], [820, 2], [821, 1], [821, 1], [821, 2]];   // and scrolls
+const npcs = [];                              // this world's: { i, x, y, z, a, col, lk, … } (drawn like other players)
+let quests = [], questCh = 0, questDay = {};   // [id, step, count] · chapters done · villager → the day their job was done
+let npcT = 0, npcNews = false, npcAt = -1;
+const npcNew = (i, x, y, z) => ({ i, x, y, z, a: Math.atan2(SPX - x, SPZ - z), col: NPCS[i].col, lk: PL_JOBS.indexOf(NPCS[i].lk),
+                                  name: NPCS[i].n, t: 0, amp: 0, ht: 0, dead: false });
+const NPC_GROUND = new Set([GRASS, DIRT, SAND, SNOWB, GRAVEL, PAVING, STONE]);
+function npcPlace() {                         // each on open, natural ground near the spawn, on its own side of it
+  npcs.length = 0;
+  NPCS.forEach((N, i) => {
+    for (let r = i ? 6 : 3; r <= 18; r++) for (let s = 0; s < 12; s++) {
+      const an = i * 1.5708 + .8 + (s >> 1) * (s & 1 ? .22 : -.22), x = Math.floor(SPX + Math.cos(an) * r), z = Math.floor(SPZ + Math.sin(an) * r);
+      const y = topSolid(x, z) + 1, at = blockAt(x, y, z);
+      if (y >= SY - 3 || !NPC_GROUND.has(blockAt(x, y - 1, z)) || (at !== AIR && at !== TALL) || blockAt(x, y + 1, z) !== AIR) continue;
+      if (npcs.some(o => Math.hypot(o.x - x - .5, o.z - z - .5) < 4)) continue;
+      npcs.push(npcNew(i, x + .5, y, z + .5));
+      return;
+    }
+  });
+}
+function npcSet(l) {                          // from a save or from the host: [[x, y, z], …] in NPCS order
+  npcs.length = 0;
+  (Array.isArray(l) ? l : []).forEach((p, i) => { if (NPCS[i] && Array.isArray(p) && p.every(Number.isFinite)) npcs.push(npcNew(i, p[0], p[1], p[2])); });
+}
+const npcList = () => npcs.map(n => [n.x, n.y, n.z].map(v => Math.round(v * 100) / 100));
+function npcTick(h) {                         // they turn to the nearest player, and stand on whatever is under them
+  for (const n of npcs) {
+    let best = 64, ta = null;
+    for (const q of [P, ...net.players.values()]) {
+      const d = (q.x - n.x) ** 2 + (q.z - n.z) ** 2;
+      if (d < best) { best = d; ta = Math.atan2(q.x - n.x, q.z - n.z); }
+    }
+    if (ta !== null) n.a += ((ta - n.a + 9.4248) % 6.2832 - 3.1416) * Math.min(1, h * 5);
+  }
+  if ((npcT -= h) > 0) return;
+  npcT = 1;
+  for (const n of npcs) {
+    const x = Math.floor(n.x), z = Math.floor(n.z);
+    let y = Math.floor(n.y);
+    while (y > 1 && !SOLID[blockAt(x, y - 1, z)]) y--;
+    if (y < Math.floor(n.y)) n.y = y;
+    while (n.y < SY - 3 && bodyHits(n, .3, 1.6)) n.y = Math.floor(n.y) + 1;
+  }
+}
+function pickNpc(o) {                         // the villager under the crosshair (or finger) within 5 blocks, unless a block is in front
+  const [dx, dy, dz] = lookDir(), ey = P.y + EYE;
+  let tMax = 5, best = null;
+  if (o) tMax = Math.min(tMax, rayBox(P.x, ey, P.z, dx, dy, dz, o[0], o[1], o[2], o[0] + 1, o[1] + 1, o[2] + 1));
+  for (const n of npcs) {
+    const t = rayBox(P.x, ey, P.z, dx, dy, dz, n.x - .4, n.y, n.z - .4, n.x + .4, n.y + 2, n.z + .4);
+    if (t < tMax) { tMax = t; best = n; }
+  }
+  return best;
+}
+
+// quests: m0–m4 村長's chapters · d<villager>_<event>_<what>_<how many> a day's job
+const hash32 = v => { v = Math.imul(v ^ v >>> 16, 0x45d9f3b); v = Math.imul(v ^ v >>> 16, 0x45d9f3b); return (v ^ v >>> 16) >>> 0; };
+function questDef(id) {                       // { npc, t title, st: [[event, what (-1 any), how many, words]], r: [coins, xp, item, n] } or null
+  let m = /^m([0-4])$/.exec(id);
+  if (m) {
+    const r = +m[1], k = REG_MOBS[r];
+    return { npc: 0, t: REGIONS[r].ic + ' ' + BOSS_N[r], st: [['kill', k, MAIN_N[r], '打倒' + MOBK[k].n + ' ×' + MAIN_N[r]], ['boss', r, 1, '打倒' + BOSS_N[r]]],
+             r: [MAIN_C[r], MAIN_X[r], ...MAIN_IT[r]] };
+  }
+  m = /^d([1-3])_([a-z]+)_(-?\d+)_(\d+)$/.exec(id);
+  if (!m) return null;
+  const i = +m[1], e = m[2], a = +m[3], n = +m[4];
+  if (n < 1 || n > 30) return null;
+  let w = '', c = 0;
+  if (i === 1 && e === 'harv' && a < 0) { w = '收成 ' + n + ' 次作物'; c = 80; }
+  else if (i === 1 && e === 'cook' && a < 0) { w = '做 ' + n + ' 道料理'; c = 90; }
+  else if (i === 1 && e === 'give' && CROPS[a - CROP_ITEM0]) { w = '帶 ' + n + ' 個' + nameOf(a) + '給阿禾'; c = Math.min(400, Math.max(60, Math.round(CROPS[a - CROP_ITEM0].p * n * 1.5))); }
+  else if (i === 2 && e === 'kill' && a < 0) { w = '打倒 ' + n + ' 隻怪物'; c = 100; }
+  else if (i === 2 && e === 'kill' && REG_MOBS.includes(a)) { w = '打倒 ' + n + ' 隻' + MOBK[a].n; c = 60 + 20 * MOBK[a].reg; }
+  else if (i === 3 && e === 'feed' && a < 0) { w = '餵寵物 ' + n + ' 次'; c = 70; }
+  else if (i === 3 && e === 'tame' && a < 0) { w = '馴服 ' + n + ' 隻動物'; c = 120; }
+  else return null;
+  return { npc: i, t: NPCS[i].ic + ' ' + w, st: [[e, a, n, w]], r: [c, c >> 1, 0, 0] };
+}
+function dailyId(i) {                         // villager i's job today (the same all day), or '' when there is none
+  const h = hash32(day * 4 + i), pick = h % 3;
+  if (i === 1) {
+    const d = [...discovered].sort((a, b) => a - b);
+    if (pick === 2 && d.length) return 'd1_give_' + (CROP_ITEM0 + d[(h >>> 4) % d.length]) + '_5';
+    return pick === 1 ? 'd1_cook_-1_2' : 'd1_harv_-1_' + (10 + (h >>> 8) % 3 * 2);
+  }
+  if (i === 2) {
+    if (settings.peace) return '';
+    const rs = [0, 1, 2, 3, 4].filter(r => prog.reg >> r & 1);
+    if (pick === 2 && rs.length) return 'd2_kill_' + REG_MOBS[rs[(h >>> 4) % rs.length]] + '_4';
+    return 'd2_kill_-1_' + (8 + (h >>> 8) % 3 * 2);
+  }
+  return petTamed.size ? 'd3_feed_-1_3' : 'd3_tame_-1_1';
+}
+function npcOffer(i) {                        // the quest villager i has for you now ('' none)
+  if (i === 0) return questCh < 5 && !quests.some(q => q[0][0] === 'm') ? 'm' + questCh : '';
+  if (questDay[i] === day || quests.some(q => q[0].startsWith('d' + i + '_'))) return '';
+  return dailyId(i);
+}
+function questReady(q) {                      // done, or what is left is to hand something over that you have
+  const D = questDef(q[0]), st = D.st[q[1]];
+  return !st || (st[0] === 'give' && has(st[1], st[2]));
+}
+function npcMark(i) {                         // over their head: ✔ something to hand in · ❗ something to take on
+  if (creative) return '';
+  if (quests.some(q => questDef(q[0]).npc === i && questReady(q))) return '✔ ';
+  return npcOffer(i) ? '❗ ' : '';
+}
+function questNote(e, a, n) {                 // (from note) a step that counts this moves on
+  let ch = false;
+  for (const q of quests) {
+    const D = questDef(q[0]), st = D.st[q[1]];
+    if (!st || st[0] !== e || (st[1] >= 0 && st[1] !== a)) continue;
+    q[2] += n; ch = true;
+    if (q[2] < st[2]) continue;
+    q[1]++; q[2] = 0;
+    const nx = D.st[q[1]];
+    toast(nx ? '📜 ' + D.t + ':下一步 ' + nx[3] : '📜 任務完成:' + D.t + ',回去找' + NPCS[D.npc].n, 'big');
+  }
+  if (ch) { questSave(); questHud(); }
+}
+function questSave() { try { localStorage.voxelQ = JSON.stringify({ ch: questCh, q: quests, d: questDay }); } catch (e) {} }
+function questLoad() {
+  quests = []; questCh = 0; questDay = {};
+  try {
+    const s = JSON.parse(localStorage.voxelQ || 'null');
+    if (!s || typeof s !== 'object') return;
+    questCh = Math.max(0, Math.min(5, s.ch | 0));
+    for (const q of Array.isArray(s.q) ? s.q : []) {
+      const D = Array.isArray(q) && typeof q[0] === 'string' && questDef(q[0]);
+      if (D && !quests.some(o => o[0] === q[0])) quests.push([q[0], Math.max(0, Math.min(D.st.length, q[1] | 0)), Math.max(0, q[2] | 0)]);
+    }
+    for (const i of [1, 2, 3]) if (Number.isInteger((s.d || {})[i])) questDay[i] = s.d[i];
+  } catch (e) {}
+}
+function questReset() {                       // a new world: the village starts over
+  quests = []; questCh = 0; questDay = {};
+  try { localStorage.removeItem('voxelQ'); } catch (e) {}
+  questHud();
+}
+const rewardTxt = r => '💰' + r[0] + (rpg.job ? ' · 經驗 ' + r[1] : '') + (r[2] ? ' · ' + nameOf(r[2]) + '×' + r[3] : '');
+const bagN = id => INV.reduce((c, s) => c + (s.id === id ? s.n : 0), 0);
+const stepTxt = (D, q) => D.st.map((st, k) => (k < q[1] ? '✓ ' : k === q[1] ? '▸ ' : '· ') + st[3] + (k !== q[1] ? '' :
+                          st[0] === 'give' ? '(背包裡有 ' + bagN(st[1]) + ' 個)' : st[2] > 1 ? '(' + q[2] + ' / ' + st[2] + ')' : '')).join('<br>');
+function npcTalk(n) {                         // the talk: the same overlay as the job pick
+  if (jobPicking) return;
+  if (invOpen) toggleInv(false);
+  npcAt = n.i; jobPicking = true; paused = true;
+  releaseInput(); unlockPointer();
+  npcDraw();
+  $('jobov').classList.add('on');
+}
+function npcDraw() {
+  const i = npcAt, N = NPCS[i], mine = quests.filter(q => questDef(q[0]).npc === i), off = creative ? '' : npcOffer(i);
+  let say = N.hi, h = '';
+  const card = (ic, D, q, act, verb) => (act ? '<button class="jc" data-q="' + act + ':' + q[0] + '">' : '<div class="jc">') + '<span class="ji">' + ic + '</span><span class="jt"><b>' + D.t + '</b>' +
+    '<span>' + stepTxt(D, q) + '</span><span class="js">獎勵:' + rewardTxt(D.r) + '</span><em>' + verb + '</em></span>' + (act ? '</button>' : '</div>');
+  for (const q of mine) {
+    const D = questDef(q[0]), st = D.st[q[1]];
+    if (questReady(q)) { say = st ? '你帶來了?太好了!' : i ? '幫了大忙,謝謝你!' : '你打倒了' + BOSS_N[+q[0][1]] + '?太好了!'; h += card('✔', D, q, 'in', st ? '交出' + nameOf(st[1]) + '×' + st[2] : '交任務'); }
+    else {
+      say = i ? '慢慢來,不急。' : '「' + BOSS_N[+q[0][1]] + '」還在' + REGIONS[+q[0][1]].n + '作亂,拜託你了。' +
+            (q[1] ? '召喚石:' + RCP.find(c => c[1][0] === BOSS0 + +q[0][1])[2] + ',在' + REGIONS[+q[0][1]].n + '右鍵叫出來。' : '');
+      h += card('📜', D, q, i ? 'no' : '', i ? '放棄這個任務' : '進行中');
+    }
+  }
+  if (off) {
+    const D = questDef(off), q = [off, 0, 0];
+    if (!mine.length) say = i ? N.hi + '今天能幫我個忙嗎?' : MAIN_TXT[+off[1]] + '打倒' + MOBK[REG_MOBS[+off[1]]].n + '收集素材,做成召喚石把牠叫出來。召喚石:' + RCP.find(c => c[1][0] === BOSS0 + +off[1])[2] + '。' +
+                                (settings.peace ? '(現在是和平模式,沒有怪物:在設定關掉才打得到)' : '');
+    h += card('📜', D, q, 'ok', '接受');
+  }
+  if (creative) say = '創造模式不能接任務,切回生存模式再來吧。';
+  else if (!i && questCh >= 5 && !mine.length) say = '五個地區都平靜了,你是村子的英雄!';
+  else if (i && !mine.length && !off) say = questDay[i] === day ? '今天辛苦了,明天再來找我吧。' : '和平模式沒有怪物,今天沒有委託。';
+  $('jobh').textContent = N.ic + ' ' + N.n;
+  $('jobt').textContent = say;
+  $('jobl').innerHTML = h;
+  $('jobx').hidden = false; $('jobx').textContent = '再見';
+}
+function npcAct(s) {                          // a button in the talk: ok: take it on · in: hand it in · no: give up a day's job
+  const [act, id] = s.split(':'), q = quests.find(o => o[0] === id), D = questDef(id);
+  if (!D || D.npc !== npcAt || creative) return;
+  if (act === 'ok' && !q && npcOffer(npcAt) === id) {
+    quests.push([id, 0, 0]); toast('📜 接受任務:' + D.t + (D.st.length > 1 ? '\n' + D.st[0][3] : ''), 'big');
+  } else if (act === 'no' && q && npcAt) quests = quests.filter(o => o !== q);
+  else if (act === 'in' && q && questReady(q)) {
+    const st = D.st[q[1]];
+    if (st) { take(st[1], st[2]); drawBar(); }
+    quests = quests.filter(o => o !== q);
+    coins += D.r[0]; drawCoins(); gainXp(D.r[1]); if (D.r[2]) give(D.r[2], D.r[3]);
+    if (npcAt) { questDay[npcAt] = day; note('qd'); } else questCh = Math.max(questCh, +id[1] + 1);
+    toast('📜 任務完成:' + D.t + '\n獎勵 ' + rewardTxt(D.r), 'big');
+    puff(P.x, P.y + 1.2, P.z, '#ffd766', 10, .8, 2.4);
+  } else return;
+  questSave(); questHud(); npcDraw();
+}
+function questHud() {                         // under the map: the quest you are on (村長's first)
+  const q = quests.find(o => o[0][0] === 'm') || quests[0], el = $('qtrk');
+  if (!q || creative) { el.style.display = 'none'; return; }
+  const D = questDef(q[0]), st = D.st[q[1]];
+  el.textContent = '📜 ' + (questReady(q) ? '回去找' + NPCS[D.npc].n : st[3] + (st[2] > 1 && st[0] !== 'give' ? ' ' + q[2] + '/' + st[2] : '')) +
+                   (quests.length > 1 ? '  +' + (quests.length - 1) : '');
+  el.style.display = '';
+}
+function questProgHtml() {                    // the 任務 part of the progress page
+  let h = '<h3>📜 任務 <span class="dim">主線 ' + questCh + ' / 5</span></h3><div class="achl qlist">';
+  for (const q of quests) {
+    const D = questDef(q[0]), st = D.st[q[1]];
+    h += '<div class="ach' + (questReady(q) ? ' got' : '') + '"><span class="ai">' + NPCS[D.npc].ic + '</span><div><b>' + D.t + '</b>' +
+         (questReady(q) ? ' <span class="ok">✔ 回去找' + NPCS[D.npc].n + '</span>' : '') + '<br><span class="dim">' + stepTxt(D, q) + '</span>' +
+         (st && st[2] > 1 && st[0] !== 'give' ? '<div class="abar"><i style="width:' + (q[2] / st[2] * 100).toFixed(1) + '%"></i></div>' : '') + '</div></div>';
+  }
+  if (!quests.length) h += '<p class="dim">' + (creative ? '創造模式不能接任務。' : '出生點附近有村長和三個村民,頭上有 ❗ 就是有事拜託你:' + (isTouch() ? '點一下' : '對他們右鍵') + '說話。') + '</p>';
+  return h + '</div>';
 }
 
 // ---- the panel: bag · market · cooking · breeding graph · farm map ----
@@ -8216,6 +8485,7 @@ function drawMap() {
     g.beginPath(); g.moveTo(0, 6); g.lineTo(-4, -3.5); g.lineTo(0, -1.2); g.lineTo(4, -3.5); g.closePath(); g.stroke(); g.fill();
     g.restore();
   }
+  mapNpcs(g, x => (x - x0) * S, z => (z - z0) * S, 1.7);
   g.save(); g.translate((P.x - x0) * S, (P.z - z0) * S); g.rotate(-P.a);   // you: an arrow pointing where you look
   g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 1.5;
   g.beginPath(); g.moveTo(0, 7); g.lineTo(-4.5, -4); g.lineTo(0, -1.5); g.lineTo(4.5, -4); g.closePath(); g.stroke(); g.fill();
@@ -8226,6 +8496,16 @@ function drawMap() {
   $('mapsum').textContent = SEASONS[season()] + '天 · 第 ' + day + ' 天 · 作物 ' + crops + ' 株,成熟 ' + ripe + ' 株 · 你在 (' + (P.x | 0) + ', ' + (P.z | 0) + ')';
   $('mapzoom').textContent = n + ' × ' + n + ' 格' + (mapView.follow ? '' : ' · 拖曳中');
   drawMapInfo();
+}
+function mapNpcs(g, sx, sz, k) {             // the villagers on a map: their icon on a dark disc, with ❗ / ✔ beside it
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const n of npcs) {
+    const x = sx(n.x), y = sz(n.z), m = npcMark(n.i).trim();
+    g.fillStyle = 'rgba(20,18,28,.82)'; g.strokeStyle = m === '✔' ? '#5fd068' : m ? '#ffc23a' : '#fff'; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(x, y, 6.5 * k, 0, 7); g.fill(); g.stroke();
+    g.font = 9 * k + 'px sans-serif'; g.fillText(NPCS[n.i].ic, x, y + .5);
+    if (m) { g.font = 'bold ' + 8 * k + 'px sans-serif'; g.fillStyle = g.strokeStyle; g.fillText(m === '✔' ? '✔' : '!', x + 6.5 * k, y - 6 * k); }
+  }
 }
 // ---- the minimap, top left: 64 × 64 blocks around you, north up, two canvas pixels a block (the same colours as 農場圖).
 //      The ground is worked out again when you cross into another block or every half second; monsters (a boss bigger, in
@@ -8263,6 +8543,7 @@ function drawMini(dt) {
     g.beginPath(); g.moveTo(0, r * 1.5); g.lineTo(-r, -r * .9); g.lineTo(0, -r * .35); g.lineTo(r, -r * .9); g.closePath(); g.stroke(); g.fill();
     g.restore();
   };
+  mapNpcs(g, sx, sz, 1);
   for (const q of net.players.values()) arrow(q.x, q.z, q.a, NET_COLS[q.col], 4);
   arrow(P.x, P.z, P.a, '#fff', 5);
 }
@@ -8974,7 +9255,7 @@ async function netSendWorld(peer) {           // the whole world in 16 KB pieces
 function netFarmState() {                     // what a guest needs of the farm besides the blocks
   const g = [];
   for (const i of farmCells()) if ((world[i] >= CROP0 || isEgg(world[i])) && grow[i] > 0) g.push(i, Math.round(grow[i] * 1000));
-  return { g, disc: [...discovered], h: harvested, day, tod, wx: weather };
+  return { g, disc: [...discovered], h: harvested, day, tod, wx: weather, npc: npcList() };
 }
 
 // ---- guest: answering an invite ----
@@ -8997,7 +9278,7 @@ function netWorldArrived() {                  // the host's world takes the plac
   for (let k = 0; k + 1 < f.g.length; k += 2) if (f.g[k] >= 0 && f.g[k] < VOL) grow[f.g[k]] = f.g[k + 1] / 1000;
   discovered.clear(); for (const c of f.disc) if (CROPS[c]) discovered.add(c);
   (f.h || []).forEach((n, c) => { if (c < harvested.length) harvested[c] = n; });
-  day = f.day; tod = f.tod; weather = f.wx;
+  day = f.day; tod = f.tod; weather = f.wx; npcSet(f.npc);
   mobs.length = 0; arrows.length = 0; pets.length = 0; net.petInfo.clear(); liqReset();
   chests.clear(); drops.length = 0; chestUI.i = -1; chestUI.s = null;   // the host's chests and things on its ground come from the host
   worldVer++; geomVer++; waterVer++; farmListVer = -1; invalidateShadows(); GPU.ver = -1; needRender = true;
@@ -9276,7 +9557,7 @@ const GUEST = {                               // what a guest hears from the hos
     if (m.ok && IT[m.ok] && IT[m.ok].summon !== undefined && !creative) { take(m.ok, 1); drawBar(); if (invOpen) drawInv(); }
   },
   xp(peer, m) { gainXp(Math.max(0, Math.min(MOB_XP_MAX, m.n | 0))); if (MOBK[m.k | 0]) note('kill', m.k | 0); },   // a monster we (or our summons) defeated
-  note(peer, m) { if (m.e === 'boss' || m.e === 'tame') note(m.e, m.a | 0); },   // a boss went down near us · we tamed an animal
+  note(peer, m) { if (['boss', 'tame', 'feed'].includes(m.e)) note(m.e, m.a | 0); },   // a boss went down near us · we tamed or fed an animal
 };
 function guestSpot(q, m) {                    // where a guest says it stands and looks (more exact than our smoothed copy), if near that
   const ok = [m.px, m.py, m.pz, m.pa, m.pb].every(Number.isFinite) && Math.hypot(m.px - q.x, m.py - q.y, m.pz - q.z) < 4;
@@ -9522,7 +9803,7 @@ $('bchat').onclick = () => chatOpen();
 
 // ---- other players on screen: name tags (seen through walls, fainter), and arrows on the farm map ----
 function drawPlayerTags() {
-  if (!net.players.size) return;
+  if (!net.players.size && !npcs.length) return;
   const fs = GPU.gl ? Math.max(11, Math.round(3.8 * view.ui)) : 7;
   g2d.font = '600 ' + fs + 'px sans-serif'; g2d.textAlign = 'center';
   for (const q of net.players.values()) {
@@ -9536,12 +9817,20 @@ function drawPlayerTags() {
     g2d.fillStyle = 'rgba(0,0,0,.5)'; g2d.fillRect(s[0] - w / 2, s[1] - fs * 1.1, w, fs * 1.4);
     g2d.fillStyle = NET_COLS[q.col] || '#fff'; g2d.fillText(tag, s[0], s[1]);
   }
+  for (const n of npcs) {                     // villagers: ❗ a quest for you · ✔ one to hand in
+    const d = Math.hypot(n.x - P.x, n.y - P.y, n.z - P.z), s = d < 40 && project(n.x, n.y + 2.15, n.z);
+    if (!s) continue;
+    const tag = npcMark(n.i) + NPCS[n.i].ic + ' ' + n.name, w = g2d.measureText(tag).width + fs * .8;
+    g2d.globalAlpha = lineBlocked(n.x, n.y + 1.5, n.z, d) ? .45 : 1;
+    g2d.fillStyle = 'rgba(0,0,0,.5)'; g2d.fillRect(s[0] - w / 2, s[1] - fs * 1.1, w, fs * 1.4);
+    g2d.fillStyle = tag[0] === '❗' ? '#ffd766' : tag[0] === '✔' ? '#8fe0a0' : '#fff'; g2d.fillText(tag, s[0], s[1]);
+  }
   g2d.globalAlpha = 1; g2d.textAlign = 'left';
 }
 const plBufA = new Float32Array(8 * 4), plBufB = new Float32Array(8 * 4);
-function netGLPlayers(far) {                  // the nearest eight others within the view distance, for the shader
+function netGLPlayers(far) {                  // the nearest eight others (villagers too) within the view distance, for the shader
   const l = [];
-  for (const q of net.players.values()) {
+  for (const q of [...net.players.values(), ...npcs]) {
     const d2 = (q.x - P.x) * (q.x - P.x) + (q.z - P.z) * (q.z - P.z);
     if (!q.dead && d2 < far * far) l.push([d2, q]);
   }
@@ -9550,7 +9839,7 @@ function netGLPlayers(far) {                  // the nearest eight others within
   for (let i = 0; i < n; i++) {
     const q = l[i][1];
     plBufA[i * 4] = q.x; plBufA[i * 4 + 1] = q.y; plBufA[i * 4 + 2] = q.z; plBufA[i * 4 + 3] = q.a;
-    plBufB[i * 4] = q.col + 8 * Math.max(0, PL_JOBS.indexOf(JOB_KEYS[q.j] || '')); plBufB[i * 4 + 1] = q.t; plBufB[i * 4 + 2] = q.amp; plBufB[i * 4 + 3] = q.ht > 0 ? 1 : 0;
+    plBufB[i * 4] = q.col + 8 * (q.lk >= 0 ? q.lk : Math.max(0, PL_JOBS.indexOf(JOB_KEYS[q.j] || ''))); plBufB[i * 4 + 1] = q.t; plBufB[i * 4 + 2] = q.amp; plBufB[i * 4 + 3] = q.ht > 0 ? 1 : 0;
   }
   return n;
 }
@@ -9907,7 +10196,7 @@ function touchAimTick(dt, handsOff) {
     aimDir = screenRay(look.x, look.y); aimXY[0] = look.x; aimXY[1] = look.y;
     tipAim = aimDir; tipAimT = .8;
     if (mobUnderAim() >= 0 || playerUnderAim()) { holdMine = false; mineProg = 0; if ((holdAtkT -= dt) <= 0) { melee(); holdAtkT = .45; } }
-    else if (pickPet(target())) { holdMine = false; mineProg = 0; }   // a pet is not dug through
+    else if (pickPet(target()) || pickNpc(target())) { holdMine = false; mineProg = 0; }   // a pet or a villager is not dug through
     else holdMine = true;
   } else if (tipAimT > 0 && tipAim && !handsOff) aimDir = tipAim;
 }
@@ -10161,7 +10450,7 @@ function frame(tm) {
   cam.sx = Math.sin(P.a); cam.cx = Math.cos(P.a); cam.sp = Math.sin(P.b); cam.cp = Math.cos(P.b);
   const aiming = !tapMode() || !!aimDir;      // 點畫面: only a finger (or a tap a moment ago) aims
   const tg = aiming ? target(heldItem() === 161) : null;      // an empty bucket aims at water
-  updateTip(handsOff || !aiming ? null : tg, handsOff || !aiming ? null : pickPet(tg));
+  updateTip(handsOff || !aiming ? null : tg, handsOff || !aiming ? null : pickPet(tg), handsOff || !aiming ? null : pickNpc(tg));
   aimDir = null;
   placeAim();
   const hs = hintT > 0 ? hint : '';           // tool hints and the mining bar, under the crosshair (or over the finger)
@@ -10203,6 +10492,7 @@ newKit();
 let jpNews = false, boxNews = false;          // this browser hasn't been told about the Japanese buildings / chests yet
 try { jpNews = !localStorage.voxelJP; localStorage.voxelJP = '1'; boxNews = !localStorage.voxelBox; localStorage.voxelBox = '1'; } catch (e) {}
 const hadSave = loadGame();
+npcNews = hadSave && !npcs.length;           // a save from before the villagers: they move in (placed below)
 if (!hadSave) {
   generateWorld(); placeAtSpawn();
   bootMsg = '🌱 出生點附近有池塘和一小塊菜園:鋤頭翻土、右鍵播種、成熟後右鍵收成\n🐾 草地上的動物可以馴服:拿牠最愛的食物對牠右鍵(狗最愛背包裡的麵包)\n' +
@@ -10217,6 +10507,9 @@ if (!hadSave) {
                        (isTouch() ? '在背包點物品按「丟出」' : 'Q,或在背包點物品按「丟出」') + '),走過去就撿回來' : ''].filter(Boolean).join('\n');
 }
 rpgLoad();                                    // your job, level and skills (none yet: you pick one when play starts)
+if (!npcs.length) npcPlace();
+questLoad(); questHud();                      // your quests in this world
+if (npcNews) bootMsg += (bootMsg ? '\n' : '') + '👴 新功能:村民和任務!出生點附近的村長有事拜託你,頭上有 ❗ 的村民' + (isTouch() ? '點一下' : '右鍵') + '就能說話';
 progLoad();                                   // achievements: what your save already shows counts at once (quietly)
 { const k = progCheck(true); if (progNews && hadSave) bootMsg += (bootMsg ? '\n' : '') + '🏆 新功能:成就和進度頁!按 ' + (isTouch() ? '🎒 再點 🏆' : 'L') + ' 看' + (k ? ',依你現在的進度已經解鎖 ' + k + ' 個' : ''); }
 relight();
