@@ -65,7 +65,6 @@
   #cross::before,#cross::after{content:'';position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
   #cross::before{left:7px;top:0;width:2px;height:16px}
   #cross::after{left:0;top:7px;width:16px;height:2px}
-  body.tapmode #cross{display:none}
   /* under the crosshair (or, in 點畫面 mode, just above the finger): mining progress, what it is, tool hints */
   #aim{position:fixed;left:50%;top:calc(50% + 18px);transform:translateX(-50%);z-index:2;pointer-events:none;
        display:flex;flex-direction:column;align-items:center;gap:4px}
@@ -9681,7 +9680,7 @@ addEventListener('wheel', e => {
   selectSlot((selI + (e.deltaY > 0 ? 1 : -1) + 6) % 6);
 }, { passive: true });
 
-// touch: a stick at the bottom left (it jumps to where the thumb lands), the rest of the screen looks around by dragging.
+// touch: a stick at the bottom left (it jumps to where the thumb lands near it), the rest of the screen looks around by dragging.
 // 點畫面 (tap mode, the default): a quick tap uses what you hold on the spot under the finger; holding still digs there.
 // 準心+按鈕: the crosshair in the middle aims, ⛏ digs and ＋ uses.
 const RAD = 54, HOLD_S = .28, TAP_SLOP = 12;  // stick radius (px) · how long a still finger means "dig" (s) · how far a tap may wander (px)
@@ -9698,8 +9697,10 @@ addEventListener('touchstart', () => {
   lastTouchT = performance.now();
   if (!isTouch()) { document.body.classList.add('touch'); setTouchUI(); }
 }, { passive: true, capture: true });
-const inStickZone = (x, y) => innerWidth < innerHeight ? x < innerWidth * .5 && y > innerHeight * .45
-                                                      : x < innerWidth * .42 && y > innerHeight * .3;
+const inStickZone = (x, y) => {               // only around the stick's resting ring: elsewhere a held finger digs (or looks)
+  const r = stickEl.getBoundingClientRect();
+  return r.width > 0 && Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) < r.width * .85;
+};
 function stickStart(t) {
   stick.id = t.identifier; stick.x0 = t.clientX; stick.y0 = t.clientY;
   stickEl.classList.add('act');
