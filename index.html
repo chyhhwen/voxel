@@ -410,6 +410,13 @@
           border:1px solid var(--line2);background:rgba(10,12,16,.88);color:#fff;outline:none;margin-top:4px}
   body.chatting #chatin{display:block}
   body.inv #chat{display:none}
+  @media (min-width:900px) and (min-height:620px) and (min-aspect-ratio:1/1){   /* a computer screen: a bigger minimap (phones keep theirs) */
+    #mini{width:192px;height:192px}
+    #qtrk{top:calc(210px + var(--st))}
+    #hud,#tut{left:calc(212px + var(--sl))}
+    #hud{max-width:calc(100vw - 542px)}
+    #chat{top:calc(240px + var(--st))}
+  }
   @media (max-aspect-ratio:1/1){#chat{top:calc(152px + var(--st))} body.tut #chat{top:calc(170px + var(--st))}}
   #mpp{display:none;flex-direction:column;gap:8px;width:min(460px,94vw);max-height:calc(100vh - 24px);overflow-y:auto;padding:16px 20px;margin:auto}
   #mnu.mpc #home{display:none}
@@ -611,7 +618,7 @@
 </head>
 <body>
 <div id="wrap"><div id="view"><canvas id="gl"></canvas><canvas id="c"></canvas></div></div>
-<canvas id="mini" width="128" height="128"></canvas>
+<canvas id="mini" width="192" height="192"></canvas>
 <div id="qtrk" class="pill" style="display:none"></div>
 <div id="hud" class="pill"><span class="kb"><b>左鍵</b> 挖/打 · <b>右鍵</b> 放/用 · <b>I</b> 背包 · <b>Z V</b> 技能 · <b>H</b> 說明 · <b>Esc</b> 選單</span><span class="tap">點一下 <b>使用/放置</b> · 按住 <b>挖/打</b> · 拖曳 <b>看四周</b></span><span class="xh"><b>⛏</b> 挖/打 · <b>＋</b> 使用/放置 · 拖曳 <b>看四周</b></span></div>
 <div id="tut"><div class="th"><b>新手引導</b><span id="tutn"></span><button id="tutx">略過</button></div><div id="tutt"></div><div id="tutd"></div></div>
@@ -706,7 +713,8 @@
             <span><i style="border:1px solid #c8ecff"></i>溫室</span><span><i style="background:#fff;border-radius:50%"></i>成熟作物</span>
             <span><i style="background:#ff5a3c;border-radius:50%"></i>怪物</span>
             <span><i style="background:#c49660;border-radius:50%;box-shadow:0 0 0 1px #fff"></i>寵物</span>
-            <span><i style="background:#14121c;border-radius:50%;box-shadow:0 0 0 1px #ffc23a"></i>村民(金框:有任務 · 綠框:可以回報)</span></div>
+            <span><i style="background:#14121c;border-radius:50%;box-shadow:0 0 0 1px #ffc23a"></i>村民(金框:有任務 · 綠框:可以回報)</span>
+            <span><i style="background:#14121c;box-shadow:0 0 0 1px #b98cff"></i>地城入口</span></div>
         </div>
       </div>
     </div>
@@ -893,6 +901,11 @@
           <li>村長的主線:依序打倒草原、森林、沙漠、火山、雪山的 Boss,每章有金幣、經驗和修練卷軸</li>
           <li>農夫、獵人、牧場的村民每天各有一個小委託;做完頭上變 ✔,回去交就拿獎勵,隔天再來</li>
           <li>正在做的任務顯示在小地圖下面,全部的在 🏆 進度頁</li>
+        </ul>
+        <h4>地城</h4>
+        <ul>
+          <li>每個地區的地底下各有一座地城:找地上兩盞石燈籠中間往下的樓梯,小地圖上是 🏰</li>
+          <li>裡面很暗,那個地區的怪隨時會出來;最深處的寶箱房有燈,寶箱裡有召喚石、素材和兩件裝備(只有一份,先拿先得)</li>
         </ul>
         <h4>生存</h4>
         <ul>
@@ -3979,7 +3992,7 @@ function shoot() {
 function tickSelf(h) {                        // your own timers: hurt flash, swing, shake, health coming back (a guest runs only this)
   hurtT = Math.max(0, hurtT - h); swingT = Math.max(0, swingT - h); shakeT = Math.max(0, shakeT - h);
   regionTick();
-  if ((progT -= h) <= 0) { progT = 2; progCheck(); questHud(); }
+  if ((progT -= h) <= 0) { progT = 2; progCheck(); questHud(); dunTick(); }
   npcTick(h);
   rpgTick(h);
   bossHud(h);
@@ -5594,7 +5607,7 @@ function saveFarm() {
   localStorage.voxelF4 = JSON.stringify({ c: coins, d: day, g, w, disc: [...discovered], h: harvested, b: buffs, wx: weather,
                                           pets: pp, seen: [...petSeen], tamed: [...petTamed],
                                           ch, dr: drops.map(d => [d.it, d.n, f2(d.x), f2(d.y), f2(d.z), ...d.g ? [d.g] : []]),   // dr: things on the ground
-                                          npc: npcList() });
+                                          npc: npcList(), dun: dunList() });
 }
 function loadFarm(json, at = i => i, dx = 0, dz = 0) {   // false: no farm saved yet · at: turns a saved cell index into this world's · dx, dz: moves positions the same way
   const f = JSON.parse(json || 'null');
@@ -5607,6 +5620,7 @@ function loadFarm(json, at = i => i, dx = 0, dz = 0) {   // false: no farm saved
   (f.h || []).forEach((n, c) => { if (c < harvested.length && Number.isFinite(n)) harvested[c] = n; });
   for (const k in f.b || {}) if (FX_NAME[k] && f.b[k] > 0) buffs[k] = f.b[k];
   if (f.wx >= 0 && f.wx <= 2) weather = f.wx;
+  if (Array.isArray(f.dun)) { dunSet(f.dun, dx, dz); dunDone = true; }   // (none: built at boot)
   if (Array.isArray(f.npc)) npcSet(f.npc.map(p => Array.isArray(p) ? [p[0] + dx, p[1], p[2] + dz] : p));   // (none: placed at boot)
   pets.length = 0;
   for (const q of f.pets || []) {             // tamed pets (wild ones are not kept: new ones turn up)
@@ -7740,7 +7754,7 @@ function respawn() {
   deadEl.classList.remove('on'); document.body.classList.remove('dead'); drawHP();
 }
 function resetWorld() {
-  generateWorld(); npcPlace(); relight(); newKit(); rpgReset(); mapSel = treeSel = -1;
+  generateWorld(); dunBuild(); npcPlace(); relight(); newKit(); rpgReset(); mapSel = treeSel = -1;
   drawBar(); if (invOpen) showTab(panelTab); respawn(); drawCoins(); drawBuffs(); saveGame();
 }
 
@@ -7924,7 +7938,7 @@ $('tutx').onclick = e => { e.currentTarget.blur(); tutDone = null; tutSave(); dr
 //      they come along into a friend's world. note(e, a, n) is told whenever something counts (nothing counts in
 //      creative mode); a check every 2 seconds also reads what the world and your job already show (crops found, the
 //      圖鑑, level, faction, the best piece worn). The host tells a guest about the boss and the pets it handled for them.
-const progNew = () => ({ kill: 0, kk: {}, boss: [0, 0, 0, 0, 0], reg: 0, harv: 0, cook: 0, sold: 0, tame: 0, build: 0, qd: 0, gr: -1, got: {} });
+const progNew = () => ({ kill: 0, kk: {}, boss: [0, 0, 0, 0, 0], reg: 0, harv: 0, cook: 0, sold: 0, tame: 0, build: 0, qd: 0, dun: 0, gr: -1, got: {} });
 let prog = progNew(), progT = 0, progNews = false;
 const bits = v => { let c = 0; for (; v; v &= v - 1) c++; return c; };
 const REG_MOBS = MOBK.map((K, k) => K.mat && !K.boss ? k : -1).filter(k => k >= 0);   // the five regions' own monsters
@@ -7933,6 +7947,8 @@ const progRegions = () => bits(prog.reg), progBosses = () => prog.boss.filter(Bo
 const ACH = [
   ['out', '🧭', '踏出草原', '走進草原以外的地區', () => bits(prog.reg & 30), 1, '探索'],
   ['reg5', '🗺', '五區走透透', '五個地區都去過', progRegions, 5, '探索'],
+  ['dun1', '🗝', '地城探險', '走到一座地城最深處的寶箱房', () => bits(prog.dun), 1, '探索'],
+  ['dun5', '🏰', '地城制霸', '五個地區的地城都走到底', () => bits(prog.dun), 5, '探索'],
   ['hero', '🎖', '村子的英雄', '完成村長的五章主線', () => questCh, 5, '探索'],
   ['k1', '🗡', '第一戰', '打倒一隻怪物', () => prog.kill, 1, '戰鬥'],
   ['k100', '⚔', '怪物獵人', '打倒 100 隻怪物', () => prog.kill, 100, '戰鬥'],
@@ -7973,6 +7989,7 @@ function note(e, a = 0, n = 1) {              // something that counts happened 
   else if (e === 'tame') P0.tame++;
   else if (e === 'build') P0.build++;
   else if (e === 'qd') P0.qd++;
+  else if (e === 'dun') P0.dun |= 1 << a;
   questNote(e, a, n);
   progCheck();
   progSave();
@@ -7995,7 +8012,7 @@ function progLoad() {
   try { progNews = !localStorage.voxelA; a = JSON.parse(localStorage.voxelA || 'null'); } catch (e) {}
   prog = progNew();
   if (!a || typeof a !== 'object') return;
-  for (const k of ['kill', 'reg', 'harv', 'cook', 'sold', 'tame', 'build', 'qd']) prog[k] = Math.max(0, a[k] | 0);
+  for (const k of ['kill', 'reg', 'harv', 'cook', 'sold', 'tame', 'build', 'qd', 'dun']) prog[k] = Math.max(0, a[k] | 0);
   prog.gr = Math.max(-1, Math.min(4, Number.isInteger(a.gr) ? a.gr : -1));
   for (const k in a.kk || {}) if (MOBK[k]) prog.kk[k] = Math.max(0, a.kk[k] | 0);
   if (Array.isArray(a.boss)) prog.boss = prog.boss.map((_, r) => Math.max(0, a.boss[r] | 0));
@@ -8010,7 +8027,7 @@ function drawProg() {
           tile('🐾', '馴服過的動物', petTamed.size, PETS.length) + tile('⭐', '等級', rpg.job ? 'Lv ' + rpg.lv : '—') +
           tile('🏆', '成就', got, ACH.length) + '</div>';
   h += '<div class="bossrow">' + REGIONS.map((R, r) => '<span class="' + (prog.boss[r] ? 'ok' : prog.reg >> r & 1 ? '' : 'dim') + '">' + R.ic + ' ' + R.n +
-       (prog.boss[r] ? ' 👑×' + prog.boss[r] : prog.reg >> r & 1 ? ' · 去過' : ' · 還沒去') + '</span>').join('') + '</div>';
+       (prog.boss[r] ? ' 👑×' + prog.boss[r] : prog.reg >> r & 1 ? ' · 去過' : ' · 還沒去') + (prog.dun >> r & 1 ? ' · 🏰' : '') + '</span>').join('') + '</div>';
   for (const [c, cic] of ACH_CATS) {
     const l = ACH.filter(q => q[6] === c);
     h += '<h3>' + cic + ' ' + c + ' <span class="dim">' + l.filter(q => prog.got[q[0]]).length + ' / ' + l.length + '</span></h3><div class="achl">';
@@ -8208,13 +8225,13 @@ function npcDraw() {
     if (questReady(q)) { say = st ? '你帶來了?太好了!' : i ? '幫了大忙,謝謝你!' : '你打倒了' + BOSS_N[+q[0][1]] + '?太好了!'; h += card('✔', D, q, 'in', st ? '交出' + nameOf(st[1]) + '×' + st[2] : '交任務'); }
     else {
       say = i ? '慢慢來,不急。' : '「' + BOSS_N[+q[0][1]] + '」還在' + REGIONS[+q[0][1]].n + '作亂,拜託你了。' +
-            (q[1] ? '召喚石:' + RCP.find(c => c[1][0] === BOSS0 + +q[0][1])[2] + ',在' + REGIONS[+q[0][1]].n + '右鍵叫出來。' : '');
+            (q[1] ? '召喚石:' + RCP.find(c => c[1][0] === BOSS0 + +q[0][1])[2] + ',在' + REGIONS[+q[0][1]].n + '右鍵叫出來。' + dunHint(+q[0][1]) : '');
       h += card('📜', D, q, i ? 'no' : '', i ? '放棄這個任務' : '進行中');
     }
   }
   if (off) {
     const D = questDef(off), q = [off, 0, 0];
-    if (!mine.length) say = i ? N.hi + '今天能幫我個忙嗎?' : MAIN_TXT[+off[1]] + '打倒' + MOBK[REG_MOBS[+off[1]]].n + '收集素材,做成召喚石把牠叫出來。召喚石:' + RCP.find(c => c[1][0] === BOSS0 + +off[1])[2] + '。' +
+    if (!mine.length) say = i ? N.hi + '今天能幫我個忙嗎?' : MAIN_TXT[+off[1]] + '打倒' + MOBK[REG_MOBS[+off[1]]].n + '收集素材,做成召喚石把牠叫出來。召喚石:' + RCP.find(c => c[1][0] === BOSS0 + +off[1])[2] + '。' + dunHint(+off[1]) +
                                 (settings.peace ? '(現在是和平模式,沒有怪物:在設定關掉才打得到)' : '');
     h += card('📜', D, q, 'ok', '接受');
   }
@@ -8261,6 +8278,121 @@ function questProgHtml() {                    // the 任務 part of the progress
   }
   if (!quests.length) h += '<p class="dim">' + (creative ? '創造模式不能接任務。' : '出生點附近有村長和三個村民,頭上有 ❗ 就是有事拜託你:' + (isTouch() ? '點一下' : '對他們右鍵') + '說話。') + '</p>';
   return h + '</div>';
+}
+
+// ---- dungeons: one under each region, down a stair cut into the ground. Each world builds them once (an older world
+//      gets them at boot, dug only through untouched ground: a spot with anything built or dug there is passed over).
+//      They are plain blocks: the rooms are dark, so the region's own monsters come there as in any tunnel; the last
+//      room is lit, with a chest of the region's treasure (filled once). Getting into that room counts (成就, 進度頁).
+//   dungeons: { r, ex, ey, ez (the top step: where you stand going in), tx, ty, tz (the middle of the treasure room's floor) }
+const DUN_PAL = [                             // wall · floor · ceiling · a bit of the floor, by region
+  [STONE, PAVING, STONE, GRAVEL], [CEDAR, DIRT, STONE, PLANK], [PLASTER, SAND, PLASTER, PAVING],
+  [BASALT, BASALT, BASALT, GRAVEL], [SNOWB, ICE, STONE, STONE]];
+const DUN_DEEP = 14;                          // steps down to the rooms
+const DUN_OK = new Uint8Array(256);           // untouched ground: only this may be dug out or turned into walls
+for (const b of [STONE, COAL, IRON, DIAMOND, DIRT, SAND, GRAVEL, GRASS, SNOWB, BASALT, MAGMA]) DUN_OK[b] = 1;
+let dungeons = [], dunDone = false, dunNews = false;
+GEAR_ODDS.dun = [0, 30, 45, 20, 5];           // the treasure chest's equipment: 優良 and up
+function dunGround(x, z) {                    // the natural ground's top in this column, under any tree (-1: something else is on top)
+  for (let y = YM; y > 0; y--) { const b = world[idx(x, y, z)]; if (b === AIR || b === TALL || b === LEAF || b === WOOD) continue; return DUN_OK[b] ? y : -1; }
+  return -1;
+}
+function dunPlan(r, ex, ez, d) {              // the boxes to dig for a dungeon whose stair starts at (ex, ez) heading d; null: no room
+  const g = dunGround(ex, ez), yS = g - DUN_DEEP, B = [];
+  if (g <= WATER_LVL || yS < 3) return null;
+  const px = DX[d + 1 & 3], pz = DZ[d + 1 & 3];
+  let part = 0;                               // the stair is part 0, then each corridor and room its own part
+  const box = (ax, az, bx, bz, y0, y1, k) => B.push({ x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz), y0, y1, k, part });
+  const clash = () => {                       // the newest part comes within 2 blocks of one before the part it leads on from
+    const n = B[B.length - 1];
+    return B.some(o => o.part < n.part - 1 && o.x0 <= n.x1 + 2 && n.x0 <= o.x1 + 2 && o.z0 <= n.z1 + 2 && n.z0 <= o.z1 + 2 && o.y0 <= n.y1 + 2 && n.y0 <= o.y1 + 2);
+  };
+  for (let s = 0; s < DUN_DEEP; s++) {        // the stair, 3 wide: one step down each block, 4 blocks of headroom
+    const x = ex + DX[d] * s, z = ez + DZ[d] * s;
+    box(x - px, z - pz, x + px, z + pz, g - s, g - s + 3, 's');
+  }
+  let cx = ex + DX[d] * DUN_DEEP, cz = ez + DZ[d] * DUN_DEEP, dir = d, T = null;
+  for (let n = 0; n < 4; n++) {               // a corridor, then a room; three times, then the treasure room
+    const big = n === 3, half = big ? 4 : 3, L = 3 + (Math.random() * 3 | 0), qx = DX[dir + 1 & 3], qz = DZ[dir + 1 & 3];
+    const ox = cx + DX[dir] * (L - 1), oz = cz + DZ[dir] * (L - 1);
+    part++; box(cx - qx, cz - qz, ox + qx, oz + qz, yS, yS + 2, 'c');
+    if (clash()) return null;
+    const mx = cx + DX[dir] * (L + half), mz = cz + DZ[dir] * (L + half);
+    if (regionAt(mx, mz) !== r) return null;
+    part++; box(mx - half, mz - half, mx + half, mz + half, yS, yS + (big ? 4 : 3), big ? 't' : 'r');
+    if (clash()) return null;
+    if (big) T = { x: mx, z: mz, dir };
+    else { dir = [dir, dir + 1 & 3, dir + 3 & 3][Math.random() * 3 | 0]; cx = mx + DX[dir] * (half + 1); cz = mz + DZ[dir] * (half + 1); }
+  }
+  for (const o of B) if (o.x0 < 4 || o.z0 < 4 || o.x1 > SX - 5 || o.z1 > SZ - 5) return null;
+  const bx = ex - DX[d], bz = ez - DZ[d];     // the way in: level with the top step (or one lower), with room to stand
+  for (let k = -1; k <= 1; k++) { const h = dunGround(bx + px * k, bz + pz * k); if (h < g - 1 || h > g) return null; }
+  box(bx - px, bz - pz, bx + px, bz + pz, g + 1, g + 3, 's');
+  const top = new Map(), gAt = (x, z) => { const k = z << ZSH | x; if (!top.has(k)) top.set(k, dunGround(x, z)); return top.get(k); };
+  const air = new Set();
+  for (const o of B) for (let y = o.y0; y <= o.y1; y++) for (let z = o.z0; z <= o.z1; z++) for (let x = o.x0; x <= o.x1; x++) {
+    const h = gAt(x, z), b = world[idx(x, y, z)];
+    if (h < 0 || (y <= h ? !DUN_OK[b] : b !== AIR && b !== TALL && b !== LEAF)) return null;   // dig only through untouched ground (and leaves)
+    if (o.k !== 's' && h < o.y1 + 4) return null;   // rooms well under the ground: the monsters come only there
+    air.add(idx(x, y, z));
+  }
+  for (const o of B) for (let y = o.y0 - 2; y <= o.y1 + 2; y++) for (let z = o.z0 - 2; z <= o.z1 + 2; z++) for (let x = o.x0 - 2; x <= o.x1 + 2; x++) {
+    const i = idx(x, y, z), b = world[i];
+    if (b === WATER || b === LAVA || b === ICE) return null;   // no water, lava or ice near it (it would run in)
+    const shell = y >= o.y0 - 1 && y <= o.y1 + 1 && z >= o.z0 - 1 && z <= o.z1 + 1 && x >= o.x0 - 1 && x <= o.x1 + 1;
+    if (shell && !air.has(i) && y <= gAt(x, z) && !DUN_OK[b]) return null;   // its walls go only where the ground is untouched
+  }
+  return { B, air, g, yS, T, gAt };
+}
+function dunBuild() {                         // this world's dungeons, one per region where a spot is found
+  dungeons = []; dunDone = true;
+  for (let r = 0; r < REGIONS.length; r++) {
+    let p = null, ex = 0, ez = 0, d = 0;
+    for (let tries = 0; tries < 6000 && !p; tries++) {
+      if (r === 0) { const a = Math.random() * 6.2832, k = 30 + Math.random() * 26; ex = SPX + Math.cos(a) * k | 0; ez = SPZ + Math.sin(a) * k | 0; }
+      else { ex = 20 + Math.random() * (SX - 40) | 0; ez = 20 + Math.random() * (SZ - 40) | 0; if (regionAt(ex, ez) !== r || regionMaps().t[ez << ZSH | ex] < .6) continue; }
+      const vx = (ex - SPX) * (r ? 1 : -1), vz = (ez - SPZ) * (r ? 1 : -1);   // mostly heading out into the region (草原: in)
+      d = Math.random() < .6 ? (Math.abs(vx) > Math.abs(vz) ? (vx > 0 ? 0 : 2) : (vz > 0 ? 1 : 3)) : Math.random() * 4 | 0;
+      p = dunPlan(r, ex, ez, d);
+    }
+    if (!p) continue;
+    const [W, F, C, A] = DUN_PAL[r], { B, air, gAt } = p;
+    for (const o of B) for (let y = o.y0 - 1; y <= o.y1 + 1; y++) for (let z = o.z0 - 1; z <= o.z1 + 1; z++) for (let x = o.x0 - 1; x <= o.x1 + 1; x++) {
+      const i = idx(x, y, z);                 // the shell: floor, walls and ceiling, where there is ground (not on top of it)
+      if (air.has(i) || y > gAt(x, z) || !DUN_OK[world[i]]) continue;
+      world[i] = y < o.y0 ? (o.k !== 's' && Math.random() < .15 ? A : F) : y > o.y1 ? C : W;
+    }
+    for (const i of air) world[i] = AIR;
+    const T = p.T, ty = p.yS, h = 4;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) world[idx(T.x + sx * (h - 1), ty, T.z + sz * (h - 1))] = TOURO;   // the treasure room is lit
+    const ci = idx(T.x, ty, T.z), set = GSETS.findIndex(S => S.reg === r), s = emptySlots();
+    world[ci] = CHEST0 + (T.dir + 2 & 3);     // facing the way you came in
+    s[0] = mkSlot(BOSS0 + r, 1); s[1] = mkSlot(MAT0 + r, 10); s[2] = mkSlot(102, 6);
+    for (let k = 0; k < 2; k++) { const id = GEAR0 + set * 10 + (Math.random() * 5 | 0); s[3 + k] = mkSlot(id, 1, rollGear('dun')); }
+    chests.set(ci, s);
+    const bx = ex - DX[d], bz = ez - DZ[d], qx = DX[d + 1 & 3], qz = DZ[d + 1 & 3];
+    for (const k of [-2, 2]) {                // a stone lantern on each side of the way in
+      const x = bx + qx * k, z = bz + qz * k, y = gAt(x, z) + 1;
+      if (y > 0 && world[idx(x, y, z)] === AIR && SOLID[world[idx(x, y - 1, z)]]) world[idx(x, y, z)] = TOURO;
+    }
+    dungeons.push({ r, ex, ey: p.g + 1, ez, tx: T.x, ty, tz: T.z });
+  }
+  worldVer++; geomVer++; waterVer++; worldDirty = true;
+}
+const dunHint = r => dungeons.some(o => o.r === r) ? REGIONS[r].n + '的地底下有座地城,最深處的寶箱裡也有一顆召喚石。' : '';
+const dunList = () => dungeons.map(o => [o.r, o.ex, o.ey, o.ez, o.tx, o.ty, o.tz]);
+function dunSet(l, dx = 0, dz = 0) {          // from a save or the host (dx, dz: moved with an older world)
+  dungeons = [];
+  for (const a of Array.isArray(l) ? l : [])
+    if (Array.isArray(a) && a.length === 7 && a.every(Number.isInteger) && a[0] >= 0 && a[0] < REGIONS.length)
+      dungeons.push({ r: a[0], ex: a[1] + dx, ey: a[2], ez: a[3] + dz, tx: a[4] + dx, ty: a[5], tz: a[6] + dz });
+}
+function dunTick() {                          // every 2 s: walked into a treasure room (it counts once per region, for you)
+  if (creative || dead) return;
+  for (const o of dungeons)
+    if (!(prog.dun >> o.r & 1) && Math.abs(P.x - o.tx - .5) < 4.5 && Math.abs(P.z - o.tz - .5) < 4.5 && P.y >= o.ty - .5 && P.y < o.ty + 4) {
+      note('dun', o.r); toast('🏰 ' + REGIONS[o.r].n + '地城的寶箱房!', 'big');
+    }
 }
 
 // ---- the panel: bag · market · cooking · breeding graph · farm map ----
@@ -8497,8 +8629,14 @@ function drawMap() {
   $('mapzoom').textContent = n + ' × ' + n + ' 格' + (mapView.follow ? '' : ' · 拖曳中');
   drawMapInfo();
 }
-function mapNpcs(g, sx, sz, k) {             // the villagers on a map: their icon on a dark disc, with ❗ / ✔ beside it
-  g.textAlign = 'center'; g.textBaseline = 'middle';
+function mapNpcs(g, sx, sz, k) {             // on a map: the dungeons' ways in (🏰 on a dark square) and the villagers (their
+  g.textAlign = 'center'; g.textBaseline = 'middle';   // icon on a dark disc, with ❗ / ✔ beside it)
+  for (const o of dungeons) {
+    const x = sx(o.ex + .5), y = sz(o.ez + .5), a = 6.5 * k;
+    g.fillStyle = 'rgba(20,18,28,.82)'; g.strokeStyle = '#b98cff'; g.lineWidth = 1.5;
+    g.fillRect(x - a, y - a, 2 * a, 2 * a); g.strokeRect(x - a, y - a, 2 * a, 2 * a);
+    g.font = 9 * k + 'px sans-serif'; g.fillText('🏰', x, y + .5);
+  }
   for (const n of npcs) {
     const x = sx(n.x), y = sz(n.z), m = npcMark(n.i).trim();
     g.fillStyle = 'rgba(20,18,28,.82)'; g.strokeStyle = m === '✔' ? '#5fd068' : m ? '#ffc23a' : '#fff'; g.lineWidth = 1.5;
@@ -8507,14 +8645,14 @@ function mapNpcs(g, sx, sz, k) {             // the villagers on a map: their ic
     if (m) { g.font = 'bold ' + 8 * k + 'px sans-serif'; g.fillStyle = g.strokeStyle; g.fillText(m === '✔' ? '✔' : '!', x + 6.5 * k, y - 6 * k); }
   }
 }
-// ---- the minimap, top left: 64 × 64 blocks around you, north up, two canvas pixels a block (the same colours as 農場圖).
+// ---- the minimap, top left: 64 × 64 blocks around you, north up, three canvas pixels a block (the same colours as 農場圖).
 //      The ground is worked out again when you cross into another block or every half second; monsters (a boss bigger, in
 //      gold), other players and you go on top every tenth of a second.
-const MINI = 64, miniC = $('mini'), miniG = miniC.getContext('2d');
-const miniImg = miniG.createImageData(MINI * 2, MINI * 2), miniBuf = new Uint32Array(miniImg.data.buffer);
+const MINI = 64, MP = 3, miniC = $('mini'), miniG = miniC.getContext('2d');   // MP: canvas pixels a block
+const miniImg = miniG.createImageData(MINI * MP, MINI * MP), miniBuf = new Uint32Array(miniImg.data.buffer);
 let miniT = 0, miniGroundT = 0, miniAt = '';
 function drawMini(dt) {
-  const x0 = Math.floor(P.x) - MINI / 2, z0 = Math.floor(P.z) - MINI / 2, at = x0 + ',' + z0, W = MINI * 2;
+  const x0 = Math.floor(P.x) - MINI / 2, z0 = Math.floor(P.z) - MINI / 2, at = x0 + ',' + z0, W = MINI * MP;
   if (at !== miniAt || (miniGroundT -= dt) <= 0) {
     miniAt = at; miniGroundT = .5;
     for (let z = 0; z < MINI; z++) for (let x = 0; x < MINI; x++) {
@@ -8524,26 +8662,25 @@ function drawMini(dt) {
         const { y, b } = columnTop(X, Z), c = mapColour(X, Z, y, b);
         col = 0xff000000 | Math.min(255, c[2]) << 16 | Math.min(255, c[1]) << 8 | Math.min(255, c[0]);
       }
-      const k = z * 2 * W + x * 2;
-      miniBuf[k] = miniBuf[k + 1] = miniBuf[k + W] = miniBuf[k + W + 1] = col;
+      for (let r = 0; r < MP; r++) miniBuf.fill(col, (z * MP + r) * W + x * MP, (z * MP + r) * W + x * MP + MP);
     }
   }
   const g = miniG;
   g.putImageData(miniImg, 0, 0);
-  const sx = x => (x - x0) * 2, sz = z => (z - z0) * 2;
+  const sx = x => (x - x0) * MP, sz = z => (z - z0) * MP, u = MP / 2;   // (sizes for 2 pixels a block, times u)
   for (const m of mobs) {
     const K = mobK(m);
     g.fillStyle = K.boss ? '#ffc23a' : '#ff5a3c';
-    g.beginPath(); g.arc(sx(m.x), sz(m.z), K.boss ? 4.5 : 2.5, 0, 7); g.fill();
-    if (K.boss) { g.strokeStyle = '#000'; g.lineWidth = 1.5; g.stroke(); }
+    g.beginPath(); g.arc(sx(m.x), sz(m.z), (K.boss ? 4.5 : 2.5) * u, 0, 7); g.fill();
+    if (K.boss) { g.strokeStyle = '#000'; g.lineWidth = 1.5 * u; g.stroke(); }
   }
   const arrow = (x, z, a, fill, r) => {
     g.save(); g.translate(sx(x), sz(z)); g.rotate(-a);
-    g.fillStyle = fill; g.strokeStyle = '#000'; g.lineWidth = 1.5;
+    g.fillStyle = fill; g.strokeStyle = '#000'; g.lineWidth = 1.5 * u; r *= u;
     g.beginPath(); g.moveTo(0, r * 1.5); g.lineTo(-r, -r * .9); g.lineTo(0, -r * .35); g.lineTo(r, -r * .9); g.closePath(); g.stroke(); g.fill();
     g.restore();
   };
-  mapNpcs(g, sx, sz, 1);
+  mapNpcs(g, sx, sz, u);
   for (const q of net.players.values()) arrow(q.x, q.z, q.a, NET_COLS[q.col], 4);
   arrow(P.x, P.z, P.a, '#fff', 5);
 }
@@ -9255,7 +9392,7 @@ async function netSendWorld(peer) {           // the whole world in 16 KB pieces
 function netFarmState() {                     // what a guest needs of the farm besides the blocks
   const g = [];
   for (const i of farmCells()) if ((world[i] >= CROP0 || isEgg(world[i])) && grow[i] > 0) g.push(i, Math.round(grow[i] * 1000));
-  return { g, disc: [...discovered], h: harvested, day, tod, wx: weather, npc: npcList() };
+  return { g, disc: [...discovered], h: harvested, day, tod, wx: weather, npc: npcList(), dun: dunList() };
 }
 
 // ---- guest: answering an invite ----
@@ -9278,7 +9415,7 @@ function netWorldArrived() {                  // the host's world takes the plac
   for (let k = 0; k + 1 < f.g.length; k += 2) if (f.g[k] >= 0 && f.g[k] < VOL) grow[f.g[k]] = f.g[k + 1] / 1000;
   discovered.clear(); for (const c of f.disc) if (CROPS[c]) discovered.add(c);
   (f.h || []).forEach((n, c) => { if (c < harvested.length) harvested[c] = n; });
-  day = f.day; tod = f.tod; weather = f.wx; npcSet(f.npc);
+  day = f.day; tod = f.tod; weather = f.wx; npcSet(f.npc); dunSet(f.dun);
   mobs.length = 0; arrows.length = 0; pets.length = 0; net.petInfo.clear(); liqReset();
   chests.clear(); drops.length = 0; chestUI.i = -1; chestUI.s = null;   // the host's chests and things on its ground come from the host
   worldVer++; geomVer++; waterVer++; farmListVer = -1; invalidateShadows(); GPU.ver = -1; needRender = true;
@@ -10508,8 +10645,10 @@ if (!hadSave) {
 }
 rpgLoad();                                    // your job, level and skills (none yet: you pick one when play starts)
 if (!npcs.length) npcPlace();
+if (!dunDone) { dunNews = hadSave; dunBuild(); }   // a new world, or one saved before the dungeons: dug now (once)
 questLoad(); questHud();                      // your quests in this world
 if (npcNews) bootMsg += (bootMsg ? '\n' : '') + '👴 新功能:村民和任務!出生點附近的村長有事拜託你,頭上有 ❗ 的村民' + (isTouch() ? '點一下' : '右鍵') + '就能說話';
+if (dunNews) bootMsg += (bootMsg ? '\n' : '') + '🏰 新功能:地城!每個地區的地底下各有一座,找地上兩盞石燈籠中間往下的樓梯,最深處有寶箱(小地圖上的 🏰)';
 progLoad();                                   // achievements: what your save already shows counts at once (quietly)
 { const k = progCheck(true); if (progNews && hadSave) bootMsg += (bootMsg ? '\n' : '') + '🏆 新功能:成就和進度頁!按 ' + (isTouch() ? '🎒 再點 🏆' : 'L') + ' 看' + (k ? ',依你現在的進度已經解鎖 ' + k + ' 個' : ''); }
 relight();
