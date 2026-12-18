@@ -125,6 +125,8 @@
   body.inv #boss{display:none}
   #boss>i{display:block;height:9px;margin-top:4px;border-radius:5px;overflow:hidden;background:rgba(10,12,16,.78);
           border:1px solid rgba(255,215,102,.65)}
+  #boss.low>i>i{background:linear-gradient(#b0152c,#6d0617)!important}
+  #boss.heal>i{outline:2px solid #59f273}
   #boss>i>i{display:block;height:100%;width:100%;background:linear-gradient(#ff7a64,#c4302a);transition:width .2s}
   @keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
   #sleep{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4}
@@ -138,7 +140,7 @@
   .btn i{font-style:normal;font-size:22px;line-height:1}
   .btn b{font-size:10px;font-weight:600;line-height:1;margin-top:3px;opacity:.85}
   .btn.down{transform:scale(.9);background-color:rgba(255,255,255,.32)}
-  body.touch #bj,body.touch.creative #bf,body.touch.flying #bdn,body.crossmode #bd,body.crossmode #bp{display:flex}
+  body.touch #bj,body.touch.creative #bf,body.touch.wings #bf,body.touch.flying #bdn,body.crossmode #bd,body.crossmode #bp{display:flex}
   body.inv .btn,body.dead .btn{display:none!important}
   #bj{width:72px;height:72px;right:calc(22px + var(--sr));bottom:calc(22px + var(--sb))}
   #bj i{font-size:28px}
@@ -200,7 +202,7 @@
   .pg.on{display:block}
   /* the bag: the grid and what the picked item does on the left, recipes on the right */
   #pg-bag.on{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:10px 18px;height:100%;box-sizing:border-box}
-  #bagl{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto}
+  #bagl{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;scrollbar-gutter:stable}
   #invt{font-size:12px;opacity:.7}
   #invg{display:grid;grid-template-columns:repeat(6,50px);gap:6px;touch-action:none}
   #invg .slot{width:46px;height:46px}
@@ -209,11 +211,12 @@
   #invg .slot.pick{box-shadow:0 0 0 2px var(--acc),0 0 10px rgba(127,196,255,.6)}
   #invg .slot.src{opacity:.35}
   #eqw{display:flex;flex-direction:column;gap:5px;width:330px;max-width:100%}
-  #eqg{display:flex;gap:6px}
-  #eqg .slot{width:46px;height:46px}
+  #eqg{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+  #eqg .slot{width:auto;height:34px}
   #eqg .slot u{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;text-decoration:none;opacity:.45}
   #eqg .slot.pick{box-shadow:0 0 0 2px var(--acc),0 0 10px rgba(127,196,255,.6)}
   #eqs{font-size:12px;opacity:.8;line-height:1.45}
+  #jobt{white-space:pre-line}
   .slot.r1::after,.slot.r2::after,.slot.r3::after,.slot.r4::after{content:'';position:absolute;inset:1px;border-radius:6px;border:2px solid;pointer-events:none}
   .slot.r1::after{border-color:#5fd068} .slot.r2::after{border-color:#4a9cff} .slot.r3::after{border-color:#b36bff}
   .slot.r4::after{border-color:#ffa834;box-shadow:0 0 8px rgba(255,168,52,.7)}
@@ -913,8 +916,9 @@
           <li>怪物有四種:一般的怪物、會遠遠放箭的骷髏射手、跑得快的影子、又大又痛的石巨人</li>
           <li>地圖分成五個地區:中間是草原,東邊森林、南邊沙漠、西邊火山、北邊雪山;走進新的地區,畫面上方會顯示名字</li>
           <li>每個地區晚上還有自己的怪物:草原史萊姆、森林樹精、沙漠木乃伊、火山熔岩怪、雪山雪怪,打倒會掉那個地區的素材</li>
-          <li>裝備有頭、身體、腳、武器和兩個飾品:鐵、鑽石和各地區素材可以合成,怪物偶爾掉那個地區的裝備(比較容易是好的);稀有度越高,隨機屬性越多</li>
-          <li>每個地區有一隻 Boss:用那個地區的素材做召喚石,在那個地區右鍵叫出來;和平模式不能叫,一次只能有一隻,一起打血會比較多,打倒會掉史詩或傳說裝備</li>
+          <li>翅膀:第一次跟村長說話會送你雛翼,戴在背上,<span class="kb">連按兩下空白鍵</span><span class="tc">按 🕊</span>就能飛;用 Boss 的素材一級一級合成,飛得更快、更高。Boss 的石台和地城裡不能飛</li>
+          <li>裝備有頭、身體、腳、武器和兩個飾品,另外還有背(翅膀)和職業道具:鐵、鑽石和各地區素材可以合成,怪物偶爾掉那個地區的裝備(比較容易是好的);稀有度越高,隨機屬性越多;同一套穿 3 件、5 件有套裝加成</li>
+          <li>每個地區有一隻 Boss:用那個地區的素材做召喚石,帶到那個地區的祭壇(小地圖上的紅色菱形)旁邊右鍵叫出來,石台上沒有人牠會慢慢回血,剩一半血會怒吼、換招;和平模式不能叫,一次只能有一隻,一起打血會比較多,打倒會掉史詩或傳說裝備</li>
           <li>被打倒會回到出生點,背包裡的東西都還在</li>
           <li>生命會慢慢恢復,吃料理能馬上回血</li>
         </ul>
@@ -1849,6 +1853,43 @@ function gearStats(id, g) {                   // [[stat, value]…]: the main st
 const statText = ([k, v]) => GSTAT[k].n + ' +' + v + GSTAT[k].u;
 const mkSlot = (id, n, g) => g ? { id, n, g } : { id, n };
 const rcls = q => q.g && gRarity(q.g) ? ' r' + gRarity(q.g) : '';   // the slot's colored ring
+// ---- wings (880 + tier) go on the back, job tools (970 + job × 6 + tier) in a slot of their own. Each tier is made from the
+//      one before and a region's material. Ids and numbers are the desktop version's too (wings.rs, tools.rs, gear.rs):
+//      players of both play together, so a change here is a change there.
+const WING0 = 880, TOOL0 = 970, P_BACK = 5, P_TOOL = 6;   // P_*: the parts that are not in GPART
+const GLIDE = 3;                              // where you can't fly, wings let you down this fast (a fall hurts from 12)
+const WINGS = [                               // sp: flying speed · up: how far over the ground (0: no limit) · col: root and tip
+  { n: '雛翼', sp: 5, up: 4, col: [[.93, .91, .86], [.76, .82, .92]], sell: 0 },
+  { n: '凝膠之翼', sp: 6, up: 8, col: [[.3, .68, .36], [.66, .96, .58]], sell: 60 },
+  { n: '樹精之翼', sp: 7, up: 14, col: [[.38, .26, .13], [.5, .78, .3]], sell: 90 },
+  { n: '琥珀之翼', sp: 8, up: 22, col: [[.72, .42, .1], [1, .84, .38]], sell: 120 },
+  { n: '熔岩之翼', sp: 10, up: 32, col: [[.22, .1, .09], [1, .5, .1]], sell: 160 },
+  { n: '寒冰之翼', sp: 12, up: 0, col: [[.5, .72, .95], [.93, .98, 1]], sell: 200 },
+];
+const TOOL_KIND = ['護手', '箭袋', '魔導書', '召喚鈴'];   // by job, in JOB_KEYS order
+const TOOLS = [                               // dmg: the job's skills hit harder, % · cd: and are ready sooner, %
+  { n: '見習', dmg: 5, cd: 5, sell: 0, col: [168, 136, 100] },
+  { n: '凝膠', dmg: 10, cd: 8, sell: 40, col: [110, 206, 94] },
+  { n: '樹精', dmg: 15, cd: 11, sell: 60, col: [112, 150, 60] },
+  { n: '琥珀', dmg: 20, cd: 14, sell: 80, col: [236, 164, 56] },
+  { n: '熔岩', dmg: 30, cd: 17, sell: 110, col: [255, 110, 32] },
+  { n: '寒冰', dmg: 40, cd: 20, sell: 140, col: [150, 214, 255] },
+];
+const hexOf = v => '#' + v.map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
+const WING_IDS = WINGS.map((w, t) => { IT[WING0 + t] = { c: hexOf(w.col[1].map(x => x * 255)), n: w.n, st: 1, wing: t, sell: w.sell }; return WING0 + t; });
+const toolId = (j, t) => TOOL0 + j * TOOLS.length + t;
+const TOOL_IDS = TOOL_KIND.flatMap((k, j) => TOOLS.map((T, t) => { IT[toolId(j, t)] = { c: hexOf(T.col), n: T.n + k, st: 1, jt: [j, t], sell: T.sell }; return toolId(j, t); }));
+const partOf = id => { const it = IT[id]; return !it ? -1 : it.gear ? it.gear.p : it.wing !== undefined ? P_BACK : it.jt ? P_TOOL : -1; };   // where it is worn (-1: it isn't)
+const partName = p => p === P_BACK ? '背' : p === P_TOOL ? '職業' : GPART[p].s;
+const wingUp = w => w.up ? '最高離地 ' + w.up + ' 格' : '能飛到世界最高處';
+// a set: 3 different parts of it add what its ring's main stat is worth once, all 5 add 1.5 × that on top
+const SET_FULL = [3, 5];
+function setValue(s, n) {
+  const b = GSTAT[GSETS[s].acc].b * GSETS[s].t, one = Math.max(1, Math.round(b)), m = b * 1.5, f = Math.floor(m);
+  const more = Math.max(1, Math.abs(m - f - .5) < 1e-6 ? f + (f & 1) : Math.round(m));   // (exactly .5 goes to the even one: 寒冰 16.5 → 16)
+  return n >= SET_FULL[1] ? one + more : n >= SET_FULL[0] ? one : 0;
+}
+const setCount = s => GPART.filter((_, p) => EQ.some(q => q.id === GEAR0 + s * 10 + p)).length;   // (two rings of a set count once)
 IT[160] = { c: '#7FB0C0', n: '澆水壺', st: 1, can: 1 };
 IT[161] = { c: '#A0A4AA', n: '水桶', st: 1, bucket: 1 };
 IT[162] = { c: '#3A6FC8', n: '裝水的水桶', st: 1, wbucket: 1 };
@@ -2807,7 +2848,39 @@ function gearIcon(p, col) {                   // 頭盔 · 胸甲 · 靴子 · �
     if (p !== 4) { set(4, 5, [255, 255, 255]); set(5, 4, [255, 255, 240]); }
   });
 }
+function wingIcon(t) {                        // a pair of wings spread out, wider each tier, the feathers as a saw-toothed lower edge
+  const [r, tip] = WINGS[t].col, span = 3 + t * .8;
+  return sprite(set => {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const d = Math.abs(x - 7.5);
+      if (d < 1) { if (y >= 5 && y < 11) set(x, y, [120, 96, 70]); continue; }
+      const f = Math.min(1, (d - 1) / span), top = 6 - f * 4.5, bottom = 7 + (1 - f) * 5.5 + ((d | 0) % 2 ? 0 : .6);
+      if (d - 1 > span + .5 || y < top || y > bottom) continue;
+      const k = y - top < 1 ? 1.12 : (y + (d | 0)) % 3 ? 1 : .86;
+      set(x, y, r.map((v, i) => Math.min(255, (v + (tip[i] - v) * f) * 255 * k)));
+    }
+  });
+}
+function toolIcon(j, col) {                   // 護手 · 箭袋 · 魔導書 · 召喚鈴, in the tier's colour (1 the colour itself · 2 darker · 3 bright)
+  const at = [
+    (x, y) => y >= 11 && y <= 14 && x >= 4 && x <= 11 ? (y === 11 ? 2 : 1) : y >= 5 && y <= 10 && x >= 4 && x <= 11 ? 1
+              : y >= 2 && y <= 4 && x >= 4 && x <= 10 && !(x & 1) ? (y === 2 ? 3 : 1) : y >= 7 && y <= 9 && x >= 12 && x <= 13 ? 1 : 0,
+    (x, y) => { const u = x - y * .5; return y >= 5 && y <= 14 && u >= 1.5 && u <= 6.5 ? (Math.abs(u - 1.5) < 1 || y === 9 ? 2 : 1)
+              : y >= 1 && y <= 4 && [4, 6, 8].some(c => Math.abs(x - (c + (4 - y) * .3)) < .8) ? 3 : 0; },
+    (x, y) => y < 2 || y > 13 || x < 3 || x > 12 ? 0 : x === 3 || y === 13 ? 2 : Math.hypot(x - 7.5, y - 7.5) < 2 ? 3 : 1,
+    (x, y) => y >= 1 && y <= 3 && Math.abs(x - 7.5) < 1.6 ? 2 : y >= 4 && y <= 11 && Math.abs(x - 7.5) <= 2 + (y - 4) * .45 ? (y === 11 ? 2 : 1)
+              : y >= 12 && y <= 13 && Math.abs(x - 7.5) < 1 ? 3 : 0,
+  ][j];
+  return sprite(set => {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const k = at(x, y), l = 1.2 - (x + y) * .025;
+      if (k) set(x, y, k === 3 ? [255, 236, 150] : col.map(v => k === 2 ? v * .6 : Math.min(255, v * l)));
+    }
+  });
+}
 function makeIcons() {
+  WING_IDS.forEach((id, t) => { ICON_CANVAS[id] = wingIcon(t); });
+  for (const id of TOOL_IDS) ICON_CANVAS[id] = toolIcon(IT[id].jt[0], TOOLS[IT[id].jt[1]].col);
   for (const id of GEAR_IDS) ICON_CANVAS[id] = gearIcon(IT[id].gear.p, GSETS[IT[id].gear.s].col);
   for (const id of [SAND, DIRT, WOOD, LEAF, GLASS, STONE, COAL, IRON, DIAMOND, GRASS, CACTUS, SNOWB, ICE, BASALT, MAGMA]) ICON_CANVAS[id] = cubeIcon(id);
   for (let k = 0; k < REGIONS.length; k++) { ICON_CANVAS[MAT0 + k] = matIcon(k); ICON_CANVAS[BOSS0 + k] = summonIcon(k); }
@@ -2882,6 +2955,8 @@ const CAT = [
   ['工具', [110, 111, 112, 113, 130, 131, 132, 140, 141, 142]],
   ['武器', [120, 121, 122, 123, 100, 101]],
   ['裝備', GEAR_IDS],
+  ['翅膀', WING_IDS],
+  ['職業道具', TOOL_IDS],
   ['召喚石', BOSS_IDS],
   ['農具', [150, 151, 152, 153, 160, 161, 162, 163]],
   ['材料', [103, 104, 105, 106, 102, 850, 851, 852, 853, 854]],
@@ -2906,15 +2981,40 @@ function take(id, n) {
   }
   return true;
 }
-// ---- equipment worn: EQ[0..5] 頭 · 身體 · 腳 · 武器 · 飾品 · 飾品 (localStorage voxelE; yours, like the bag) ----
+// ---- equipment worn: EQ[0..7] 頭 · 身體 · 腳 · 武器 · 飾品 · 飾品 · 背 · 職業道具 (localStorage voxelE; yours, like the bag) ----
 // GS: what all of it adds up to; gEff(k): that, up to the stat's cap. Used by damage, defence, hearts, 魔力, speed, cooldowns.
-const EQ_PART = [0, 1, 2, 3, 4, 4];
+const EQ_PART = [0, 1, 2, 3, 4, 4, P_BACK, P_TOOL], EQ_BACK = 6, EQ_TOOL = 7;
 let EQ = [], GS = {}, eqSel = -1;             // eqSel: the worn piece described on the bag page (-1: a bag slot is)
 function eqReset() { EQ = EQ_PART.map(() => ({ id: 0, n: 0 })); eqChanged(); }
 function eqChanged() {
   GS = {};
   for (const k of GKEYS) GS[k] = 0;
   for (const q of EQ) if (q.id) for (const [k, v] of gearStats(q.id, q.g)) GS[k] += v;
+  for (let s = 0; s < GSETS.length; s++) GS[GSETS[s].acc] += setValue(s, setCount(s));
+  document.body.classList.toggle('wings', wingOn() >= 0);   // (🕊 on touch screens)
+}
+const wingOn = () => { const q = EQ[EQ_BACK]; return q && q.id ? IT[q.id].wing : -1; };   // the tier of the wings you wear (-1: none)
+const toolOn = () => { const q = EQ[EQ_TOOL]; return q && q.id ? IT[q.id].jt : null; };    // [job, tier] of the job tool you wear
+function wrongJob(id) {                       // '' when your job can wear it, else why not
+  const jt = IT[id].jt, n = jt && JOBS[JOB_KEYS[jt[0]]].n;
+  return jt && jt[0] !== jobIdx() ? '這是' + n + '的道具,' + n + '才戴得上' : '';
+}
+function toolMul(k) {                         // what your job tool does to skill k: [power ×, cooldown ×] (only your own job's, on its own skills)
+  const t = toolOn();
+  return t && t[0] === jobIdx() && SKILLS[k].job === rpg.job ? [1 + TOOLS[t[1]].dmg / 100, 1 - TOOLS[t[1]].cd / 100] : [1, 1];
+}
+const skMax = v => Math.round(v * (100 + TOOLS[TOOLS.length - 1].dmg)) / 100;   // a limit on a guest's skill, raised by what the best tool adds
+function toolGift(j) {                        // job j was picked: another job's tool comes off, and with none for j on you or in the bag you get the first
+  if (creative) return;
+  const J = JOB_KEYS.indexOf(j), mine = q => !!q.id && !!IT[q.id].jt && IT[q.id].jt[0] === J, on = EQ[EQ_TOOL];
+  if (on.id && !mine(on)) { EQ[EQ_TOOL] = { id: 0, n: 0 }; give(on.id, 1); }
+  if (!mine(EQ[EQ_TOOL]) && !INV.some(mine)) give(toolId(J, 0), 1);
+  eqApply();
+}
+function wearLook() {                         // how you look, in one number for the others: bits 0–3 the wings (tier + 1), then head, body and feet (set + 1)
+  let v = wingOn() + 1;
+  for (let k = 0; k < 3; k++) { const q = EQ[k]; if (q.id) v |= IT[q.id].gear.s + 1 << 4 + k * 4; }
+  return v;
 }
 const gEff = k => Math.min(GS[k] || 0, GSTAT[k].cap || 1e9);
 function eqApply() {                          // after putting something on or taking it off
@@ -2923,10 +3023,12 @@ function eqApply() {                          // after putting something on or t
   drawHP(); drawBar(); rpgHud(); if (invOpen) drawInv();
 }
 function equipSlot(i, want = -1) {            // the bag's slot i goes on (what was worn there takes its place) · want: that worn slot, if it fits
-  const q = INV[i], G = q && IT[q.id] && IT[q.id].gear;
-  if (!G || creative || dead) return -1;
-  let k = EQ_PART[want] === G.p ? want : EQ_PART.indexOf(G.p);
-  if (want < 0 && G.p === 4 && EQ[4].id && !EQ[5].id) k = 5;
+  const q = INV[i], p = q ? partOf(q.id) : -1;
+  if (p < 0 || creative || dead) return -1;
+  const no = wrongJob(q.id);
+  if (no) { toast(no); return -1; }
+  let k = EQ_PART[want] === p ? want : EQ_PART.indexOf(p);
+  if (want < 0 && p === 4 && EQ[4].id && !EQ[5].id) k = 5;
   INV[i] = EQ[k]; EQ[k] = q;
   toast('🛡 穿上了 ' + slotName(q));
   eqApply();
@@ -2944,8 +3046,8 @@ function unequip(k) {                         // into the first empty bag slot (
 }
 function loadEq(a) {                          // the saved equipment, checked: each piece in a slot of its part
   eqReset();
-  if (Array.isArray(a) && a.length === EQ.length)
-    a.forEach((q, k) => { if (q && isGear(q.id) && IT[q.id].gear.p === EQ_PART[k]) EQ[k] = mkSlot(q.id, 1, cleanG(q.id, q.g)); });
+  if (Array.isArray(a) && a.length >= 6 && a.length <= EQ.length)   // (6: saved before wings and job tools)
+    a.forEach((q, k) => { if (q && partOf(q.id) >= 0 && partOf(q.id) === EQ_PART[k]) EQ[k] = mkSlot(q.id, 1, cleanG(q.id, q.g)); });
   eqChanged();
 }
 
@@ -2953,13 +3055,14 @@ function loadEq(a) {                          // the saved equipment, checked: e
 // P: feet position x,y,z · a yaw · b pitch · g vertical speed
 let P = { x: SPX + .5, y: 40, z: SPZ + .5, a: 0, b: 0, g: 0, vx: 0, vz: 0 };   // g: vertical speed · vx, vz: sideways (it keeps going a little)
 let tod = .35;                                // time of day 0..1 (.25 sunrise · .5 noon · .75 sunset)
-let weather = 0;                              // 0 clear · 1 rain · 2 snow
+let weather = 0;                              // where you are: see WX_IC
 let paused = true, started = false, invOpen = false, creative = false;
 let selI = 0, dragI = -1;
 const settings = { ms: 6, ts: 6, invY: 1, shadows: 1, quality: -1, fps: 0, help: 1, peace: 0,   // quality -1 = auto
                    tm: 0, aj: 1 };            // tm: touch controls 0 點畫面 · 1 準心+按鈕 · aj: auto-jump with the touch stick
 let needStarter = false, bootMsg = '';       // bootMsg: shown when the game first starts
 let sprinting = false, sprintLatch = false, lastWDown = -1e9, fovK = 1;   // sprint state; fovK widens the view while running
+let gliding = false, wingTop = Infinity;      // wings: let go of the air, sinking slowly until you land · how high your feet may go now
 let flying = false, lastSpaceT = -1e9, upHold = false, downHold = false;   // creative flight; ⤒ / ⤓ held on touch screens
 const K = {};                                 // keys held, by name ('w', ' ', 'tab'…)
 const tapped = {};                            // keys pressed since the last frame, so a quick tap is never lost
@@ -3210,6 +3313,7 @@ function movePlayer(h, mu, mv, speed, lift = 0) {   // one physics sub-step of h
   if (flying) {                               // creative flight: no gravity, climbs and sinks at up to 7 blocks/s
     const s = speed * h, vx = (mu * cx + mv * sx) * s, vz = (-mu * sx + mv * cx) * s;
     P.g += (lift * 7 - P.g) * Math.min(1, h * 10);
+    if (P.y >= wingTop) P.g = Math.min(P.g, P.y > wingTop + .6 ? -GLIDE : 0);   // as high as these wings go (past a cliff's edge: down again)
     const vy = P.g * h;
     P.x += vx; collide(0, vx);
     P.z += vz; collide(2, vz);
@@ -3219,6 +3323,7 @@ function movePlayer(h, mu, mv, speed, lift = 0) {   // one physics sub-step of h
   } else {
     const wet = inWater(), s = speed * (wet ? .55 : 1);
     P.g = wet ? Math.max(P.g - 6 * h, -2.5) : fallV(P.g, h);           // water: slow sink, jump swims up
+    if (gliding && !wet) P.g = Math.max(P.g, -GLIDE);
     // the speed you go turns toward the speed you want: quickly on the ground, slowly in the air (a jump keeps its run)
     const onIce = onGround && blockAt(P.x | 0, P.y - .1 | 0, P.z | 0) === ICE;   // ice: slow to get going, slow to stop
     const tx = (mu * cx + mv * sx) * s, tz = (-mu * sx + mv * cx) * s, k = Math.min(1, h * (onIce ? 1.2 : onGround ? 14 : wet ? 6 : 3));
@@ -3235,6 +3340,7 @@ function movePlayer(h, mu, mv, speed, lift = 0) {   // one physics sub-step of h
     }
     if (!landed && onGround && P.g <= 0 && !wet) snapDown();
     onGround = landed;
+    if (landed || wet) gliding = false;
   }
   P.x = Math.max(1 + PW, Math.min(SX - 1 - PW, P.x));                // never past the glass wall (even flying over it)
   P.z = Math.max(1 + PW, Math.min(SZ - 1 - PW, P.z));
@@ -3295,6 +3401,7 @@ function mine(dt) {
   if (!o) { mineIdx = -1; mineProg = 0; return; }
   const i = idx(o[0], o[1], o[2]), b = world[i];
   if (!b) { mineIdx = -1; mineProg = 0; return; }
+  if (altLocked(i)) { mineIdx = -1; mineProg = 0; showHint('祭壇挖不壞', 1.2); return; }
   if (i !== mineIdx) { mineIdx = i; mineProg = 0; }
   if (creative) {                                                    // instant, but not one block per frame
     if (creativeCD <= 0) { setBlock(i, AIR); slopesAround(i); creativeCD = .2; tutMark('mine'); }
@@ -3434,7 +3541,7 @@ function use2() {                             // right click / E: pets, sleep, h
   if (it.book || it.scroll) return rpgRead(held);
   if (it.bow) return shoot();
   if (it.bp !== undefined) return useBlueprint(o, it.bp);
-  if (it.gear && !creative) { equipSlot(selI); return; }
+  if (partOf(held) >= 0 && !creative) { equipSlot(selI); return; }
   if (it.summon !== undefined) return useSummon(it.summon);
   if (!o) return;
   if (held === 161) { if (isLiq(b)) { setBlock(i, AIR); swapHeld(b === WATER ? 162 : 164); } return; }   // scoop up water or lava
@@ -3999,9 +4106,105 @@ function tickSelf(h) {                        // your own timers: hurt flash, sw
   if (!dead && hp < maxHp()) { regenT += h; if (regenT > 4) { regenT = 0; hp = Math.min(maxHp(), hp + 1); } }
   if (creative) hp = maxHp();
 }
+// ---- a way round for monsters: A* over the cells they can stand in (solid under it, two free cells, no lava), up one block and
+//      down three at a time, across a corner only between free cells. No way there (you are on a pillar): as near as it gets.
+//      Looked for only when going straight won't do, and at most three times a step (the desktop version's path.rs). ----
+const PATH_NODES = 1200;                      // cells looked at before it makes do with the nearest one so far
+const pathFree = (x, y, z) => { const b = blockAt(x, y, z); return !SOLID[b] && b !== LAVA; };
+const pathStand = (x, y, z) => pathFree(x, y, z) && pathFree(x, y + 1, z) && SOLID[blockAt(x, y - 1, z)] === 1;
+function pathY(x, y, z, nx, nz) {             // from the cell (x, y, z) into the column beside it: where you stand there (-1: no way)
+  if (pathStand(nx, y, nz)) return y;
+  if (pathStand(nx, y + 1, nz) && pathFree(x, y + 2, z)) return y + 1;
+  if (pathFree(nx, y, nz) && pathFree(nx, y + 1, nz))
+    for (let k = 1; k <= 3; k++) { if (pathStand(nx, y - k, nz)) return y - k; if (!pathFree(nx, y - k, nz)) break; }
+  return -1;
+}
+function pathCell(x, y, z) {                  // the cell whose ground these feet are on, or up to 3 blocks above (null: none)
+  const cx = Math.floor(x), cy = Math.floor(y + .05), cz = Math.floor(z);
+  for (let k = 0; k < 4; k++) if (pathStand(cx, cy - k, cz)) return [cx, cy - k, cz];
+  return null;
+}
+function pathStraight(a, b) {                 // cell a to cell b on one level, with ground all along for a body's width
+  if (a[1] !== b[1]) return false;
+  const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz), n = Math.ceil(l * 3), px = l ? -dz / l * .3 : 0, pz = l ? dx / l * .3 : 0;
+  for (let i = 0; i <= n; i++) {
+    const t = n ? i / n : 0, x = a[0] + .5 + dx * t, z = a[2] + .5 + dz * t;
+    for (const s of [0, 1, -1]) if (!pathStand(Math.floor(x + px * s), a[1], Math.floor(z + pz * s))) return false;
+  }
+  return true;
+}
+function pathDirect(a, bx, bz) {              // can it just walk from cell a toward (bx, bz)? (steps and small drops are fine)
+  const ax = a[0] + .5, az = a[2] + .5, n = Math.ceil(Math.hypot(bx - ax, bz - az) * 2);
+  let [cx, cy, cz] = a;
+  for (let i = 1; i <= n; i++) {
+    const x = Math.floor(ax + (bx - ax) * i / n), z = Math.floor(az + (bz - az) * i / n);
+    if (x === cx && z === cz) continue;
+    let y = -1;
+    if (Math.abs(x - cx) + Math.abs(z - cz) > 1) {   // over a corner: one of the two ways round it will do
+      for (const [mx, mz] of [[x, cz], [cx, z]]) { const y1 = pathY(cx, cy, cz, mx, mz); if (y1 >= 0 && (y = pathY(mx, y1, mz, x, z)) >= 0) break; }
+    } else y = pathY(cx, cy, cz, x, z);
+    if (y < 0) return false;
+    cx = x; cy = y; cz = z;
+  }
+  return true;
+}
+const PATH_DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+function pathFind(a, b) {                     // the turning points on the way from cell a to cell b (null: a is no place to stand)
+  if (!pathStand(a[0], a[1], a[2])) return null;
+  const est = c => { const dx = Math.abs(c[0] - b[0]), dz = Math.abs(c[2] - b[2]); return Math.max(dx, dz) + .414 * Math.min(dx, dz); };
+  const key = c => idx(c[0], c[1], c[2]), seen = new Map([[key(a), [0, null]]]), heap = [[est(a), a]];   // seen: cell → [cost, the cell before]
+  const push = v => { let i = heap.push(v) - 1; while (i) { const p = i - 1 >> 1; if (heap[p][0] <= v[0]) break; heap[i] = heap[p]; i = p; } heap[i] = v; };
+  const pop = () => {
+    const top = heap[0], v = heap.pop(), n = heap.length;
+    if (n) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= v[0]) break; heap[i] = heap[c]; i = c; } heap[i] = v; }
+    return top[1];
+  };
+  let best = a, bestH = est(a) + Math.abs(a[1] - b[1]);
+  for (let n = 0; heap.length;) {
+    const c = pop(), [x, y, z] = c;
+    if (x === b[0] && y === b[1] && z === b[2]) { best = c; break; }
+    if (++n > PATH_NODES) break;
+    const g = seen.get(key(c))[0], hh = est(c) + Math.abs(y - b[1]);
+    if (hh < bestH) { best = c; bestH = hh; }
+    for (const [dx, dz] of PATH_DIR) {
+      const nx = x + dx, nz = z + dz, over = dx && dz;
+      let ny = y;
+      if (over) { if (!pathStand(nx, y, nz) || !pathFree(nx, y, z) || !pathFree(nx, y + 1, z) || !pathFree(x, y, nz) || !pathFree(x, y + 1, nz)) continue; }
+      else if ((ny = pathY(x, y, z, nx, nz)) < 0) continue;
+      const q = [nx, ny, nz], cost = g + (over ? 1.414 : 1) + (ny > y ? 1 : 0) + (blockAt(nx, ny, nz) === WATER ? 2 : 0), was = seen.get(key(q));
+      if (was && was[0] <= cost) continue;
+      seen.set(key(q), [cost, c]); push([cost + est(q), q]);
+    }
+  }
+  const all = [], out = [];
+  for (let c = best; c && key(c) !== key(a); c = seen.get(key(c))[1]) all.push(c);
+  all.reverse();
+  for (let i = 0, from = a; i < all.length; i++) if (i === all.length - 1 || !pathStraight(from, all[i + 1])) { out.push(all[i]); from = all[i]; }   // (cells along a straight line: not needed)
+  return out;
+}
+const wrapA = a => a - 6.283185307 * Math.round(a / 6.283185307);   // an angle in −π..π
+const turnTo = (a, b, k) => a === undefined ? b : wrapA(a + wrapA(b - a) * Math.min(1, k));
+function flankOf() {                          // monsters after the same player come at them from different sides: how far round each one goes (Map)
+  const by = new Map(), off = new Map();
+  for (const m of mobs) {
+    const K = mobK(m), t = K.shoot || K.boss ? null : mobTarget(m);
+    if (!t || t.d <= 3) continue;
+    if (!by.has(t.id)) by.set(t.id, []);
+    by.get(t.id).push([m, (m.x - t.x) / t.d, (m.z - t.z) / t.d]);
+  }
+  for (const l of by.values()) {
+    if (l.length < 2) continue;
+    const mid = Math.atan2(l.reduce((s, q) => s + q[1], 0), l.reduce((s, q) => s + q[2], 0));   // where they come from, all together
+    l.map(([m, x, z]) => [wrapA(Math.atan2(x, z) - mid), m]).sort((a, b) => a[0] - b[0])
+     .forEach(([, m], j) => off.set(m, Math.max(-1.2, Math.min(1.2, (j - (l.length - 1) / 2) * .6))));
+  }
+  return off;
+}
 function tickEntities(h) {                    // one sub-step of h seconds (needs sky.dayf / sky.sunEl)
   const { dayf, sunEl } = sky;
   if (settings.peace && mobs.length) mobs.length = 0;               // peaceful mode: no monsters
+  const flank = mobs.length > 1 ? flankOf() : new Map();
+  let finds = 0;                              // ways looked for in this step
   for (let i = mobs.length; i--;) {
     const m = mobs[i], K = mobK(m);
     m.ht = Math.max(0, m.ht - h); m.ck = Math.max(0, m.ck - h); m.jc = Math.max(0, m.jc - h);
@@ -4014,20 +4217,59 @@ function tickEntities(h) {                    // one sub-step of h seconds (need
     } else m.lv = .5;
     m.vy = fallV(m.vy, h); mobH = h; knockSlow(m, h);
     const tg = mobTarget(m);                  // the nearest player it can go for (alone: you)
+    const px = m.x, pz = m.z;
     if (tg) {                                                        // chase (a skeleton: keep 5–9 blocks off and shoot)
-      const dx = tg.x - m.x, dz = tg.z - m.z, dy = tg.y - m.y, d = tg.d, ksp = m.rg ? K.sp * 1.3 : K.sp;   // (an angry boss: faster)
-      const sp = K.shoot ? (d > 9 ? ksp : d < 5 ? -ksp : 0) : d > 1.4 * K.sx ? ksp : 0, mx = dx / (d || 1) * sp * h, mz = dz / (d || 1) * sp * h;
-      const px = m.x, pz = m.z;
-      if (m.kx || m.kz) mobMove(m, 0, m.vy * h, 0); else mobMove(m, mx, m.vy * h, mz);   // (flying back: no steering)
-      if (m.gr && !m.jc && !m.kx && !m.kz && Math.abs(m.x - px) + Math.abs(m.z - pz) < Math.abs(mx) + Math.abs(mz) - 1e-4) { m.vy = K.boss ? 10 : 7.4; m.jc = .6; }  // blocked: hop (a boss higher)
+      const dy = tg.y - m.y, d = tg.d, dd = d || 1, ksp = m.rg ? K.sp * 1.3 : K.sp, r0 = Math.random();   // (an angry boss: faster)
+      const los = !!K.shoot && !lineBlockedFrom(m.x, m.y + 1.5, m.z, tg.x, tg.y + 1.2, tg.z);
+      let gx = tg.x, gy = tg.y, gz = tg.z, side = 0, sp = d > 1.4 * K.sx ? ksp : 0;   // where to, sideways (−1, 1), how fast (− backwards)
+      if (m.rr > 0) sp = 0;                                          // (roaring)
+      else if (K.shoot) {
+        if (d > 9 || (!los && d > 2.5)) sp = ksp;
+        else if (d < 5) sp = -ksp;
+        else {                                                       // just right: to one side and the other while it shoots
+          if (Math.abs(m.sf || 0) < 1e-3) m.sf = (r0 < .5 ? 1 : -1) * (1.2 + r0 * 1.5);
+          side = Math.sign(m.sf); sp = ksp * .6;
+        }
+      }
+      m.sf = m.sf > 0 ? Math.max(0, m.sf - h) : Math.min(0, (m.sf || 0) + h);
+      const off = flank.get(m) || 0;
+      if (off && d > 3 && sp > 0) {                                  // aim beside them, coming round in a curve
+        const ux = (m.x - tg.x) / d, uz = (m.z - tg.z) / d, c = Math.cos(off), s = Math.sin(off), r = d * .7;
+        gx = tg.x + (ux * c + uz * s) * r; gz = tg.z + (uz * c - ux * s) * r;
+      }
+      m.pt = (m.pt || 0) - h;
+      if (sp <= 0 || side || d < 2.2) m.wp = null;
+      else if (m.pt <= 0 && m.gr && finds < 3) {                     // a wall, a hole or lava on the straight way: look for another
+        m.pt = .5 + r0 * .3; m.wp = null;
+        const c = pathCell(m.x, m.y, m.z);
+        if (c && !pathDirect(c, gx, gz)) {
+          finds++;
+          m.wp = pathFind(c, pathCell(gx, gy, gz) || pathCell(tg.x, tg.y, tg.z) || [Math.floor(tg.x), Math.floor(tg.y), Math.floor(tg.z)]);
+        }
+      }
+      while (m.wp && m.wp.length && Math.hypot(m.wp[0][0] + .5 - m.x, m.wp[0][2] + .5 - m.z) < .4 && Math.abs(m.wp[0][1] - m.y) < 1.2) m.wp.shift();
+      const q = m.wp && m.wp[0];
+      if (q) {
+        gx = q[0] + .5; gz = q[2] + .5;
+        if (q[1] > m.y + .5 && m.gr && !m.jc && Math.hypot(gx - m.x, gz - m.z) < 1.5) { m.vy = 7.4; m.jc = .6; }   // up a block: hop in time
+      } else if (sp < 0) { gx = tg.x; gz = tg.z; }
+      const gd = Math.hypot(gx - m.x, gz - m.z) || 1;
+      const ux = side ? (m.z - tg.z) / dd * side : (gx - m.x) / gd, uz = side ? (tg.x - m.x) / dd * side : (gz - m.z) / gd, mx = ux * sp * h, mz = uz * sp * h;
+      const back = m.kx || m.kz;
+      if (back) mobMove(m, 0, m.vy * h, 0); else mobMove(m, mx, m.vy * h, mz);   // (flying back: no steering)
+      const went = Math.abs(m.x - px) + Math.abs(m.z - pz), stuck = !back && went < Math.abs(mx) + Math.abs(mz) - 1e-4;
+      if (stuck && side) m.sf = -m.sf;
+      else if (stuck && m.gr && !m.jc) { m.vy = K.boss ? 10 : 7.4; m.jc = .6; }   // blocked: hop (a boss higher)
+      m.yw = turnTo(m.yw, K.shoot || d < 3 || sp <= 0 || went < 1e-4 ? Math.atan2(tg.x - m.x, tg.z - m.z) : Math.atan2(ux, uz), h * 8);   // looks where it goes, close by at you
       if (K.shoot) {
-        if (d < 14 && !m.ck && !lineBlockedFrom(m.x, m.y + 1.5, m.z, tg.x, tg.y + 1.2, tg.z)) { m.ck = 2.2; mobShoot(m, tg, K.shoot); }
-      } else if (d < 1.5 * K.sx && Math.abs(dy) < 2 + (K.boss ? 1 : 0) && !m.ck) {
+        if (d < 14 && !m.ck && los) { m.ck = 2.2; mobShoot(m, tg, K.shoot); }
+      } else if (d < 1.5 * K.sx && Math.abs(dy) < 2 + (K.boss ? 1 : 0) && !m.ck && !(m.rr > 0)) {
         const by = K.boss ? K.n : undefined;
         m.ck = K.boss ? 1.4 : 1;
         if (tg.id === 1) hurtPlayer(K.dmg, by && m.x, by && m.z, by); else netHurt(tg.id, K.dmg, m.x, m.z, by);
       }
-    } else mobMove(m, 0, m.vy * h, 0);
+    } else { m.wp = null; mobMove(m, 0, m.vy * h, 0); }
+    if (m.home) altKeep(m, px, pz, h);
     if (K.boss) bossTick(m, K, tg, h);
     if (m.y < -8 || farFromAll(m.x, m.z, 64)) {                         // fell out, or left far behind
       if (K.boss) bossSay('👑 ' + K.n + ' 離開了(大家都走遠了)');
@@ -4079,7 +4321,7 @@ function tickEntities(h) {                    // one sub-step of h seconds (need
   if (spawnT <= 0) {
     spawnT = 2.5;
     if ((!creative || net.players.size) && !settings.peace) {
-      if (dayf < .25) spawnMob();             // at night, on top of the ground
+      if (dayf < .25) { spawnMob(); if (wxWet(weather) && Math.random() < .5) spawnMob(); }   // at night, on top of the ground (rain: half as many again)
       spawnMob(true);                         // in tunnels, day and night
     }
   }
@@ -4087,13 +4329,14 @@ function tickEntities(h) {                    // one sub-step of h seconds (need
   if (dayf > .6 && last && !mobK(last).boss && !underground(last.x | 0, last.y | 0, last.z | 0) && Math.random() < h * .15) mobs.pop();
 }
 
-// ---- bosses: one in each region, called with its 召喚石 and only there; not in 和平模式 (nor in creative mode, where no
+// ---- bosses: one in each region, called with its 召喚石 at that region's altar; not in 和平模式 (nor in creative mode, where no
 //      monster comes for you). One at a time in a world, first in mobs (the GPU draws the first 14). Its health grows with
 //      the players in the world when it comes (mx: 1 + 0.75 more for each one more player), and as many pieces of the
 //      region's set fall when it goes down (史詩 or 傳說), so each can have one. It doesn't burn in the sun, isn't knocked
 //      back, and leaves only when nobody is within 64 blocks. Not saved: closing the world sends it away.
 //   m.mx full health · m.pl players when it came · m.sc seconds to its next move · m.sl a slam in the air · m.rg angry (half
-//   its health gone: 1.3 × as fast, moves come sooner)
+//   its health gone: 1.3 × as fast, moves come sooner, and every other one is a second kind) · m.mv moves made since then ·
+//   m.rr seconds left of its roar · m.home the middle of the altar's floor it was called on (see altKeep) · m.rh health coming back
 const bossKind = r => MOBK.findIndex(K => K.boss && K.reg === r);
 const bossNow = () => mobs.find(m => mobK(m).boss) || null;
 function bossWhyNot(r, x, z) {                 // '' when r's boss could come here now
@@ -4108,6 +4351,9 @@ function bossSay(s) {                          // host (or alone): a big note fo
   if (net.role === 'host') { chatSys(s); netAll({ t: 'boss', say: s }); }
 }
 function bossSpawn(r, x, y, z, a, who) {       // host (or alone): r's boss a few blocks in front of (x, y, z); '' or why not
+  const A = settings.peace ? {} : altAt(r, x, y, z);
+  if (A.no) return A.no;
+  if (A.at) [x, y, z] = A.at;
   const why = bossWhyNot(r, x, z);
   if (why) return why;
   const k = bossKind(r), K = MOBK[k];
@@ -4117,7 +4363,7 @@ function bossSpawn(r, x, y, z, a, who) {       // host (or alone): r's boss a fe
     for (let gy = Math.min(SY - 4, (y | 0) + 6); gy > Math.max(0, (y | 0) - 8); gy--) {
       if (!solidAt(px, gy - 1, pz) || blockAt(px | 0, gy, pz | 0) === WATER) continue;
       const n = 1 + net.players.size, mx = Math.round(K.hp * (1 + .75 * (n - 1)));
-      const m = { id: ++mobSeq, k, x: px, y: gy, z: pz, vy: 0, hp: mx, mx, pl: n, gr: 0, ht: 0, ck: 1.5, jc: 0, bn: 0, sc: 4, sl: 0, rg: 0 };
+      const m = { id: ++mobSeq, k, x: px, y: gy, z: pz, vy: 0, hp: mx, mx, pl: n, gr: 0, ht: 0, ck: 1.5, jc: 0, bn: 0, sc: 4, sl: 0, rg: 0, home: A.at || null };
       if (mobHits(m)) break;
       while (mobs.length >= MOB_MAX) mobs.pop();             // (room for it: the last ordinary one goes)
       mobs.unshift(m);
@@ -4130,21 +4376,39 @@ function bossSpawn(r, x, y, z, a, who) {       // host (or alone): r's boss a fe
 }
 function useSummon(r) {                         // right-click a 召喚石
   if (creative) { showHint('創造模式叫不出 Boss(怪物不會打創造模式的人)', 2); return; }
-  const why = bossWhyNot(r, P.x, P.z);
-  if (why) { showHint(why, 2); return; }
+  const no0 = settings.peace ? '' : altAt(r, P.x, P.y, P.z).no, why = no0 || bossWhyNot(r, P.x, P.z);
+  if (why) { showHint(why, no0 ? 3 : 2); return; }
   swingT = .18;
   if (net.role === 'guest') { netSend(netHost(), Object.assign({ t: 'boss', r }, mySpot())); return; }   // the host has the monsters
   const no = bossSpawn(r, P.x, P.y, P.z, P.a, net.name);
   if (no) showHint(no, 2); else takeHeld();
 }
+const BOSS_ALT = ['call', 'slam', 'call', 'slam', 'volley'];   // by region: an angry boss's second move
+function bossRoar(m, K) {                      // host: half its health gone: everyone within 6 blocks loses a heart and is pushed away
+  const near = q => Math.hypot(q.x - m.x, q.z - m.z) < 6 && Math.abs(q.y - m.y) < 3;
+  bossSay('👑 ' + K.n + ' 怒吼一聲,變快了,還會用新的招!');
+  if (!dead && !creative && near(P)) {
+    const dx = P.x - m.x, dz = P.z - m.z, l = Math.hypot(dx, dz) || 1;
+    hurtPlayer(2, m.x, m.z, K.n);
+    P.vx += dx / l * 5; P.vz += dz / l * 5;
+  }
+  for (const q of net.players.values()) if (!q.dead && !q.cr && near(q)) netHurt(q.id, 2, m.x, m.z, K.n);
+  for (let j = 0; j < 20; j++) { const a = j / 20 * 6.2832; puff(m.x + Math.cos(a) * 1.5, m.y + K.sy, m.z + Math.sin(a) * 1.5, K.fx, 2, .8, 2.2); }
+  rpgFx('boom', m.x, m.y + .3, m.z);
+  netAll({ t: 'fx', k: 'boom', x: r2(m.x), y: r2(m.y + .3), z: r2(m.z) });
+  if (Math.hypot(P.x - m.x, P.z - m.z) < 14) shakeT = .5;
+}
 function bossTick(m, K, tg, h) {               // host: a boss's own moves
-  if (!m.rg && m.hp < m.mx / 2) { m.rg = 1; bossSay('👑 ' + K.n + ' 發怒了!變得更快'); }
   if (m.sl === 2 && !m.gr) m.sl = 1;                                    // a slam: up in the air…
-  if (m.sl === 1 && m.gr) { m.sl = 0; bossSlam(m, K); }                 // …and down on everyone near
+  if (m.sl === 1 && m.gr) { m.sl = 0; bossSlam(m, K); return; }         // …and down on everyone near
+  if (!m.rg && m.hp < m.mx / 2) { m.rg = 1; m.rr = 1.4; m.mv = 0; m.sc = 1; bossRoar(m, K); return; }
+  if (m.rr > 0) { m.rr = Math.max(0, m.rr - h); return; }
   if (!tg || (m.sc -= h) > 0) return;
-  m.sc = (K.sk === 'call' ? 12 : K.sk === 'slam' ? 6 : 4) * (m.rg ? .6 : 1);
-  if (K.sk === 'slam') { if (m.gr) { m.vy = 10; m.sl = 2; } else m.sc = .5; }
-  else if (K.sk === 'call') {                                           // two of the region's own monsters
+  m.mv = (m.mv || 0) + 1;
+  const sk = m.rg && m.mv % 2 === 0 ? BOSS_ALT[K.reg] : K.sk;
+  m.sc = (sk === 'call' ? (K.sk === 'call' ? 12 : 8) : sk === 'slam' ? 6 : 4) * (m.rg ? .6 : 1);
+  if (sk === 'slam') { if (m.gr) { m.vy = 10; m.sl = 2; } else m.sc = .5; }
+  else if (sk === 'call') {                                           // two of the region's own monsters
     const k = MOBK.findIndex(Q => !Q.boss && Q.reg === K.reg);
     for (let j = 0, n = 0; j < 8 && n < 2 && mobs.length < MOB_MAX; j++) {   // (up to 8 spots tried: trees get in the way)
       const a = Math.random() * 6.2832, o = { id: mobSeq + 1, k, x: m.x + Math.cos(a) * 2.2, y: m.y + .2, z: m.z + Math.sin(a) * 2.2, vy: 0, hp: MOBK[k].hp, gr: 0, ht: 0, ck: 1, jc: 0, bn: 0 };
@@ -4152,17 +4416,18 @@ function bossTick(m, K, tg, h) {               // host: a boss's own moves
     }
   } else {                                                              // a fan of arrows at whoever it goes for
     const y0 = m.y + .7 * K.h * K.sy, dx = tg.x - m.x, dy = tg.y + 1.2 - y0, dz = tg.z - m.z, d = Math.hypot(dx, dz) || 1, v = 18, t = d / v;
-    for (let j = 0; j < K.an; j++) {
-      const o = (j - (K.an - 1) / 2) * .2, c = Math.cos(o), s = Math.sin(o), ux = dx / d, uz = dz / d;
-      arrows.push({ x: m.x, y: y0, z: m.z, vx: (ux * c - uz * s) * v, vy: dy / t + 8 * t, vz: (ux * s + uz * c) * v, life: 3, d: K.ad, mob: 1 });
+    const an = K.an || 5;
+    for (let j = 0; j < an; j++) {
+      const o = (j - (an - 1) / 2) * .2, c = Math.cos(o), s = Math.sin(o), ux = dx / d, uz = dz / d;
+      arrows.push({ x: m.x, y: y0, z: m.z, vx: (ux * c - uz * s) * v, vy: dy / t + 8 * t, vz: (ux * s + uz * c) * v, life: 3, d: K.ad || 5, mob: 1 });
     }
     puff(m.x, y0, m.z, K.fx, 10, .9, 2);
   }
 }
 function bossSlam(m, K) {                      // host: a boss lands: everyone within 4.5 blocks (and not far above or below) is hit
-  const near = (x, y, z) => Math.hypot(x - m.x, z - m.z) < 4.5 && Math.abs(y - m.y) < 2.5;
-  if (!dead && !creative && near(P.x, P.y, P.z)) hurtPlayer(K.sd, m.x, m.z, K.n);
-  for (const q of net.players.values()) if (!q.dead && !q.cr && near(q.x, q.y, q.z)) netHurt(q.id, K.sd, m.x, m.z, K.n);
+  const near = (x, y, z) => Math.hypot(x - m.x, z - m.z) < 4.5 && Math.abs(y - m.y) < 2.5, sd = K.sd || 4 + K.reg;   // (a slam that is its second move: 4 and up)
+  if (!dead && !creative && near(P.x, P.y, P.z)) hurtPlayer(sd, m.x, m.z, K.n);
+  for (const q of net.players.values()) if (!q.dead && !q.cr && near(q.x, q.y, q.z)) netHurt(q.id, sd, m.x, m.z, K.n);
   for (let j = 0; j < 14; j++) { const a = j / 14 * 6.2832; puff(m.x + Math.cos(a) * 3, m.y + .2, m.z + Math.sin(a) * 3, K.fx, 2, .6, 1.4); }
   rpgFx('boom', m.x, m.y + .3, m.z);
   netAll({ t: 'fx', k: 'boom', x: r2(m.x), y: r2(m.y + .3), z: r2(m.z) });
@@ -4177,18 +4442,22 @@ function bossDown(m, K) {                       // host: a boss is defeated: one
   for (const p of net.peers) { const q = p.ready && net.players.get(p.id); if (q && Math.hypot(q.x - m.x, q.z - m.z) < 64) netSend(p, { t: 'note', e: 'boss', a: K.reg }); }
   bossSay('👑 打倒了 ' + K.n + '!' + (n > 1 ? '地上有 ' + n + ' 件裝備,一人一件' : '牠掉了一件裝備'));
 }
-let bossHudT = 0, lastBossHud = '';
+let bossHudT = 0, lastBossHud = '', bossSeen = { id: 0, hp: 0, glow: 0 };   // glow: seconds the bar's frame stays green (it is healing)
 function bossHud(h) {                           // the nearest boss within 48 blocks: its name and health, at the top
   if ((bossHudT += h) < .1) return;
-  bossHudT = 0;
+  h = bossHudT; bossHudT = 0;
   let b = null, bd = 48;
   for (const m of mobs) if (mobK(m).boss) { const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < bd) { bd = d; b = m; } }
   const mx = b ? b.mx || mobK(b).hp : 0, key = b ? b.id + ':' + Math.max(0, Math.ceil(b.hp)) + ':' + mx : '';
+  const same = !!b && bossSeen.id === b.id, glow = !same ? 0 : b.hp > bossSeen.hp ? .8 : Math.max(0, bossSeen.glow - h);
+  bossSeen = { id: b ? b.id : 0, hp: b ? b.hp : 0, glow };
+  $('boss').classList.toggle('heal', glow > 0);
   if (key === lastBossHud) return;
   lastBossHud = key;
   document.body.classList.toggle('boss', !!b);
   if (!b) return;
   $('bossn').textContent = '👑 ' + mobK(b).n + '  ' + Math.max(0, Math.ceil(b.hp)) + ' / ' + mx;
+  $('boss').classList.toggle('low', b.hp * 2 < mx);   // under half: angry
   $('bossf').style.width = (Math.max(0, b.hp) / mx * 100).toFixed(1) + '%';
 }
 
@@ -4495,7 +4764,7 @@ const LV_MAX = 30, XP_KILL = 15, XP_CAST = 2, XP_BOOK = 60;
 const xpNeed = lv => 40 + lv * 20;            // to go from lv to lv + 1
 const RANK_AT = [0, 10, 30, 60, 100];         // uses for 熟練 1..5
 const skRank = k => { const u = rpg.u[k] || 0; let r = 1; while (r < 5 && u >= RANK_AT[r]) r++; return r; };
-const skPower = k => 1 + (skRank(k) - 1) * .15;          // +15% per rank
+const skPower = k => (1 + (skRank(k) - 1) * .15) * toolMul(k)[0];   // +15% per rank, and your job tool
 const skCdMul = k => 1 - (skRank(k) - 1) * .08;          // −8% cooldown per rank
 const CAST_DUR = .45;
 const rpg = { job: '', lv: 1, xp: 0, mp: 30, learn: [], u: {}, cd: {}, bf: {}, bar: {}, fac: {}, tree: {} };   // cd, bf: not saved (cooldowns, 戰吼/鷹眼 timers)
@@ -4643,7 +4912,7 @@ function showFacPick() {                      // at Lv FAC_LV (or 選派系 / �
 }
 const isSumm = k => SKILLS[k].job === 'summ';
 const skMp = k => Math.max(1, Math.round(SKILLS[k].mp * (isSumm(k) ? 1 - facEff('mpm') : 1)));
-const skCd = k => SKILLS[k].cd * skCdMul(k) * (isSumm(k) ? 1 - facEff('cd') : 1) * (1 - facEff('cd_' + k)) * (1 - gEff('cdr') / 100);
+const skCd = k => SKILLS[k].cd * skCdMul(k) * (isSumm(k) ? 1 - facEff('cd') : 1) * (1 - facEff('cd_' + k)) * toolMul(k)[1] * (1 - gEff('cdr') / 100);
 const sumMods = () => ({ dm: (1 + facEff('dm')) * gAtk(), lm: 1 + facEff('lm'), ex: facEff('ex') ? 1 : 0, fm: (1 + facEff('fm')) * gAtk(), el: facEff('el') ? 1 : 0 });
 const skAll = () => { const J = JOBS[rpg.job], f = facOf(); return f && rpg.learn.includes(f.sk) ? J.sk.concat(f.sk) : J.sk; };   // what can go on the buttons
 const skBar = () => { const b = rpg.bar[rpg.job], all = skAll(); return b && b.length === 2 && b[0] !== b[1] && b.every(k => all.includes(k)) ? b : JOBS[rpg.job].sk; };
@@ -4687,6 +4956,11 @@ for (let r = 0; r < REGIONS.length; r++) {    // 召喚石: the region's materia
   const ing = [[MAT0 + r, r ? 8 : 10], [102, [4, 6, 6, 8, 8][r]]].concat(r >= 3 ? [[106, 1]] : []);
   RCP.push([ing, [BOSS0 + r, 1], ing.map(([i, k]) => IT[i].n + '×' + k).join('+') + ' → ' + IT[BOSS0 + r].n]);
 }
+{                                             // wings and job tools: the tier before, that region's material, dark cores
+  const add = (ing, out) => RCP.push([ing, [out, 1], ing.map(([i, k]) => IT[i].n + '×' + k).join('+') + ' → ' + IT[out].n]);
+  for (let t = 1; t < WINGS.length; t++) add([[WING0 + t - 1, 1], [MAT0 + t - 1, 6], [102, 4]], WING0 + t);
+  for (let j = 0; j < TOOL_KIND.length; j++) for (let t = 1; t < TOOLS.length; t++) add([[toolId(j, t - 1), 1], [MAT0 + t - 1, 4], [102, 2]], toolId(j, t));
+}
 
 function rpgSave() {
   try { localStorage.voxelR = JSON.stringify({ job: rpg.job, lv: rpg.lv, xp: rpg.xp, mp: Math.round(rpg.mp), learn: rpg.learn, u: rpg.u, bar: rpg.bar, fac: rpg.fac, tree: rpg.tree }); } catch (e) {}
@@ -4727,11 +5001,12 @@ function rpgReset() {                         // a new world: no job yet, pick a
 function rpgClass() { document.body.classList.toggle('hasjob', !!rpg.job); }
 function pickJob(j) {
   const J = JOBS[j];
-  if (j === rpg.job) { closeJobPick(); return; }
+  if (j === rpg.job) { toolGift(j); closeJobPick(); return; }
   if (rpg.job) {                              // changing: level, experience, books read and practice all stay (the kit is not given again)
     rpg.job = j;
     if (!rpg.learn.includes(J.sk[0])) rpg.learn.push(J.sk[0]);
     rpg.mp = Math.min(rpg.mp, maxMp());
+    toolGift(j);
     rpgSave(); rpgClass(); rpgHud(); drawHP();
     closeJobPick();
     toast(J.ic + ' 換成' + J.n + '了!等級和學過的技能都還在' + (creative || J.kit.length === 0 ? '' : '\n起始裝備不會再給,要的話自己做'), 'big');
@@ -4741,10 +5016,12 @@ function pickJob(j) {
   rpg.job = j; rpg.lv = 1; rpg.xp = 0; rpg.learn = [J.sk[0]]; rpg.u = {}; rpg.cd = {}; rpg.bf = {};
   rpg.mp = maxMp();
   if (!creative) for (const [id, n] of J.kit) give(id, n);
+  toolGift(j);
   rpgSave(); rpgClass(); rpgHud(); drawHP();
   closeJobPick();
   toast(J.ic + ' 你是' + J.n + '了!' + (isTouch() ? '右下角的按鈕' : '按 Z') + '放「' + SKILLS[J.sk[0]].n + '」' +
-        '\n第二招要讀「' + SKILLS[J.sk[1]].n + '之書」才會 · ' + (isTouch() ? '背包的 ⚔ 職業頁' : 'J') + ' 看等級和技能', 'big');
+        '\n第二招要讀「' + SKILLS[J.sk[1]].n + '之書」才會 · ' + (isTouch() ? '背包的 ⚔ 職業頁' : 'J') + ' 看等級和技能' +
+        (creative ? '' : '\n背包裡的' + TOOLS[0].n + TOOL_KIND[jobIdx()] + '戴上後,技能更強、冷卻更短'), 'big');
 }
 function closeJobPick() {                     // back to the game
   $('jobov').classList.remove('on'); jobPicking = false; paused = false;
@@ -4757,7 +5034,7 @@ function showJobPick() {                      // the first time in a world (a ne
   releaseInput(); unlockPointer();
   const ch = !!rpg.job;
   $('jobh').textContent = ch ? '換職業' : '選一個職業';
-  $('jobt').textContent = ch ? '等級、經驗、讀過的技能書和熟練度都會留著,換回來還能用;起始裝備不會再給一次。'
+  $('jobt').textContent = ch ? '等級、經驗、讀過的技能書和熟練度都會留著,換回來還能用;起始裝備不會再給一次,沒有那個職業的道具就送你一個。'
                              : '每個職業有兩招技能:一招現在就會,另一招讀技能書學。之後可以在職業頁換。';
   $('jobx').hidden = !ch; $('jobx').textContent = '不換了';
   $('jobl').innerHTML = JOB_KEYS.map(j => {
@@ -5360,12 +5637,12 @@ function growInfo(i) {
 function tickFarm(dH) {
   if (dH <= 0) return;
   for (const p of pets) if (!p.wild && p.grown < 1) p.grown = Math.min(1, p.grown + dH / 48);   // babies grow up in two days
-  const list = farmCells(), rain = weather === 1, born = [], relit = [], hatch = [];
+  const list = farmCells(), rain = wxAll.some(wxWet), born = [], relit = [], hatch = [];
   let changed = false, gone = false;
   for (let k = 0; k < list.length; k++) {
     const i = list[k], b = world[i];
     if (b >= FARM && b <= FARM_FW) {            // farmland: wetness, then maybe a hybrid on the empty cell above
-      if (nearWaterAt(i) || (rain && skyOpen(i)) || petNear('wet', ixOf(i) + .5, iyOf(i) + 1, izOf(i) + .5, 3)) wetT[i] = 24;
+      if (nearWaterAt(i) || (rain && wxWet(wxAll[regionAt(ixOf(i), izOf(i))]) && skyOpen(i)) || petNear('wet', ixOf(i) + .5, iyOf(i) + 1, izOf(i) + .5, 3)) wetT[i] = 24;
       else if (wetT[i] > 0) wetT[i] = Math.max(0, wetT[i] - dH);
       const fert = b >= FARM_F, want = wetT[i] > 0 ? (fert ? FARM_FW : FARM_W) : (fert ? FARM_F : FARM);
       if (want !== b) { world[i] = want; changed = true; }
@@ -5415,12 +5692,10 @@ function tryBreed(slot, dH, wet) {
   }
   return true;
 }
-function newDay() {                           // midnight: next day, maybe a new season, roll the weather
+function newDay() {                           // midnight: next day, maybe a new season
   const was = season();
   day++;
   if (season() !== was) toast(SEASON_ICON[season()] + ' ' + SEASONS[season()] + '天到了', 'big');
-  const [p, kind] = [[.3, 1], [.2, 1], [.25, 1], [.45, 2]][season()];
-  weather = Math.random() < p ? kind : 0;
 }
 
 // ---- things the player does ----
@@ -5604,10 +5879,10 @@ function saveFarm() {
     const l = s.flatMap((q, k) => q.id ? [k, q.id, q.n] : []), gl = s.flatMap((q, k) => q.id && q.g ? [k, q.g] : []);
     if (l.length) ch.push(gl.length ? [i, l, gl] : [i, l]);
   }
-  localStorage.voxelF4 = JSON.stringify({ c: coins, d: day, g, w, disc: [...discovered], h: harvested, b: buffs, wx: weather,
+  localStorage.voxelF4 = JSON.stringify({ c: coins, d: day, g, w, disc: [...discovered], h: harvested, b: buffs, wx: wxWeb(weather), wxr: wxAll, wxl: wxLeft.map(f2),
                                           pets: pp, seen: [...petSeen], tamed: [...petTamed],
                                           ch, dr: drops.map(d => [d.it, d.n, f2(d.x), f2(d.y), f2(d.z), ...d.g ? [d.g] : []]),   // dr: things on the ground
-                                          npc: npcList(), dun: dunList() });
+                                          npc: npcList(), dun: dunList(), alt: altList() });
 }
 function loadFarm(json, at = i => i, dx = 0, dz = 0) {   // false: no farm saved yet · at: turns a saved cell index into this world's · dx, dz: moves positions the same way
   const f = JSON.parse(json || 'null');
@@ -5619,8 +5894,10 @@ function loadFarm(json, at = i => i, dx = 0, dz = 0) {   // false: no farm saved
   for (const c of f.disc || []) if (CROPS[c]) discovered.add(c);
   (f.h || []).forEach((n, c) => { if (c < harvested.length && Number.isFinite(n)) harvested[c] = n; });
   for (const k in f.b || {}) if (FX_NAME[k] && f.b[k] > 0) buffs[k] = f.b[k];
-  if (f.wx >= 0 && f.wx <= 2) weather = f.wx;
+  wxSet(f);
+  if (Array.isArray(f.wxl) && f.wxl.length === 5 && f.wxl.every(Number.isFinite)) wxLeft = f.wxl.map(v => Math.max(0, Math.min(24, v)));
   if (Array.isArray(f.dun)) { dunSet(f.dun, dx, dz); dunDone = true; }   // (none: built at boot)
+  if (Array.isArray(f.alt)) { altSet(f.alt, dx, dz); altDone = true; }
   if (Array.isArray(f.npc)) npcSet(f.npc.map(p => Array.isArray(p) ? [p[0] + dx, p[1], p[2] + dz] : p));   // (none: placed at boot)
   pets.length = 0;
   for (const q of f.pets || []) {             // tamed pets (wild ones are not kept: new ones turn up)
@@ -5671,7 +5948,8 @@ const tamedPets = () => pets.filter(p => !p.wild && !p.tmp);   // (summoned ones
 function newPet(s, x, y, z, wild) {
   return { id: ++petSeq, s, x, y, z, a: Math.random() * 6.2832, vy: 0, gr: 0, wild, name: '', aff: 0, fed: 0, pat: 0,
            mode: 0, hx: x, hy: y, hz: z, grown: 1, t: 0, amp: 0, cd: 0, foe: null, tr: 0, goal: null, wt: 0, life: 0,
-           stuck: 0, tries: 0, at: Math.random(), lift: 0, side: 1, sideT: 0, o: '' };   // o: its owner's name ('' = you / the host)
+           stuck: 0, tries: 0, at: Math.random(), lift: 0, side: 1, sideT: 0, o: '',
+           rest: 0, mood: 0, mt: 0, fun: 10 + Math.random() * 20, ph: 0, zt: 0 };   // o: its owner's name ('' = you / the host)
 }
 function petName() {                          // a name none of your pets has yet
   const used = new Set(pets.map(p => p.name)), free = PET_NAMES.filter(n => !used.has(n));
@@ -5824,10 +6102,48 @@ function petStep(p, h, gx, gz, speed, look) { // one physics step toward (gx, gz
 }
 
 // ---- behaviour, run with the physics sub-steps ----
+// what your own pets do of themselves · rest: 0 up · 1 sitting (you have stood still a while) · 2 asleep (staying home, at their
+// hour) · mood: 1 coming over to nuzzle · 2 chasing another one round you · 3 begging, for mt seconds more · fun: seconds until the next time
+let petStill = 0, petLast = [0, 0];           // how long you have stood still, and where
+const petSink = p => petH(p) * (.2 * Math.min(1, p.rest) + .14 * Math.max(0, p.rest - 1));   // for drawing: how far down its legs are folded
+function petMoods(p, d, h, think, me, mv) {   // mv: { gx, gz, speed, look }, where it was going to go
+  const dl = Math.hypot(me.x - p.x, me.z - p.z), to = [me.x, me.z];
+  p.fun = Math.max(0, p.fun - h); p.mt = Math.max(0, p.mt - h);
+  if (!p.mt) p.mood = 0;
+  if (me.held === d.food && dl < 7 && !me.dead && p.mood !== 2) {   // you hold what it likes best: it comes, looks at you and hops
+    p.mood = 3; p.mt = .3; mv.look = to;
+    if (dl > petR(p) + 1.2) { mv.gx = me.x; mv.gz = me.z; mv.speed = d.spd * 1.2; }
+    else { mv.speed = 0; if (p.gr && !d.fly && p.vy <= 0 && Math.random() < h * 2.5) p.vy = 4; }
+  } else if (think && !p.mood && p.mode === 0 && !p.fun && p.aff >= 50 && petStill > 2 && dl < 9 && Math.random() < .02) { p.mood = 1; p.mt = 5; p.fun = 25 + Math.random() * 25; }
+  if (p.mood === 1) {
+    if (dl > petR(p) + .6) { mv.gx = me.x; mv.gz = me.z; mv.speed = d.spd * 1.5; mv.look = null; }
+    else {
+      mv.speed = 0; mv.look = to;
+      if (p.mt > 1.2) { p.mt = 1.2; if (!d.fly && p.gr) p.vy = 4.5; puff(p.x, p.y + petH(p) + .1, p.z, '#ff5d86', 5, .5, 1.3, '♥'); }
+    }
+  } else if (p.mood === 2) {
+    const r = 2.8 + d.r;
+    p.ph += h * 1.6; mv.gx = me.x + Math.sin(p.ph) * r; mv.gz = me.z + Math.cos(p.ph) * r; mv.speed = d.spd * 1.5; mv.look = null;
+  }
+  const sleepy = d.time === 'night' ? sky.dayf > .6 : sky.dayf < .25;
+  const want = p.foe || p.mood || d.fly ? 0 : p.mode === 1 && sleepy ? 2 : p.mode === 0 && petStill > 4 && !mv.speed ? 1 : 0;
+  p.rest += Math.max(-h * 3, Math.min(h * 1.5, want - p.rest));
+  if (want) mv.speed = 0;
+  if (p.rest > 1.5 && (p.zt -= h) <= 0) { p.zt = 2 + Math.random(); puff(p.x, p.y + petH(p) * .7 + .2, p.z, '#bcd6ff', 1, .1, .5, 'z'); }
+}
 function tickPets(h) {
   if ((petSpawnT -= h) <= 0) { petSpawnT = 4 + Math.random() * 3; spawnAnimal(); }
   const think = (petThinkT -= h) <= 0;
   if (think) petThinkT = .25;
+  petStill = Math.hypot(P.x - petLast[0], P.z - petLast[1]) < .02 && !dead ? petStill + h : 0;
+  petLast = [P.x, P.z];
+  if (think && petStill > 2 && Math.random() < .012) {   // two of them with nothing to do: off they go, round and round you
+    const idle = pets.filter(p => !p.wild && !p.tmp && !p.o && p.mode === 0 && !p.mood && !p.fun && !p.foe && !PETS[p.s].fly);
+    if (idle.length > 1) {
+      const a = Math.random() * idle.length | 0, b = (a + 1 + (Math.random() * (idle.length - 1) | 0)) % idle.length;
+      [idle[a], idle[b]].forEach((p, j) => { p.mood = 2; p.mt = 5; p.ph = j * Math.PI; p.fun = 30 + Math.random() * 30; });
+    }
+  }
   const me = LEAD_ME(), fans = new Map();     // fans: followers per owner — how many, and the next place in the fan
   for (const p of pets) if (!p.wild && p.mode === 0) { const f = fans.get(p.o); if (f) f[0]++; else fans.set(p.o, [1, 0]); }
   for (let k = pets.length - 1; k >= 0; k--) {
@@ -5889,6 +6205,11 @@ function tickPets(h) {
       const g = petWander(p, h, p.hx, p.hz, 4);
       if (g) { gx = g[0]; gz = g[1]; speed = d.spd * .4; }
       if (Math.hypot(p.x - p.hx, p.z - p.hz) > 12 || p.y < p.hy - 8) { p.x = p.hx; p.y = p.hy; p.z = p.hz; p.vy = 0; }
+    }
+    if (!p.wild && !p.tmp && !p.o) {
+      const mv = { gx, gz, speed, look };
+      petMoods(p, d, h, think, me, mv);
+      ({ gx, gz, speed, look } = mv);
     }
     if (d.dmg && !p.wild) {                                 // guards: chase and bite monsters near their owner (or near home)
       if (think) {
@@ -6103,6 +6424,111 @@ function petUse1(p, held, who) {
   return true;
 }
 
+// ---- weather: each region has its own, a spell of 2–6 game hours at a time, and fog some mornings. weather is that of the
+//      region you are in. Kinds, chances and what they do are the desktop version's too (weather.rs). Pages from before this
+//      know only 0–2: saves and messages carry wx for them, and wxr, every region's, for the others.
+//   0 clear · 1 rain · 2 snow (walking outside is slower) · 3 thunderstorm (lightning hurts within 3 blocks) · 4 fog (monsters
+//   see you from 8 blocks, not 16) · 5 volcanic ash. Rain and storms water the fields there, and their nights bring more monsters.
+const WX_IC = ['', '🌧', '❄', '⛈', '🌫', '🌋'];
+const WX_T = [                                // by region, by season: [kind, chance] for the next spell (the rest: clear)
+  [[[1, .3], [3, .05]], [[1, .15], [3, .15]], [[1, .25], [3, .03]], [[2, .4]]],
+  [[[1, .35], [3, .05]], [[1, .2], [3, .15]], [[1, .3], [3, .03]], [[2, .45]]],
+  Array(4).fill([[1, .05]]),
+  Array(4).fill([[5, .35], [3, .05]]),
+  [[[2, .45]], [[2, .25], [1, .1]], [[2, .45]], [[2, .7]]],
+];
+const WX_FOG = [.35, .15, .35, .2];           // at 4:00 in 草原 and 森林, by season; gone by 9:00
+const WX_LOOK = [                             // ov: overcast 0–1 · fog: 1 = you see 24 blocks · dark · t: the sky's tint and how much of it
+  { ov: 0, fog: 0, dark: 0, t: [0, 0, 0, 0] }, { ov: 1, fog: .6, dark: 0, t: [0, 0, 0, 0] }, { ov: .8, fog: .55, dark: 0, t: [.9, .92, .96, .35] },
+  { ov: 1, fog: .7, dark: 1, t: [.3, .32, .38, .3] }, { ov: .45, fog: 1, dark: 0, t: [.88, .9, .92, .6] }, { ov: .75, fog: .45, dark: 0, t: [.56, .42, .36, .4] },
+];
+let wxAll = [0, 0, 0, 0, 0], wxLeft = [3, 3, 3, 3, 3];   // every region's, and the hours left of it
+const wxNow = { on: 0, ov: 0, fog: 0, dark: 0, t: [0, 0, 0, 0], kind: 0, amt: 0, out: 1, outT: 0, flash: 0 };   // how it looks now, easing into a new spell · kind, amt: what falls, how much · out: how open it is around you
+const wxWet = k => k === 1 || k === 3, wxWeb = k => wxWet(k) ? 1 : k === 2 ? 2 : 0;
+const wxStops = b => (SOLID[b] === 1 && b !== LEAF) || isLiq(b) || b === GLASS;   // what keeps rain off
+function openAbove(x, y, z) { for (let k = Math.max(0, y); k < SY; k++) if (wxStops(blockAt(x, k, z))) return false; return true; }
+function wxSet(m) {                           // from a save or the host
+  if (Array.isArray(m.wxr) && m.wxr.length === 5) wxAll = m.wxr.map(k => Math.max(0, Math.min(5, k | 0)));
+  else if (m.wx >= 0 && m.wx <= 2) wxAll.fill(m.wx | 0);
+}
+function wxRoll(r, s) {                       // region r's next spell in season s: [kind, hours]
+  let x = Math.random(), k = 0;
+  for (const [kind, p] of WX_T[r][s]) { if (x < p) { k = kind; break; } x -= p; }
+  return [k, 2 + Math.random() * 4];
+}
+function wxAdvance(s, hour, h) {              // h game hours go by, from hour o'clock on
+  const fog = hour < 4 && hour + h >= 4;
+  for (let r = 0; r < 5; r++) {
+    if ((wxLeft[r] -= h) <= 0) [wxAll[r], wxLeft[r]] = wxRoll(r, s);
+    if (fog && r < 2 && !wxAll[r] && Math.random() < WX_FOG[s]) { wxAll[r] = 4; wxLeft[r] = 5; }
+  }
+}
+function wxEase(dt) {                         // the look turns into the new weather's in about 20 seconds
+  const W = wxNow, to = WX_LOOK[weather], k = W.on ? Math.min(1, dt / 7) : 1;
+  for (const q of ['ov', 'fog', 'dark']) W[q] += (to[q] - W[q]) * k;
+  if (to.t[3] > 0) for (let i = 0; i < 3; i++) W.t[i] = W.t[3] < .01 ? to.t[i] : W.t[i] + (to.t[i] - W.t[i]) * k;   // (no tint: only its strength fades)
+  W.t[3] += (to.t[3] - W.t[3]) * k;
+  const falls = weather && weather !== 4;
+  if (!W.on) { W.on = 1; W.kind = falls ? weather : 0; W.amt = falls ? 1 : 0; }
+  W.amt += ((falls && W.kind === weather ? 1 : 0) - W.amt) * Math.min(1, dt / 5);   // another kind: this one stops first
+  if (W.kind !== weather && W.amt < .03) W.kind = falls ? weather : 0;
+  if ((W.outT -= dt) <= 0) {                  // nine spots around you: how many of them are open to the sky
+    W.outT = .25; W.open = 0;
+    for (const [x, z] of [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6], [4, 4], [-4, 4], [4, -4], [-4, -4]]) if (openAbove(Math.floor(P.x) + x, Math.floor(P.y + EYE), Math.floor(P.z) + z)) W.open += 1 / 9;
+  }
+  W.out += (W.open - W.out) * Math.min(1, dt * 2);
+}
+const wxSlow = () => weather === 2 && !flying && openAbove(P.x | 0, (P.y | 0) + 1, P.z | 0);   // snow: 15% slower outside
+let boltT = 8, bolts = [];                    // lightning: seconds to the next one · those on screen: [points, seconds left]
+const struck = (q, x, y, z) => (q.x - x) ** 2 + (q.z - z) ** 2 < 9 && Math.abs(q.y - y) < 3 && openAbove(Math.floor(q.x), Math.floor(q.y) + 1, Math.floor(q.z));
+function strike(x, y, z) {                    // lightning comes down here: two hearts off you, and off monsters (the host's), within 3 blocks and not under a roof
+  if (!dead && !creative && struck(P, x, y, z)) hurtPlayer(4, x, z, '閃電');
+  if (net.role !== 'guest') for (let j = mobs.length; j--;) if (struck(mobs[j], x, y, z) && hurtMob(mobs[j], 4, x, z)) mobs.splice(j, 1);
+}
+function wxTick(dt) {                         // in a thunderstorm: a flash every 6–20 seconds somewhere around you, now and then close by
+  wxNow.flash = Math.max(0, wxNow.flash - dt * 4);
+  bolts = bolts.filter(b => (b[1] -= dt) > 0);
+  if (weather !== 3 || wxNow.amt < .5 || (boltT -= dt) > 0) return;
+  boltT = 6 + Math.random() * 14;
+  const a = Math.random() * 6.2832, r = Math.random() < 1 / 6 ? Math.random() * 12 : 15 + Math.random() * 55, x = Math.floor(P.x + Math.cos(a) * r), z = Math.floor(P.z + Math.sin(a) * r);
+  if (outside(x, 0, z)) return;
+  let y = YM;
+  while (y > 0 && !wxStops(blockAt(x, y, z))) y--;
+  const j = w => (Math.random() - .5) * w, top = [x + .5 + j(6), SY + 24, z + .5 + j(6)], pts = [top];
+  for (let i = 1; i < 12; i++) pts.push([top[0] + (x + .5 - top[0]) * i / 12 + j(4), top[1] + (y + 1 - top[1]) * i / 12, top[2] + (z + .5 - top[2]) * i / 12 + j(4)]);
+  pts.push([x + .5, y + 1, z + .5]);
+  bolts.push([pts, .28]);
+  wxNow.flash = Math.max(wxNow.flash, (1 - r / 90) * Math.max(.25, wxNow.out));
+  strike(x + .5, y + 1, z + .5);
+}
+function drawBolts() {                        // canvas pixels, flickering
+  for (const [pts, t] of bolts) {
+    if (Math.sin(t * 40) <= -.3) continue;
+    const l = pts.map(p => project(...p));
+    for (const [w, c] of [[5, 'rgba(178,199,255,.28)'], [1.6, '#ebf2ff']]) {
+      g2d.strokeStyle = c; g2d.lineWidth = w * view.ui; g2d.beginPath();
+      l.forEach((p, i) => { if (p) l[i - 1] ? g2d.lineTo(p[0], p[1]) : g2d.moveTo(p[0], p[1]); });
+      g2d.stroke();
+    }
+  }
+}
+function drawWeather(dt, VW, VH) {            // what falls, in overlay units: less of it under trees and at a door, none under a roof or the ground
+  const W = wxNow, k = W.kind, n = Math.round(particles.length * [0, 1, 1, 1, 0, .6][k] * W.amt * W.out), rain = wxWet(k), hard = k === 3;
+  if (W.flash > .02) { g2d.fillStyle = 'rgba(235,242,255,' + (W.flash * .5).toFixed(2) + ')'; g2d.fillRect(0, 0, VW, VH); }
+  if (!n) return;
+  if (rain) { g2d.strokeStyle = hard ? 'rgba(190,207,245,.62)' : 'rgba(190,215,255,.5)'; g2d.lineWidth = 1; g2d.beginPath(); }
+  for (let i = 0; i < n; i++) {
+    const p = particles[i];
+    if (rain) { p.y += (hard ? 580 : 420) * dt; p.x += (hard ? 120 : 45) * dt; }
+    else { p.y += (k === 5 ? 44 : 72) * dt; p.x += Math.sin(p.y * .05 + p.ph) * 22 * dt + 9 * dt; }
+    if (p.y > VH + 2) { p.y -= VH + 6; p.x = Math.random() * VW; }   // (as far past the top as it was past the bottom: on a slow computer they don't line up in rows)
+    if (p.x > VW + 2) p.x -= VW + 6;
+    if (rain) { g2d.moveTo(p.x, p.y); g2d.lineTo(p.x - (hard ? 7 : 5), p.y - (hard ? 15 : 11)); }
+    else { g2d.fillStyle = k === 2 ? 'rgba(255,255,255,.9)' : p.ph < .5 ? 'rgba(255,115,30,.9)' : 'rgba(92,86,82,.85)'; g2d.fillRect(p.x, p.y, 1.6, 1.6); }   // (ash: a few still glow)
+  }
+  if (rain) g2d.stroke();
+}
+
 // ---- sky: sun, colours, clouds (updated once per frame) ----
 const sky = { sunA: 0, sunEl: 0, sdx: 0, sdy: 1, sdz: 0, light: 1, dayf: 1, flk: 1, wt: 0, ct: 0, cbr: 0,
               zR: 0, zG: 0, zB: 0, hR: 0, hG: 0, hB: 0 };
@@ -6113,7 +6539,9 @@ function updateSky(dt, tm) {
   const was = tod;
   tod = (tod + dTod) % 1;
   if (was < .25 && tod >= .25 && !guest) petsMorning();             // 6:00: the pets bring what they found
-  if (!guest) farmHours += dTod * 24;
+  if (!guest) { farmHours += dTod * 24; wxAdvance(season(), was * 24, dTod * 24); }
+  weather = wxAll[regionAt(P.x | 0, P.z | 0)];
+  wxEase(dt);
   const s = sky;
   s.sunA = (tod - .25) * 6.2832; s.sunEl = Math.sin(s.sunA);        // sun elevation -1..1
   let dx = Math.cos(s.sunA), dy = s.sunEl, dz = .15;
@@ -6127,10 +6555,15 @@ function updateSky(dt, tm) {
   s.hR += (250 - s.hR) * tw * .8; s.hG += (145 - s.hG) * tw * .8; s.hB += (88 - s.hB) * tw * .8;
   s.flk = .86 + .09 * Math.sin(tm * .011) + .05 * Math.sin(tm * .027);   // torch flicker
   s.wt += dt * .35;                                                  // cloud drift
-  const oc = weather ? .72 : 1;                                      // overcast dims everything
+  const W = wxNow, oc = (1 - .28 * W.ov) * (1 - .22 * W.dark);       // overcast dims everything
   s.light *= oc; s.zR *= oc; s.zG *= oc; s.zB *= oc; s.hR *= oc; s.hG *= oc; s.hB *= oc;
-  s.ct = weather ? -.1 : .42;                                        // cloud threshold (lower = more cloud)
-  s.cbr = (weather ? 140 : 70) + (weather ? 70 : 180) * s.dayf;     // cloud brightness
+  if (W.t[3] > .01) {                                                // white in a fog, brown under the volcano's ash
+    const t = W.t.map(v => v * 255 * (.2 + .8 * s.dayf) * oc), z = W.t[3] * .6, o = W.t[3];
+    s.zR += (t[0] - s.zR) * z; s.zG += (t[1] - s.zG) * z; s.zB += (t[2] - s.zB) * z; s.hR += (t[0] - s.hR) * o; s.hG += (t[1] - s.hG) * o; s.hB += (t[2] - s.hB) * o;
+  }
+  if (W.flash > 0) s.light = Math.max(s.light, W.flash);
+  s.ct = .42 - .52 * W.ov;                                           // cloud threshold (lower = more cloud)
+  s.cbr = 70 + 70 * W.ov + (180 - 110 * W.ov) * s.dayf;             // cloud brightness
   if (buffs.night > 0) s.light = Math.max(s.light, .62);           // night vision
   if (s.dayf < .6 && petNear('night', P.x, P.y, P.z, 12)) s.light = Math.max(s.light, .55);   // an owl by your side
 }
@@ -6178,6 +6611,8 @@ const view = { w: 0, h: 0, f: 1, cxo: 0, cyo: 0, ui: 1, img: null, buf: null, co
 const shadowCache = new Uint8Array(VOL * 6);  // per block face: 0 unknown · 1 lit · 2 shadowed
 let shadowKey = NaN, shadowVer = -1, needRender = true, viewDirty = true, autoLevel = 1;
 const invalidateShadows = () => { shadowKey = NaN; };
+const wxHaze = () => wxNow.fog * (.4 + .6 * wxNow.out);               // (thinner indoors)
+const wxFar = far => far + (24 - far) * wxHaze(), wxNear = near => near + (5 - near) * Math.min(1, wxHaze() * 1.8);   // how far you see, and where the haze begins
 const qualityLevel = () => settings.quality < 0 ? autoLevel : settings.quality;
 
 function setResolution(w, h, cpu) {            // the 2D canvas: whole frame on CPU, overlay layer on GPU
@@ -6281,8 +6716,8 @@ function renderWorld() {
     if (key !== shadowKey || geomVer !== shadowVer) { shadowCache.fill(0); shadowKey = key; shadowVer = geomVer; }
   }
   // view distance: rays stop there, and the fog has fully turned into the sky colour by then
-  const fog = GFX.fog, far = fog ? (weather ? 30 : [40, 48, 56, 56][qualityLevel()]) + Math.min(48, flyAlt()) : Infinity;
-  const fogStart = weather ? 5 : far * .4, fogK = 1 / (far - fogStart);
+  const fog = GFX.fog, far = fog ? wxFar([40, 48, 56, 56][qualityLevel()]) + Math.min(48, flyAlt()) : Infinity;
+  const fogStart = fog ? wxNear(far * .4) : far, fogK = 1 / (far - fogStart);
   const starOn = sunEl < .06, nf = Math.max(0, Math.min(1, -sunEl * 4)), sunOn = sunEl > -.06, moonOn = sunEl < .12;
   const water0 = eyeUnderWater() ? 2 : 0;     // under water, everything looks blue
   let k = 0;
@@ -6454,6 +6889,7 @@ uniform vec4 uPetD[12];                         // leg swing 0–1, radius of it
 uniform int uPetN;
 uniform vec4 uPl[8];                            // other players (multiplayer): feet position, heading
 uniform vec4 uPlB[8];                           // shirt colour, walk phase, leg swing 0–1, hurt
+uniform vec4 uPlW[8];                           // wings (tier + 1, 0 none), armour (sets + 1: head, body × 16, feet × 256), how high the wings are, how far spread
 uniform int uPlN;
 out vec4 outColor;
 
@@ -6468,6 +6904,8 @@ const vec3 MKS[${MOBK.length}] = vec3[${MOBK.length}](${MOBK.map(K => `vec3(${gl
 const int PETN = ${PETS.length};                // uAnimal: monster kind k is shape PETN + k
 const vec3 MOB_LO = vec3(${MOB_BOX[0].map(glf).join(', ')}), MOB_HI = vec3(${MOB_BOX[1].map(glf).join(', ')});   // around every monster shape
 ${plGL()}   // other players: 12 boxes for each look (PL_LOOK)
+const vec3 SETC[8] = vec3[8](vec3(0.), ${GSETS.map(S => `vec3(${S.col.map(v => glf(+(v / 255).toFixed(3))).join(', ')})`).join(', ')});   // armour sets
+const vec3 WGC[${WINGS.length * 2}] = vec3[${WINGS.length * 2}](${WINGS.flatMap(w => w.col.map(c => `vec3(${c.map(glf).join(', ')})`)).join(', ')});   // wings: root, tip
 const vec3 SHIRT[8] = vec3[8](vec3(.31, .56, .97), vec3(.94, .33, .31), vec3(.26, .77, .4), vec3(.96, .65, .14),
                               vec3(.67, .37, .91), vec3(.94, .42, .66), vec3(.15, .71, .66), vec3(.96, .49, .2));
 vec3 plOff(float sw, float ph, float amp) {     // a walking player's arms and legs swing, opposite each other
@@ -6742,13 +7180,22 @@ void main() {
     vec3 o = ro - uPl[i].xyz;
     vec3 lo = vec3(o.x * cy - o.z * sy, o.y, o.x * sy + o.z * cy);
     vec3 ld = vec3(r.x * cy - r.z * sy, r.y, r.x * sy + r.z * cy), li = 1.0 / ld, n;
-    vec2 bb = boxT(lo, li, vec3(-.55, 0., -.45), vec3(.55, 2.4, .45), n);
+    vec3 wd = vec3(.55 + .63 * min(1., uPlW[i].x), 0., .45);      // (wings reach further out)
+    vec2 bb = boxT(lo, li, -wd, vec3(wd.x, 2.4, wd.z), n);
     if (any(bvec3(bb.x > bb.y, bb.y < 0., bb.x > min(tPl, tMob)))) continue;
     int jb = (int(uPlB[i].x + .5) >> 3) * 12;
     for (int p = 0; p < 12; p++) {
       vec4 qa = QA[jb + p];
       vec2 tt = boxT(lo - plOff(qa.w, uPlB[i].y, uPlB[i].z), li, qa.xyz, QB[jb + p].xyz, n);
       if (all(bvec3(tt.x < tt.y, tt.x > 0., tt.x < tPl))) { tPl = tt.x; pl = i; plPart = p; }
+    }
+    if (uPlW[i].x < .5) continue;
+    float wl = (.3 + .13 * uPlW[i].x) * uPlW[i].w, wh = .16 + .095 * uPlW[i].x;
+    for (int p = 0; p < 4; p++) {                 // two pieces to each wing, the outer one beats higher
+      float sd = float(p & 1) * 2. - 1., ou = float(p >> 1), x0 = sd * (.06 + ou * wl * .5), x1 = sd * (.06 + wl * (.55 + .45 * ou));
+      float y1 = 1.46 + ou * .08 + uPlW[i].z * (.35 + .65 * ou);
+      vec2 tt = boxT(lo, li, vec3(min(x0, x1), y1 - wh * (1. - .35 * ou), -.27), vec3(max(x0, x1), y1, -.23), n);
+      if (all(bvec3(tt.x < tt.y, tt.x > 0., tt.x < tPl))) { tPl = tt.x; pl = i; plPart = 12 + p; }
     }
   }
   // ---- pets: boxes from uAnimal in each pet's own frame (it faces +z, feet at 0), animated. The frame is
@@ -6882,11 +7329,13 @@ void main() {
   bool lit = true, plant = false, aimed = all(bvec2(uTarget.w == 1, cell == uTarget.xyz));
   if (all(bvec4(pl >= 0, tPl < tHit, tPl <= tMob, tPl <= tPet))) {   // ---- another player ----
     float cy = cos(uPl[pl].w), sy = sin(uPl[pl].w);
-    int pc = int(uPlB[pl].x + .5), jq = (pc >> 3) * 12 + plPart;
+    int pc = int(uPlB[pl].x + .5), jq = (pc >> 3) * 12 + min(plPart, 11), ar = int(uPlW[pl].y + .5), wt = max(int(uPlW[pl].x + .5) - 1, 0) * 2;
     vec4 qa = QA[jq], qb = QB[jq];
     vec3 o = ro - uPl[pl].xyz, lo = vec3(o.x * cy - o.z * sy, o.y, o.x * sy + o.z * cy) - plOff(qa.w, uPlB[pl].y, uPlB[pl].z);
     vec3 ld = vec3(r.x * cy - r.z * sy, r.y, r.x * sy + r.z * cy), ln;
     boxT(lo, 1.0 / ld, qa.xyz, qb.xyz, ln);
+    float wg = float(plPart > 11);
+    ln = mix(ln, vec3(0., 0., -sign(ld.z)), wg);
     vec3 lp = lo + ld * tPl, skin = vec3(.93, .76, .6);
     N = vec3(ln.x * cy + ln.z * sy, ln.y, -ln.x * sy + ln.z * cy);
     vec3 pcol[6] = vec3[6](SHIRT[pc & 7], skin, mix(vec3(.22, .27, .42), vec3(.2, .15, .12), bvec3(lp.y < .1)), vec3(.3, .2, .12),
@@ -6895,6 +7344,10 @@ void main() {
     if (all(bvec2(any(bvec2(plPart == 3, plPart == 4)), lp.y < .86))) base = skin;                                          // hands
     if (all(bvec2(plPart == 5, any(bvec3(lp.y > 1.73, ln.z < -.5, all(bvec2(abs(ln.x) > .5, lp.y > 1.6))))))) base = vec3(.3, .2, .12);   // hair
     if (all(bvec4(plPart == 5, ln.z > .5, abs(abs(lp.x) - .1) < .028, abs(lp.y - 1.57) < .055))) base = vec3(.15, .145, .19);   // eyes: tall dark bars
+    // armour in its set's colour: the top of the head, the body and shoulders, the feet
+    int as = (ar & 15) * int(all(bvec2(plPart == 5, lp.y > 1.63))) + (ar >> 4 & 15) * int(any(bvec2(plPart == 2, all(bvec3(plPart > 2, plPart < 5, lp.y > 1.12))))) + (ar >> 8 & 15) * int(all(bvec2(plPart < 2, lp.y < .3)));
+    base = mix(base, SETC[as & 7], float(as > 0) * .92);
+    base = mix(base, mix(WGC[wt], WGC[wt + 1], clamp((abs(lp.x) - .06) / ((.3 + .13 * uPlW[pl].x) * uPlW[pl].w), 0., 1.)) * (.8 + .2 * step(.22, fract(lp.y * 11.))), wg);   // feathers, root to tip
     base *= .94 + .1 * hash3(floor(lp * 16.));
     if (uPlB[pl].w > 0.) base = mix(base, vec3(1., .45, .45), .6);                                           // just got hit
     HP = ro + rd * tPl; SH = mix(mix(uShade.z, uShade.y, abs(N.y) > .5), uShade.x, abs(N.x) > .5); dist = tPl; aimed = false;
@@ -7171,7 +7624,7 @@ function finishGL() {                         // the shaders are compiled: check
                      'uFog', 'uShade', 'uSunEl', 'uAmb', 'uDayf', 'uFlk', 'uWt', 'uCt', 'uCbr', 'uTod', 'uMine', 'uShadows',
                      'uMobN', 'uTarget', 'uMob', 'uMobA', 'uHeight', 'uTime', 'uSnow', 'uLeafMix', 'uGrass', 'uLeaf',
                      'uLeaf2', 'uUnder', 'uFar', 'uBrick', 'uBrick2', 'uAnimal', 'uPetA', 'uPetB', 'uPetC', 'uPetD', 'uPetN',
-                     'uPl', 'uPlB', 'uPlN']) GPU.u[n] = gl.getUniformLocation(prog, n);
+                     'uPl', 'uPlB', 'uPlW', 'uPlN']) GPU.u[n] = gl.getUniformLocation(prog, n);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     const tex3 = (unit, filter) => {
       const t = gl.createTexture();
@@ -7248,7 +7701,7 @@ function renderGL(tg) {
   gl.uniform1f(u.uFocal, GPU.f / fovK);
   gl.uniform3f(u.uSun, s.sdx, s.sdy, s.sdz);
   gl.uniform3f(u.uZen, s.zR / 255, s.zG / 255, s.zB / 255); gl.uniform3f(u.uHor, s.hR / 255, s.hG / 255, s.hB / 255);
-  const far = GFX.fog ? (weather ? 32 : QUALITY[qualityLevel()].far) + Math.min(64, flyAlt()) : 400, fs = weather ? 5 : far * .45;   // view distance
+  const far = GFX.fog ? wxFar(QUALITY[qualityLevel()].far) + Math.min(64, flyAlt()) : 400, fs = wxNear(far * .45);   // view distance
   gl.uniform3f(u.uFog, fs, 1 / (far - fs), GFX.fog ? 1 : 0);
   gl.uniform1f(u.uFar, far);
   gl.uniform3f(u.uShade, GFX.shade[0], GFX.shade[1], GFX.shade[2]);
@@ -7262,11 +7715,12 @@ function renderGL(tg) {
   gl.uniform1f(u.uTime, performance.now() / 1000 % 3600);
   gl.uniform1i(u.uUnder, eyeUnderWater() ? 1 : 0);
   if (tg) gl.uniform4i(u.uTarget, tg[0], tg[1], tg[2], 1); else gl.uniform4i(u.uTarget, 0, 0, 0, 0);
-  const n = Math.min(14, mobs.length);
+  const md = m => mobK(m).boss ? -1 : (m.x - P.x) ** 2 + (m.z - P.z) ** 2, ml = mobs.length > 14 ? mobs.slice().sort((a, b) => md(a) - md(b)) : mobs;   // (a desktop host has up to 21 on a rainy night)
+  const n = Math.min(14, ml.length);
   for (let i = 0; i < n; i++) {
-    const m = mobs[i];
+    const m = ml[i];
     mobBuf[i * 4] = m.x; mobBuf[i * 4 + 1] = m.y; mobBuf[i * 4 + 2] = m.z;
-    mobBuf[i * 4 + 3] = Math.atan2(P.x - m.x, P.z - m.z);          // they always face the player
+    mobBuf[i * 4 + 3] = m.yw === undefined ? Math.atan2(P.x - m.x, P.z - m.z) : m.yw;   // (a guest isn't told: they face you)
     mobWalk(m);
     mobABuf.set([PETS.length + (MOBK[m.k] ? m.k : 0), m.ht > 0 ? 1 : 0, m.wp, m.wa], i * 4);
   }
@@ -7278,16 +7732,16 @@ function renderGL(tg) {
   const np = Math.min(12, petNear12.length);
   for (let i = 0; i < np; i++) {
     const p = petNear12[i][1], k = i * 4, c = Math.cos(p.a), sn = Math.sin(p.a), g = p.grown, bd = PET_BOUND[p.s];
-    petBufA[k] = p.x; petBufA[k + 1] = p.y; petBufA[k + 2] = p.z; petBufA[k + 3] = p.s;
+    petBufA[k] = p.x; petBufA[k + 1] = p.y - petSink(p); petBufA[k + 2] = p.z; petBufA[k + 3] = p.s;
     petBufB[k] = c / g; petBufB[k + 1] = sn / g; petBufB[k + 2] = 1 / g; petBufB[k + 3] = p.t;
-    petBufC[k] = p.x + (bd[0] * c + bd[2] * sn) * g; petBufC[k + 1] = p.y + bd[1] * g; petBufC[k + 2] = p.z + (bd[2] * c - bd[0] * sn) * g;
+    petBufC[k] = p.x + (bd[0] * c + bd[2] * sn) * g; petBufC[k + 1] = p.y - petSink(p) + bd[1] * g; petBufC[k + 2] = p.z + (bd[2] * c - bd[0] * sn) * g;
     petBufC[k + 3] = bd[3] * g;
     petBufD[k] = p.amp; petBufD[k + 1] = petR(p) * 1.4 + .05;
   }
   gl.uniform1i(u.uPetN, np);
   gl.uniform4fv(u.uPetA, petBufA); gl.uniform4fv(u.uPetB, petBufB); gl.uniform4fv(u.uPetC, petBufC); gl.uniform4fv(u.uPetD, petBufD);
   gl.uniform1i(u.uPlN, net.players.size || npcs.length ? netGLPlayers(far) : 0);
-  gl.uniform4fv(u.uPl, plBufA); gl.uniform4fv(u.uPlB, plBufB);
+  gl.uniform4fv(u.uPl, plBufA); gl.uniform4fv(u.uPlB, plBufB); gl.uniform4fv(u.uPlW, plBufW);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
@@ -7383,6 +7837,7 @@ function drawEntities(gpu) {                  // CPU: billboards, far to near ·
       g2d.fillStyle = '#eec29a'; g2d.fillRect(s[0] - bw * .36, s[1] - bh * .57, bw * .72, bh * .27);
       continue;
     }
+    mobTag(o, K, d);
     if (gpu) {
       const top = o.hp < (o.mx || K.hp) && u > 3 ? project(o.x, o.y + (K.h + .18) * K.sy, o.z) : null;
       if (top) {
@@ -7405,7 +7860,16 @@ function drawEntities(gpu) {                  // CPU: billboards, far to near ·
     }
   }
 }
-let particles = [];                           // rain / snow, in overlay units
+function mobTag(o, K, d) {                    // a monster's name over its health bar, from 16 blocks (a boss's from 32, but not up where the boss bar says it already)
+  const r = K.boss ? 32 : 16, s = d < r ? project(o.x, o.y + (K.h + .18) * K.sy + .3, o.z) : null;
+  if (!s || (K.boss && s[1] < view.h * .11)) return;
+  const fs = GPU.gl ? Math.max(10, Math.round(3.4 * view.ui)) : 7;
+  g2d.font = '600 ' + fs + 'px sans-serif'; g2d.textAlign = 'center'; g2d.globalAlpha = Math.min(1, (r - d) / 2);
+  g2d.fillStyle = 'rgba(0,0,0,.6)'; g2d.fillText(K.n, s[0] + 1, s[1] + 1);
+  g2d.fillStyle = K.boss ? '#ffcc47' : '#fff0e6'; g2d.fillText(K.n, s[0], s[1]);
+  g2d.globalAlpha = 1; g2d.textAlign = 'left';
+}
+let particles = [];                           // rain, snow, ash: in overlay units
 function makeParticles() {
   const vw = view.w / view.ui, vh = view.h / view.ui;
   particles = [];
@@ -7528,7 +7992,7 @@ function drawBlueprintBox(tg) {               // holding a blueprint: the space 
 function drawOverlays(dt, tg) {
   const gpu = !!GPU.gl;                       // the GPU draws mobs, pets and the block outline itself
   drawEntities(gpu); drawPetSprites(gpu); drawDrops(); drawPlayerTags();
-  drawSpray(); drawPuffs(dt); drawRpgFx(dt); drawBlueprintBox(tg);
+  drawSpray(); drawPuffs(dt); drawRpgFx(dt); drawBlueprintBox(tg); drawBolts();
   if (!gpu && tg && (tg[0] - tg[3] | tg[1] - tg[4] | tg[2] - tg[5])) {   // outline the face under the crosshair
     const [gx, gy, gz] = tg, fx = gx - tg[3], fy = gy - tg[4], fz = gz - tg[5];
     const q = fx ? [[gx + (fx < 0), gy, gz], [gx + (fx < 0), gy + 1, gz], [gx + (fx < 0), gy + 1, gz + 1], [gx + (fx < 0), gy, gz + 1]]
@@ -7565,17 +8029,7 @@ function drawOverlays(dt, tg) {
     }
     g2d.restore();
   }
-  if (weather) {                              // precipitation
-    if (weather === 1) { g2d.strokeStyle = 'rgba(190,215,255,.5)'; g2d.lineWidth = 1; g2d.beginPath(); }
-    else g2d.fillStyle = 'rgba(255,255,255,.9)';
-    for (const p of particles) {
-      if (weather === 1) { p.y += 420 * dt; p.x += 45 * dt; } else { p.y += 72 * dt; p.x += Math.sin(p.y * .05 + p.ph) * 22 * dt + 9 * dt; }
-      if (p.y > VH + 2) { p.y = -4; p.x = Math.random() * VW; }
-      if (p.x > VW + 2) p.x -= VW + 6;
-      if (weather === 1) { g2d.moveTo(p.x, p.y); g2d.lineTo(p.x - 5, p.y - 11); } else g2d.fillRect(p.x, p.y, 1.6, 1.6);
-    }
-    if (weather === 1) g2d.stroke();
-  }
+  drawWeather(dt, VW, VH);
   g2d.restore();
 }
 
@@ -7641,10 +8095,23 @@ function setCreative(on) {                    // survival ↔ creative (C key, o
   }
 }
 const flyAlt = () => flying ? Math.max(0, P.y - standY(P.x, P.y, P.z)) : 0;   // how high above the ground you fly
-function setFlying(on) {                      // creative only: double-tap Space (or 🕊 on touch screens)
-  on = !!on && creative;
+const inDungeon = (o, x, y, z) => x >= Math.min(o.ex, o.tx) - 8 && x < Math.max(o.ex, o.tx) + 9 && z >= Math.min(o.ez, o.tz) - 8 && z < Math.max(o.ez, o.tz) + 9 &&
+                                  y >= o.ty - 3 && y < o.ey;   // the block from its way in to its treasure room, below the top step
+const noFly = () => dungeons.some(o => inDungeon(o, P.x, P.y, P.z)) ||   // wings don't work here: in a dungeon, or anywhere above an altar's floor
+  altars.some(o => Math.hypot(P.x - o.x - .5, P.z - o.z - .5) <= ALT_R + 2 && P.y > o.y - 9);
+function wingCeil(t) {                        // the highest your feet may go over this column with wings of tier t
+  const up = WINGS[t].up, x = P.x | 0, z = P.z | 0;
+  let y = Math.min(YM, Math.floor(P.y));
+  if (!up) return Infinity;
+  while (y > 0 && blockAt(x, y, z) === AIR) y--;
+  return y + 1 + up;
+}
+function setFlying(on) {                      // creative, or wearing wings: double-tap Space (or 🕊 on touch screens)
+  on = !!on && (creative || wingOn() >= 0);
   if (on === flying) return;
+  if (on && !creative && noFly()) { showHint('這裡不能飛', 1.5); return; }
   flying = on; P.g = on ? 3 : 0;              // a little lift when taking off from the ground
+  gliding = !on && !creative;
   document.body.classList.toggle('flying', on);
   $('bf').classList.toggle('on', on);
   if (on) showHint(isTouch() ? '🕊 飛行中 · 按住 ⤒ 上升、⤓ 下降 · 再按 🕊 落下' : '🕊 飛行中 · 空白鍵上升 · Shift 下降 · 連按兩下空白鍵落下', 2.8);
@@ -7680,12 +8147,20 @@ $('rlist').onclick = e => {
   toast('🔨 做好了:' + slotName({ id: out, g }) + (rc[1][1] > 1 ? ' ×' + rc[1][1] : ''));
   drawInv();
 };
-// what you wear: six slots over the bag (an empty one says what goes there), and what it all adds up to
+// what you wear: eight slots over the bag (an empty one says what goes there), and what it all adds up to
 function drawEq() {
   $('eqg').innerHTML = EQ.map((q, k) => '<div class="slot' + (q.id ? ' i' + q.id + rcls(q) : ' e') + (k === eqSel ? ' pick' : '') + '" data-e="' + k +
-    '" title="' + (q.id ? slotName(q) : GPART[EQ_PART[k]].s) + '">' + (q.id ? '' : '<u>' + GPART[EQ_PART[k]].s + '</u>') + '</div>').join('');
+    '" title="' + (q.id ? slotName(q) : partName(EQ_PART[k])) + '">' + (q.id ? '' : '<u>' + partName(EQ_PART[k]) + '</u>') + '</div>').join('');
   const l = GKEYS.filter(k => GS[k]).map(k => GSTAT[k].n + ' +' + gEff(k) + GSTAT[k].u + (GS[k] > gEff(k) ? '(上限)' : ''));
-  $('eqs').textContent = l.length ? '🛡 ' + l.join(' · ') : '🛡 還沒穿裝備:合成或打怪拿到後,點它按「穿上」';
+  const out = [l.length ? '🛡 ' + l.join(' · ') : '🛡 還沒穿裝備:合成或打怪拿到後,點它按「穿上」'];
+  GSETS.forEach((S, s) => {                   // sets you wear 2 or more parts of
+    const n = setCount(s), v = setValue(s, n), next = n < SET_FULL[0] ? SET_FULL[0] : SET_FULL[1];
+    if (n >= 2) out.push('✦ ' + S.n + '套裝 ' + n + '/5' + (v ? ':' + statText([S.acc, v]) : '') + (n < SET_FULL[1] ? '(' + next + ' 件:' + statText([S.acc, setValue(s, next)]) + ')' : ''));
+  });
+  const w = WINGS[wingOn()], t = toolOn(), tj = t && JOBS[JOB_KEYS[t[0]]].n;
+  if (w) out.push('🕊 ' + w.n + ':' + (isTouch() ? '按 🕊' : '連按兩下空白鍵') + '起飛 · 速度 ' + w.sp + ' · ' + wingUp(w));
+  if (t) out.push(TOOLS[t[1]].n + TOOL_KIND[t[0]] + (t[0] === jobIdx() ? ':' + tj + '的技能威力 +' + TOOLS[t[1]].dmg + '% · 冷卻 −' + TOOLS[t[1]].cd + '%' : ':現在不是' + tj + ',沒有效果'));
+  $('eqs').innerHTML = out.join('<br>');
 }
 $('eqg').onclick = e => {                     // a worn piece: described below, with 脫下
   const n = e.target.closest && e.target.closest('.slot');
@@ -7693,8 +8168,12 @@ $('eqg').onclick = e => {                     // a worn piece: described below, 
   eqSel = EQ[+n.dataset.e].id ? +n.dataset.e : -1;
   drawInv();
 };
-const gearHTML = q => '<div class="gs" style="color:' + RARITY[gRarity(q.g)].c + '">' + RARITY[gRarity(q.g)].n + ' · ' + GPART[IT[q.id].gear.p].s + '</div>' +
-  '<div class="gl">' + gearStats(q.id, q.g).map(statText).join('<br>') + '</div>';
+function gearHTML(q) {
+  const it = IT[q.id], w = WINGS[it.wing], two = (c, a, b) => '<div class="gs" style="color:' + c + '">' + a + '</div><div class="gl">' + b + '</div>';
+  if (w) return two('#7fc4ff', '翅膀 · 背 · 第 ' + (it.wing + 1) + ' 級', '飛行速度 ' + w.sp + ' · ' + wingUp(w));
+  if (it.jt) { const [j, t] = it.jt, n = JOBS[JOB_KEYS[j]].n; return two('#e9c46a', '職業道具 · ' + n + ' · 第 ' + (t + 1) + ' 級', n + '的技能威力 +' + TOOLS[t].dmg + '% · 冷卻 −' + TOOLS[t].cd + '%'); }
+  return two(RARITY[gRarity(q.g)].c, RARITY[gRarity(q.g)].n + ' · ' + GPART[it.gear.p].s, gearStats(q.id, q.g).map(statText).join('<br>'));
+}
 // the picked bag slot, described under the grid: what it is for, what it sells for, and a button to hold it
 let infoI = -1;
 function drawItemInfo() {
@@ -7708,7 +8187,7 @@ function drawItemInfo() {
   eqSel = -1;
   const it = infoI >= 0 ? INV[infoI] : null;
   if (!it || !it.id) { el.innerHTML = '<p class="dim">' + (isTouch() ? '點一下物品,看它的用途' : '滑鼠指著物品,看它的用途') + ';按住拖曳可以搬到別格' + (isTouch() ? '' : ',用右鍵拖曳只搬一半') + '</p>'; return; }
-  const pr = sellPrice(it.id, it.g), how = dev(itemHow(it.id)), gear = isGear(it.id);
+  const pr = sellPrice(it.id, it.g), how = dev(itemHow(it.id)), gear = partOf(it.id) >= 0;
   el.innerHTML = iconImg(it.id, 'big') + '<div class="ix"><div class="nm">' + nameOf(it.id) + (it.n > 1 ? ' ×' + it.n : '') + '</div>' +
     (gear ? gearHTML(it) : '') + (how ? '<div class="how">' + how + '</div>' : '') + (pr ? '<div class="dim">市集收購 💰' + pr + '</div>' : '') +
     '<div class="ib">' + (gear ? '<button id="iequip">🛡 穿上</button>' : '') +
@@ -7754,7 +8233,7 @@ function respawn() {
   deadEl.classList.remove('on'); document.body.classList.remove('dead'); drawHP();
 }
 function resetWorld() {
-  generateWorld(); dunBuild(); npcPlace(); relight(); newKit(); rpgReset(); mapSel = treeSel = -1;
+  generateWorld(); dunBuild(); npcPlace(); altBuild(); relight(); newKit(); rpgReset(); mapSel = treeSel = -1;
   drawBar(); if (invOpen) showTab(panelTab); respawn(); drawCoins(); drawBuffs(); saveGame();
 }
 
@@ -7829,9 +8308,12 @@ function itemHow(id) {                        // one line on what a thing is for
   if (!id || !it.n) return '';
   const fans = PETS.filter(d => d.food === id).map(d => d.n), fan = fans.length ? ' · ' + fans.join('、') + '最愛吃' : '';
   if (id === 800) return '法杖:魔法師的武器,打怪物每下 ' + it.dmg + ' 點傷害';
+  if (it.wing !== undefined) return '翅膀:拿著右鍵、或按「穿上」,戴在背上;' + (isTouch() ? '按 🕊 起飛,⤒ 往上、⤓ 往下' : '連按兩下空白鍵起飛,空白鍵往上、Shift 往下') + '。' +
+    (it.wing ? '' : '村長送的見面禮;') + 'Boss 的石台和地城裡不能飛';
+  if (it.jt) return JOBS[JOB_KEYS[it.jt[0]]].n + '的道具:拿著右鍵、或按「穿上」。' + (it.jt[1] ? '用前一級和地區素材合成' : '選職業時送的');
   if (it.gear) return '裝備:拿著右鍵、或按「穿上」,穿在' + GPART[it.gear.p].s + (it.gear.p === 3 ? '(加的是攻擊力,手上拿的武器照用)' : '') +
                       ' · 稀有度越高,多的隨機屬性越多';
-  if (it.summon !== undefined) return '右鍵:在' + REGIONS[it.summon].ic + REGIONS[it.summon].n + '叫出 Boss「' + BOSS_N[it.summon] +
+  if (it.summon !== undefined) return '帶到' + REGIONS[it.summon].ic + REGIONS[it.summon].n + '的祭壇(小地圖上的紅色菱形),站在祭壇旁邊右鍵叫出 Boss「' + BOSS_N[it.summon] +
                                       '」· 和平模式不能叫,一次只能有一隻 · 人越多血越多 · 打倒會掉史詩或傳說裝備';
   if (it.book) { const S = SKILLS[it.book]; return '右鍵讀:' + JOBS[S.job].n + '學會「' + S.n + '」,' + S.d; }
   if (it.scroll) return '右鍵讀:經驗 +' + it.scroll;
@@ -8064,7 +8546,9 @@ const MAIN_TXT = [
 ];
 const MAIN_N = [5, 6, 6, 8, 8], MAIN_C = [150, 250, 400, 550, 700], MAIN_X = [80, 150, 250, 350, 450];   // monsters · coins · experience
 const MAIN_IT = [[820, 1], [820, 2], [821, 1], [821, 1], [821, 2]];   // and scrolls
+const STORY = '你終於醒了。三天前的夜裡,一道光落在村子外的草原上,我們趕過去,只看到你躺在那裡,手裡握著這對小小的翅膀。\n\n這片大陸以前有五道風,從草原、森林、沙漠、火山、雪原吹上天空。守著這五道風的,是住在雲上的風羽族。後來地底冒出暗核,五個地區的守護獸被它吞掉,變成現在的五隻 Boss,風就斷了,風羽族也再沒人見過。\n\n你背上的印記,跟村裡古書畫的一模一樣。這對雛翼是你的族人留下的,現在只飛得起來一點點。每打倒一隻 Boss 就能取回一道風,用牠留下的素材把翅膀重新鍛造,你就能飛得更快、更高。\n\n收下吧,這是村子給你的見面禮。';   // the first talk with 村長 (the desktop version's words)
 const npcs = [];                              // this world's: { i, x, y, z, a, col, lk, … } (drawn like other players)
+let questGift = false;                        // 村長's 雛翼 taken (once a world)
 let quests = [], questCh = 0, questDay = {};   // [id, step, count] · chapters done · villager → the day their job was done
 let npcT = 0, npcNews = false, npcAt = -1;
 const npcNew = (i, x, y, z) => ({ i, x, y, z, a: Math.atan2(SPX - x, SPZ - z), col: NPCS[i].col, lk: PL_JOBS.indexOf(NPCS[i].lk),
@@ -8169,7 +8653,7 @@ function questReady(q) {                      // done, or what is left is to han
 function npcMark(i) {                         // over their head: ✔ something to hand in · ❗ something to take on
   if (creative) return '';
   if (quests.some(q => questDef(q[0]).npc === i && questReady(q))) return '✔ ';
-  return npcOffer(i) ? '❗ ' : '';
+  return (!i && !questGift) || npcOffer(i) ? '❗ ' : '';
 }
 function questNote(e, a, n) {                 // (from note) a step that counts this moves on
   let ch = false;
@@ -8184,13 +8668,13 @@ function questNote(e, a, n) {                 // (from note) a step that counts 
   }
   if (ch) { questSave(); questHud(); }
 }
-function questSave() { try { localStorage.voxelQ = JSON.stringify({ ch: questCh, q: quests, d: questDay }); } catch (e) {} }
+function questSave() { try { localStorage.voxelQ = JSON.stringify({ ch: questCh, q: quests, d: questDay, g: questGift ? 1 : 0 }); } catch (e) {} }
 function questLoad() {
-  quests = []; questCh = 0; questDay = {};
+  quests = []; questCh = 0; questDay = {}; questGift = false;
   try {
     const s = JSON.parse(localStorage.voxelQ || 'null');
     if (!s || typeof s !== 'object') return;
-    questCh = Math.max(0, Math.min(5, s.ch | 0));
+    questCh = Math.max(0, Math.min(5, s.ch | 0)); questGift = !!s.g;
     for (const q of Array.isArray(s.q) ? s.q : []) {
       const D = Array.isArray(q) && typeof q[0] === 'string' && questDef(q[0]);
       if (D && !quests.some(o => o[0] === q[0])) quests.push([q[0], Math.max(0, Math.min(D.st.length, q[1] | 0)), Math.max(0, q[2] | 0)]);
@@ -8199,7 +8683,7 @@ function questLoad() {
   } catch (e) {}
 }
 function questReset() {                       // a new world: the village starts over
-  quests = []; questCh = 0; questDay = {};
+  quests = []; questCh = 0; questDay = {}; questGift = false;
   try { localStorage.removeItem('voxelQ'); } catch (e) {}
   questHud();
 }
@@ -8218,6 +8702,15 @@ function npcTalk(n) {                         // the talk: the same overlay as t
 function npcDraw() {
   const i = npcAt, N = NPCS[i], mine = quests.filter(q => questDef(q[0]).npc === i), off = creative ? '' : npcOffer(i);
   let say = N.hi, h = '';
+  if (!i && !creative && !questGift) {        // the first talk with 村長: who you are, and your first wings
+    const w = WINGS[0];
+    $('jobh').textContent = N.ic + ' ' + N.n;
+    $('jobt').textContent = STORY;
+    $('jobl').innerHTML = '<button class="jc" data-q="ok:gift"><span class="ji">🕊</span><span class="jt"><b>村長的見面禮</b><span>' + w.n + ':戴在背上,' +
+      (isTouch() ? '按 🕊 起飛' : '連按兩下空白鍵起飛,空白鍵往上、Shift 往下') + '<br>速度 ' + w.sp + ',' + wingUp(w) + '。打倒 Boss 後用牠的素材鍛造更好的翅膀</span><span class="js">獎勵:' + w.n + ' ×1</span><em>收下</em></span></button>';
+    $('jobx').hidden = false; $('jobx').textContent = '再見';
+    return;
+  }
   const card = (ic, D, q, act, verb) => (act ? '<button class="jc" data-q="' + act + ':' + q[0] + '">' : '<div class="jc">') + '<span class="ji">' + ic + '</span><span class="jt"><b>' + D.t + '</b>' +
     '<span>' + stepTxt(D, q) + '</span><span class="js">獎勵:' + rewardTxt(D.r) + '</span><em>' + verb + '</em></span>' + (act ? '</button>' : '</div>');
   for (const q of mine) {
@@ -8225,13 +8718,13 @@ function npcDraw() {
     if (questReady(q)) { say = st ? '你帶來了?太好了!' : i ? '幫了大忙,謝謝你!' : '你打倒了' + BOSS_N[+q[0][1]] + '?太好了!'; h += card('✔', D, q, 'in', st ? '交出' + nameOf(st[1]) + '×' + st[2] : '交任務'); }
     else {
       say = i ? '慢慢來,不急。' : '「' + BOSS_N[+q[0][1]] + '」還在' + REGIONS[+q[0][1]].n + '作亂,拜託你了。' +
-            (q[1] ? '召喚石:' + RCP.find(c => c[1][0] === BOSS0 + +q[0][1])[2] + ',在' + REGIONS[+q[0][1]].n + '右鍵叫出來。' + dunHint(+q[0][1]) : '');
+            (q[1] ? '召喚石:' + RCP.find(c => c[1][0] === BOSS0 + +q[0][1])[2] + ',帶到' + REGIONS[+q[0][1]].n + '的祭壇右鍵叫出來。' + altHint(+q[0][1]) + dunHint(+q[0][1]) : '');
       h += card('📜', D, q, i ? 'no' : '', i ? '放棄這個任務' : '進行中');
     }
   }
   if (off) {
     const D = questDef(off), q = [off, 0, 0];
-    if (!mine.length) say = i ? N.hi + '今天能幫我個忙嗎?' : MAIN_TXT[+off[1]] + '打倒' + MOBK[REG_MOBS[+off[1]]].n + '收集素材,做成召喚石把牠叫出來。召喚石:' + RCP.find(c => c[1][0] === BOSS0 + +off[1])[2] + '。' + dunHint(+off[1]) +
+    if (!mine.length) say = i ? N.hi + '今天能幫我個忙嗎?' : MAIN_TXT[+off[1]] + '打倒' + MOBK[REG_MOBS[+off[1]]].n + '收集素材,做成召喚石,在' + REGIONS[+off[1]].n + '的祭壇把牠叫出來。召喚石:' + RCP.find(c => c[1][0] === BOSS0 + +off[1])[2] + '。' + altHint(+off[1]) + dunHint(+off[1]) +
                                 (settings.peace ? '(現在是和平模式,沒有怪物:在設定關掉才打得到)' : '');
     h += card('📜', D, q, 'ok', '接受');
   }
@@ -8244,6 +8737,13 @@ function npcDraw() {
   $('jobx').hidden = false; $('jobx').textContent = '再見';
 }
 function npcAct(s) {                          // a button in the talk: ok: take it on · in: hand it in · no: give up a day's job
+  if (s === 'ok:gift') {
+    if (npcAt || questGift || creative) return;
+    questGift = true; give(WING0, 1);
+    toast('🕊 拿到了 ' + WINGS[0].n + '!打開背包戴在背上,' + (isTouch() ? '按 🕊' : '連按兩下空白鍵') + '起飛', 'big');
+    questSave(); questHud(); npcDraw();
+    return;
+  }
   const [act, id] = s.split(':'), q = quests.find(o => o[0] === id), D = questDef(id);
   if (!D || D.npc !== npcAt || creative) return;
   if (act === 'ok' && !q && npcOffer(npcAt) === id) {
@@ -8393,6 +8893,105 @@ function dunTick() {                          // every 2 s: walked into a treasu
     if (!(prog.dun >> o.r & 1) && Math.abs(P.x - o.tx - .5) < 4.5 && Math.abs(P.z - o.tz - .5) < 4.5 && P.y >= o.ty - .5 && P.y < o.ty + 4) {
       note('dun', o.r); toast('🏰 ' + REGIONS[o.r].n + '地城的寶箱房!', 'big');
     }
+}
+
+// ---- boss altars: in each region a round stone floor with an altar in the middle, built once per world like the dungeons (an
+//      older world gets them at boot, only on ground nobody has touched). A region's boss comes out there and nowhere else:
+//      its 召喚石 is used beside the altar. It stays on that floor, and heals while nobody else is on it. Sizes, rules and the
+//      list guests get (alt) are the desktop version's too (arena.rs).
+//   altars: { r, x, y, z } the lower of the altar's two vermilion blocks (the floor is two blocks under it)
+const ALT_R = 10, ALT_NEAR = 4.5, ALT_LEASH = ALT_R - 1, ALT_HEAL = .03;   // radius · how close to call · how far it goes · health back a second
+const ALT_PAL = [                             // floor · wall and pillars · the ring on the floor, by region
+  [PAVING, STONE, GRAVEL], [GRAVEL, CEDAR, PAVING], [PAVING, PLASTER, SAND], [BASALT, BASALT, MAGMA], [SNOWB, STONE, PAVING]];
+const ALT_CELLS = [];                         // the floor's cells: [dx, dz, how far from the middle]
+for (let dz = -ALT_R; dz <= ALT_R; dz++) for (let dx = -ALT_R; dx <= ALT_R; dx++) { const d = Math.hypot(dx, dz); if (d <= ALT_R + .5) ALT_CELLS.push([dx, dz, d]); }
+let altars = [], altDone = false, altNews = false;
+function altGround(x, z) {                    // the untouched ground's top in this column, looking past trees and cactus (-1: something else is there)
+  for (let y = YM; y > 0; y--) {
+    const b = blockAt(x, y, z);
+    if (b === AIR || b === TALL || b === LEAF || b === CACTUS || (b === WOOD && natural(x, y, z))) continue;   // (logs someone built with: not a tree)
+    return DUN_OK[b] ? y : -1;
+  }
+  return -1;
+}
+function altFit(r, cx, cz) {                  // the ground's heights when the whole floor fits here, on region r's untouched ground (null: it doesn't)
+  const hs = [], R2 = ALT_R + 2;
+  for (const [dx, dz] of ALT_CELLS) {
+    const h = regionAt(cx + dx, cz + dz) === r ? altGround(cx + dx, cz + dz) : -1;
+    if (h <= WATER_LVL) return null;
+    hs.push(h);
+  }
+  for (let dz = -R2; dz <= R2; dz++) for (let dx = -R2; dx <= R2; dx++) {   // no water, lava or ice at its edge (it would run in)
+    if (dx * dx + dz * dz > R2 * R2) continue;
+    const h = Math.max(altGround(cx + dx, cz + dz), WATER_LVL);
+    for (let y = h - 1; y <= h + 1; y++) { const b = blockAt(cx + dx, y, cz + dz); if (b === WATER || b === LAVA || b === ICE) return null; }
+  }
+  return hs;
+}
+function altBuild() {                         // this world's altars, one per region where a spot is found (the flattest of those tried)
+  altars = []; altDone = true;
+  const away = [...dungeons.map(o => [o.ex, o.ez]), ...npcs.map(n => [Math.floor(n.x), Math.floor(n.z)])], m = ALT_R + 6;
+  for (let r = 0; r < REGIONS.length; r++) {
+    let best = null;
+    for (let tries = 0; tries < 3000 && !(best && best.d <= 3); tries++) {
+      let cx, cz;
+      if (!r) { const a = Math.random() * 6.2832, k = 38 + Math.random() * 14; cx = SPX + Math.trunc(Math.cos(a) * k); cz = SPZ + Math.trunc(Math.sin(a) * k); }
+      else {
+        cx = m + (Math.random() * (SX - 2 * m) | 0); cz = m + (Math.random() * (SZ - 2 * m) | 0);
+        if (regionAt(cx, cz) !== r || regionMaps().t[cz << ZSH | cx] < .5) continue;
+      }
+      if ((cx - SPX) ** 2 + (cz - SPZ) ** 2 < 784 || away.some(([x, z]) => (x - cx) ** 2 + (z - cz) ** 2 < (ALT_R + 8) ** 2)) continue;
+      const hs = altFit(r, cx, cz);
+      if (!hs) continue;
+      const d = Math.max(...hs) - Math.min(...hs);
+      if (!best || d < best.d) best = { cx, cz, d, hs };
+    }
+    if (!best) continue;
+    const { cx, cz, hs } = best, [floor, wall, ring] = ALT_PAL[r];
+    const f = Math.min(hs.sort((a, b) => a - b)[hs.length >> 1], SY - 16);   // the floor's height: half the ground is above it, half below
+    const put = (x, y, z, b) => { world[idx(x, y, z)] = b; };
+    for (const [dx, dz, d] of ALT_CELLS) {
+      const x = cx + dx, z = cz + dz, h = altGround(x, z), edge = d > ALT_R - .5;
+      for (let y = h + 1; y < f; y++) put(x, y, z, y === f - 1 || edge ? wall : DIRT);   // filled up where it is low, cleared above
+      for (let y = f + 1; y <= Math.min(YM, Math.max(h, f + 13)); y++) put(x, y, z, AIR);
+      put(x, f, z, (d >= 5.5 && d < 6.5) || d <= 2.5 ? ring : floor);
+      if (edge && Math.abs(dx) > 1 && Math.abs(dz) > 1) put(x, f + 1, z, wall);          // a low wall with a way in on each side
+    }
+    for (let k = 0; k < 8; k++) {             // eight pillars with stone lanterns
+      const a = k * .785398 + .392699, x = cx + Math.round(Math.cos(a) * (ALT_R - 2)), z = cz + Math.round(Math.sin(a) * (ALT_R - 2));
+      for (let y = f + 1; y <= f + 3; y++) put(x, y, z, wall);
+      put(x, f + 4, z, TOURO);
+    }
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { put(cx + dx, f + 1, cz + dz, wall); if (dx && dz) put(cx + dx, f + 2, cz + dz, TOURO); }
+    put(cx, f + 2, cz, LACQUER); put(cx, f + 3, cz, LACQUER);
+    altars.push({ r, x: cx, y: f + 2, z: cz });
+  }
+  worldVer++; geomVer++; waterVer++; worldDirty = true;
+}
+const altList = () => altars.map(o => [o.r, o.x, o.y, o.z]);
+function altSet(l, dx = 0, dz = 0) {          // from a save or the host (dx, dz: moved with an older world)
+  altars = [];
+  for (const a of Array.isArray(l) ? l : [])
+    if (Array.isArray(a) && a.length === 4 && a.every(Number.isInteger) && REGIONS[a[0]]) altars.push({ r: a[0], x: a[1] + dx, y: a[2], z: a[3] + dz });
+}
+const altLocked = i => altars.some(o => Math.abs(ixOf(i) - o.x) <= 1 && Math.abs(izOf(i) - o.z) <= 1 && iyOf(i) >= o.y - 2 && iyOf(i) <= o.y + 1);   // the altar itself can't be dug out
+const dir8 = (dx, dz) => ['北', '東北', '東', '東南', '南', '西南', '西', '西北'][Math.floor((Math.atan2(dx, -dz) + 6.283185307) % 6.283185307 / .785398163 + .5) % 8];   // (north is up on the maps: −z)
+const altHint = r => { const o = altars.find(q => q.r === r), dx = o && o.x - SPX, dz = o && o.z - SPZ; return o ? '祭壇在出生點往' + dir8(dx, dz) + '約 ' + Math.round(Math.hypot(dx, dz)) + ' 格。' : ''; };
+function altAt(r, x, y, z) {                  // someone at (x, y, z) uses region r's 召喚石: { at } the middle of its floor, or { no } why not
+  const o = altars.find(q => q.r === r);      // ({}: no altar there, no room for one: anywhere in the region, as it used to be)
+  if (!o) return {};
+  const bx = o.x + .5, by = o.y - 1, bz = o.z + .5, d = Math.hypot(bx - x, bz - z);
+  if (d <= ALT_NEAR && Math.abs(y - by) < 4) return { at: [bx, by, bz] };
+  if (d <= ALT_R + 1) return { no: '走到中間的祭壇旁邊再用(' + BOSS_N[r] + '的召喚石)' };
+  return { no: BOSS_N[r] + '要在' + REGIONS[r].n + '的祭壇叫出來:往' + dir8(bx - x, bz - z) + '走約 ' + Math.round(d) + ' 格(小地圖上的紅色記號)' };
+}
+function altKeep(m, px, pz, h) {              // host: a boss called at an altar: no further out than its leash (it was at px, pz), and health back while nobody is on the floor
+  const [hx, hy, hz] = m.home, far = Math.hypot(m.x - hx, m.z - hz), on = q => Math.hypot(q.x - hx, q.z - hz) <= ALT_R + .5 && Math.abs(q.y - hy) < 6;
+  if (far > ALT_LEASH && far > Math.hypot(px - hx, pz - hz)) { m.x = px; m.z = pz; m.kx = m.kz = 0; m.wp = null; }
+  if (m.hp >= m.mx || (!dead && !creative && on(P)) || [...net.players.values()].some(q => !q.dead && !q.cr && on(q))) { m.rh = 0; return; }
+  m.rh = (m.rh || 0) + ALT_HEAL * m.mx * h;   // (arrows from outside the wall won't bring it down)
+  const n = Math.floor(m.rh);
+  m.rh -= n; m.hp = Math.min(m.mx, m.hp + n);
 }
 
 // ---- the panel: bag · market · cooking · breeding graph · farm map ----
@@ -8636,6 +9235,11 @@ function mapNpcs(g, sx, sz, k) {             // on a map: the dungeons' ways in 
     g.fillStyle = 'rgba(20,18,28,.82)'; g.strokeStyle = '#b98cff'; g.lineWidth = 1.5;
     g.fillRect(x - a, y - a, 2 * a, 2 * a); g.strokeRect(x - a, y - a, 2 * a, 2 * a);
     g.font = 9 * k + 'px sans-serif'; g.fillText('🏰', x, y + .5);
+  }
+  for (const o of altars) {                   // the altars: a red diamond with a gold edge
+    const x = sx(o.x + .5), y = sz(o.z + .5), a = 6.5 * k;
+    g.fillStyle = '#c82828'; g.strokeStyle = '#ffd25a'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(x, y - a); g.lineTo(x + a, y); g.lineTo(x, y + a); g.lineTo(x - a, y); g.closePath(); g.fill(); g.stroke();
   }
   for (const n of npcs) {
     const x = sx(n.x), y = sz(n.z), m = npcMark(n.i).trim();
@@ -9392,7 +9996,7 @@ async function netSendWorld(peer) {           // the whole world in 16 KB pieces
 function netFarmState() {                     // what a guest needs of the farm besides the blocks
   const g = [];
   for (const i of farmCells()) if ((world[i] >= CROP0 || isEgg(world[i])) && grow[i] > 0) g.push(i, Math.round(grow[i] * 1000));
-  return { g, disc: [...discovered], h: harvested, day, tod, wx: weather, npc: npcList(), dun: dunList() };
+  return { g, disc: [...discovered], h: harvested, day, tod, wx: wxWeb(weather), wxr: wxAll, npc: npcList(), dun: dunList(), alt: altList() };
 }
 
 // ---- guest: answering an invite ----
@@ -9415,7 +10019,7 @@ function netWorldArrived() {                  // the host's world takes the plac
   for (let k = 0; k + 1 < f.g.length; k += 2) if (f.g[k] >= 0 && f.g[k] < VOL) grow[f.g[k]] = f.g[k + 1] / 1000;
   discovered.clear(); for (const c of f.disc) if (CROPS[c]) discovered.add(c);
   (f.h || []).forEach((n, c) => { if (c < harvested.length) harvested[c] = n; });
-  day = f.day; tod = f.tod; weather = f.wx; npcSet(f.npc); dunSet(f.dun);
+  day = f.day; tod = f.tod; wxSet(f); npcSet(f.npc); dunSet(f.dun); altSet(f.alt);
   mobs.length = 0; arrows.length = 0; pets.length = 0; net.petInfo.clear(); liqReset();
   chests.clear(); drops.length = 0; chestUI.i = -1; chestUI.s = null;   // the host's chests and things on its ground come from the host
   worldVer++; geomVer++; waterVer++; farmListVer = -1; invalidateShadows(); GPU.ver = -1; needRender = true;
@@ -9469,7 +10073,7 @@ const HOST = {                                // what the host hears from a gues
     const q = net.players.get(peer.id);
     if (!q || ![m.x, m.y, m.z, m.a, m.b].every(Number.isFinite)) return;
     q.tx = m.x; q.ty = m.y; q.tz = m.z; q.ta = m.a; q.tb = m.b;
-    q.fly = m.f ? 1 : 0; q.dead = m.d ? 1 : 0; q.held = m.h | 0; q.cr = m.cr ? 1 : 0; q.j = m.j | 0; q.lv = m.l | 0;
+    q.fly = m.f ? 1 : 0; q.dead = m.d ? 1 : 0; q.held = m.h | 0; q.cr = m.cr ? 1 : 0; q.j = m.j | 0; q.lv = m.l | 0; q.wl = m.lk & 0xffff;
     if (m.hu) q.ht = .25;
   },
   ed(peer, m) { if (Array.isArray(m.e)) netApplyEdits(m.e, m.g, peer); },
@@ -9491,7 +10095,7 @@ const HOST = {                                // what the host hears from a gues
     if ([m.x, m.y, m.z, m.vx, m.vy, m.vz].every(Number.isFinite) && arrows.length < 60)
     {
       const k = m.k === 'f' || m.k === 'm' ? m.k : '';   // (as much as a full tree can give, no more)
-      const a = { x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz, life: k ? 2.5 : 4, by: peer.id, d: m.d ? Math.max(1, Math.min(280, m.d | 0)) : 7, k };
+      const a = { x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz, life: k ? 2.5 : 4, by: peer.id, d: m.d ? Math.max(1, Math.min(skMax(280), m.d | 0)) : 7, k };
       if (m.pc && !k) a.pc = [];
       if (k && m.br) a.br = Math.max(1, Math.min(k === 'm' ? 4.6 : 3.4, +m.br || 2.4));
       arrows.push(a);
@@ -9501,19 +10105,19 @@ const HOST = {                                // what the host hears from a gues
     const q = net.players.get(peer.id), k = m.k;
     if (!q || !SKILLS[k]) return;
     let x = q.x, y = q.y, z = q.z;
-    if (k === 'whirl') skWhirl(x, y, z, Math.max(1, Math.min(160, m.d | 0)), peer.id, Math.max(1, Math.min(4.7, +m.r || 3.2)));
+    if (k === 'whirl') skWhirl(x, y, z, Math.max(1, Math.min(skMax(160), m.d | 0)), peer.id, Math.max(1, Math.min(4.7, +m.r || 3.2)));
     if (k === 'charge') {
       if (![m.x0, m.z0, m.x, m.y, m.z].every(Number.isFinite) || Math.hypot(m.x0 - q.x, m.z0 - q.z) > 4 || Math.hypot(m.x - m.x0, m.z - m.z0) > 7) return;
-      skCharge(m.x0, m.z0, m.x, m.z, m.y, Math.max(1, Math.min(160, m.d | 0)), peer.id);
+      skCharge(m.x0, m.z0, m.x, m.z, m.y, Math.max(1, Math.min(skMax(160), m.d | 0)), peer.id);
       x = m.x; y = m.y; z = m.z;
     }
-    if (k === 'heal' && m.g) healFriends(q.x, q.y, q.z, Math.max(1, Math.min(20, m.n | 0)), peer.id);
+    if (k === 'heal' && m.g) healFriends(q.x, q.y, q.z, Math.max(1, Math.min(skMax(20), m.n | 0)), peer.id);
     if ((k === 'rain' || k === 'meteor') && [m.x, m.y, m.z].every(Number.isFinite) && Math.hypot(m.x - q.x, m.z - q.z) < 30) { x = m.x; y = m.y; z = m.z; }   // (only the ring)
     if (SUMMON[k]) {
       if (![m.x, m.y, m.z].every(Number.isFinite) || Math.hypot(m.x - q.x, m.z - q.z) > 6) return;
       x = m.x; y = m.y; z = m.z;
       const cl = (v, hi) => Math.max(1, Math.min(hi, +v || 1));   // (as much as a full tree can give, no more)
-      skSummon(k, x, y, z, peer.name, cl(m.p, 1.6), { dm: cl(m.dm, 3.5), lm: cl(m.lm, 1.5), ex: m.ex ? 1 : 0, fm: cl(m.fm, 3.2), el: m.el ? 1 : 0 });
+      skSummon(k, x, y, z, peer.name, cl(m.p, skMax(1.6)), { dm: cl(m.dm, 3.5), lm: cl(m.lm, 1.5), ex: m.ex ? 1 : 0, fm: cl(m.fm, 3.2), el: m.el ? 1 : 0 });
     }
     rpgFx(k, x, y, z);
     netAll({ t: 'fx', k, x: r2(x), y: r2(y), z: r2(z) }, peer);
@@ -9602,7 +10206,7 @@ const GUEST = {                               // what a guest hears from the hos
     if (net.loading) { net.loading.queue.push(m); return; }
     if (peer.ready && Array.isArray(m.e)) netApplyEdits(m.e, null, null);
   },
-  env(peer, m) { if (peer.ready) { tod = m.tod; day = m.day; weather = m.wx; } },
+  env(peer, m) { if (peer.ready) { tod = m.tod; day = m.day; wxSet(m); } },
   farm(peer, m) {                             // how far along the crops and eggs are, and which crops the world knows
     if (!peer.ready) return;
     const g = new Map();
@@ -9642,10 +10246,10 @@ const GUEST = {                               // what a guest hears from the hos
       o.it = it; o.n = n; o.tx = x; o.ty = y; o.tz = z;
       drops.push(o);
     }
-    for (const [id, x, y, z, a, b, f, d, h, hu, cr, j, lv] of m.pl) {
+    for (const [id, x, y, z, a, b, f, d, h, hu, cr, j, lv, lk] of m.pl) {
       const q = net.players.get(id);
       if (!q) continue;
-      q.tx = x; q.ty = y; q.tz = z; q.ta = a; q.tb = b; q.fly = f; q.dead = d; q.held = h; q.cr = cr; q.j = j === undefined ? -1 : j; q.lv = lv | 0;
+      q.tx = x; q.ty = y; q.tz = z; q.ta = a; q.tb = b; q.fly = f; q.dead = d; q.held = h; q.cr = cr; q.j = j === undefined ? -1 : j; q.lv = lv | 0; q.wl = lk & 0xffff;
       if (hu) q.ht = .25;
     }
   },
@@ -9663,7 +10267,7 @@ const GUEST = {                               // what a guest hears from the hos
   hurt(peer, m) { hurtPlayer(Math.max(1, Math.min(20, m.d | 0)), m.fx, m.fz, m.by); },
   heal(peer, m) {                             // a friend's 聖光 reached you
     if (dead) return;
-    hp = Math.min(maxHp(), hp + Math.max(1, Math.min(20, m.n | 0)));
+    hp = Math.min(maxHp(), hp + Math.max(1, Math.min(skMax(20), m.n | 0)));
     puff(P.x, P.y + .6, P.z, '#8fe0a0', 6, 1, 1.4, '✚');
   },
   give(peer, m) {                             // what our pets brought (pk: something we walked up to on the ground)
@@ -9708,7 +10312,7 @@ function netActor(peer, m) {                  // a guest, as petUse sees them: t
 const netPeerNamed = name => net.peers.find(p => p.ready && p.name === name) || null;
 function netPlayerNamed(name) { for (const q of net.players.values()) if (q.name === name) return q; return null; }
 function netPlayer(id, name, col, x, y, z) {
-  return { id, name, col, x, y, z, a: 0, b: 0, tx: x, ty: y, tz: z, ta: 0, tb: 0, amp: 0, t: 0, fly: 0, cr: 0, dead: 0, held: 0, ht: 0, j: -1, lv: 0 };
+  return { id, name, col, x, y, z, a: 0, b: 0, tx: x, ty: y, tz: z, ta: 0, tb: 0, amp: 0, t: 0, fly: 0, cr: 0, dead: 0, held: 0, ht: 0, j: -1, lv: 0, wl: 0 };   // wl: what they wear (wearLook)
 }
 function netHurt(id, d, fx, fz, by) {         // host: someone gets hurt — the host itself, or a guest (their health lives with them)
   if (id === 1) { hurtPlayer(d, fx, fz, by); return; }
@@ -9738,6 +10342,7 @@ function netApplyEdits(e, g, from) {          // cells someone else changed ([i,
     const i = e[k], id = e[k + 1];
     if (!(i >= 0 && i < VOL) || !(id >= 0 && id < 256)) continue;
     if (net.role === 'guest') net.shadow[i] = id;
+    if (from && altLocked(i)) { net.shadow[i] = id; net.scanVer = -1; continue; }   // a guest can't dig out an altar: the next scan sends its block back
     const old = world[i];
     if (old === id) continue;
     const keep = old >= CROP0 && id >= CROP0 && cropOf(old) === cropOf(id) ? grow[i] : 0;   // a crop growing: keep its progress
@@ -9759,9 +10364,9 @@ function netEntities(peer) {                  // host: what one guest sees movin
   for (const o of mobs) if (near(o.x, o.z)) m.push([o.id, r2(o.x), r2(o.y), r2(o.z), o.ht > 0 ? 1 : 0, o.hp, o.k || 0, o.mx || 0]);
   for (const o of pets) if (near(o.x, o.z)) p.push([o.id, o.s, r2(o.x), r2(o.y), r2(o.z), r2(o.a), r2(o.amp), r2(o.grown), o.wild ? 1 : 0, o.tmp ? Math.ceil(o.tmp) : 0]);
   for (const a of arrows) if (near(a.x, a.z)) ar.push([r2(a.x), r2(a.y), r2(a.z), r2(a.vx), r2(a.vy), r2(a.vz), a.k ? 1 : 0]);
-  pl.push([1, r2(P.x), r2(P.y), r2(P.z), r2(P.a), r2(P.b), flying ? 1 : 0, dead ? 1 : 0, heldItem(), hurtT > 0 ? 1 : 0, creative ? 1 : 0, jobIdx(), rpg.lv]);
+  pl.push([1, r2(P.x), r2(P.y), r2(P.z), r2(P.a), r2(P.b), flying ? 1 : 0, dead ? 1 : 0, heldItem(), hurtT > 0 ? 1 : 0, creative ? 1 : 0, jobIdx(), rpg.lv, wearLook()]);
   for (const q of net.players.values())
-    if (q.id !== peer.id) pl.push([q.id, r2(q.x), r2(q.y), r2(q.z), r2(q.a), r2(q.b), q.fly, q.dead, q.held, q.ht > 0 ? 1 : 0, q.cr, q.j, q.lv]);
+    if (q.id !== peer.id) pl.push([q.id, r2(q.x), r2(q.y), r2(q.z), r2(q.a), r2(q.b), q.fly, q.dead, q.held, q.ht > 0 ? 1 : 0, q.cr, q.j, q.lv, q.wl]);
   const dr = [];                              // things on the ground (the nearest, if there are very many)
   for (const d of drops) { const dd = (d.x - px) * (d.x - px) + (d.z - pz) * (d.z - pz); if (dd < 2304) dr.push([dd, d]); }   // 48 blocks
   if (dr.length > 96) { dr.sort((a, b) => a[0] - b[0]); dr.length = 96; }
@@ -9786,7 +10391,7 @@ function netTick(dt) {                        // once a frame
       }
       for (const p of net.peers) if (p.ready) netSend(p, netEntities(p), true);
     }
-    if ((net.envT += dt) >= 1) { net.envT = 0; netAll({ t: 'env', tod, day, wx: weather }); netAll(netPetList()); }
+    if ((net.envT += dt) >= 1) { net.envT = 0; netAll({ t: 'env', tod, day, wx: wxWeb(weather), wxr: wxAll }); netAll(netPetList()); }
     if ((net.farmT += dt) >= 2) { net.farmT = 0; const f = netFarmState(); netAll({ t: 'farm', g: f.g, disc: f.disc }); }
   } else {
     const host = netHost();
@@ -9794,7 +10399,7 @@ function netTick(dt) {                        // once a frame
     if ((net.meT += dt) >= .066) {
       net.meT = 0;
       netSend(host, { t: 'me', x: r2(P.x), y: r2(P.y), z: r2(P.z), a: r2(P.a), b: r2(P.b), f: flying ? 1 : 0, d: dead ? 1 : 0,
-                      h: heldItem(), cr: creative ? 1 : 0, hu: hurtT > 0 ? 1 : 0, j: jobIdx(), l: rpg.lv }, true);
+                      h: heldItem(), cr: creative ? 1 : 0, hu: hurtT > 0 ? 1 : 0, j: jobIdx(), l: rpg.lv, lk: wearLook() }, true);
     }
     if ((net.tick += dt) >= .1) {
       net.tick = 0;
@@ -9877,7 +10482,7 @@ function netHitPlayer(q, d) {                 // our swing lands on another play
   else netSend(netHost(), { t: 'pvp', to: q.id, d });
 }
 function mobTarget(m) {                       // the nearest player a monster goes for: alive, not in creative mode, within 16 blocks
-  let best = null, bd = 16;
+  let best = null, bd = weather === 4 ? 8 : 16;   // (fog: they see only half as far)
   if (!dead && !creative && !document.hidden) { const d = Math.sqrt((P.x - m.x) * (P.x - m.x) + (P.z - m.z) * (P.z - m.z)); if (d < bd) { bd = d; best = { x: P.x, y: P.y, z: P.z, id: 1, d }; } }
   for (const q of net.players.values()) {
     if (q.dead || q.cr) continue;
@@ -9964,7 +10569,7 @@ function drawPlayerTags() {
   }
   g2d.globalAlpha = 1; g2d.textAlign = 'left';
 }
-const plBufA = new Float32Array(8 * 4), plBufB = new Float32Array(8 * 4);
+const plBufA = new Float32Array(8 * 4), plBufB = new Float32Array(8 * 4), plBufW = new Float32Array(8 * 4);
 function netGLPlayers(far) {                  // the nearest eight others (villagers too) within the view distance, for the shader
   const l = [];
   for (const q of [...net.players.values(), ...npcs]) {
@@ -9977,6 +10582,10 @@ function netGLPlayers(far) {                  // the nearest eight others (villa
     const q = l[i][1];
     plBufA[i * 4] = q.x; plBufA[i * 4 + 1] = q.y; plBufA[i * 4 + 2] = q.z; plBufA[i * 4 + 3] = q.a;
     plBufB[i * 4] = q.col + 8 * (q.lk >= 0 ? q.lk : Math.max(0, PL_JOBS.indexOf(JOB_KEYS[q.j] || ''))); plBufB[i * 4 + 1] = q.t; plBufB[i * 4 + 2] = q.amp; plBufB[i * 4 + 3] = q.ht > 0 ? 1 : 0;
+    const v = q.wl || 0, t = performance.now() / 1000, w = v & 15;   // (see wearLook)
+    q.sp = (q.sp === undefined ? .4 : q.sp) + ((q.fly ? 1 : .4) - (q.sp === undefined ? .4 : q.sp)) * .12;   // folded on the ground, spread in the air
+    plBufW[i * 4] = w > WINGS.length ? 0 : w; plBufW[i * 4 + 1] = v >> 4;
+    plBufW[i * 4 + 2] = q.fly ? Math.sin(t * (9.7 - w * .7)) * .3 + .05 : Math.sin(t * 1.3) * .02 - .06; plBufW[i * 4 + 3] = q.sp;   // (bigger ones beat slower)
   }
   return n;
 }
@@ -10166,7 +10775,7 @@ addEventListener('keydown', e => {
   else if (k === 'l') { if (!invOpen) { panelTab = 'prog'; toggleInv(true); } else if (panelTab === 'prog') toggleInv(false); else showTab('prog'); }
   else if (k === 'c') setCreative(!creative);
   else if (k === 'g') { settings.shadows ^= 1; applySettings(); saveSettings(); }
-  else if (k === 'r') { if (net.role === 'guest') showHint('天氣跟著房主的世界', 1.5); else weather = (weather + 1) % 3; }
+  else if (k === 'r') { if (net.role === 'guest') showHint('天氣跟著房主的世界', 1.5); else { const r = regionAt(P.x | 0, P.z | 0); wxAll[r] = (wxAll[r] + 1) % 6; wxLeft[r] = 6; } }
   else if (k === 't' && net.role === 'guest') showHint('時間跟著房主的世界,只有房主能快轉', 1.8);
   else if (k === 'x') confirmReset();
   else if (k === 'enter' && net.role) chatOpen();
@@ -10176,9 +10785,9 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('keyup', e => { const k = keyOf(e); K[k] = 0; if (k === 'w') sprintLatch = false; });
-function spaceTap() {                         // double-tap Space (or ⤒) in creative: take off / land
+function spaceTap() {                         // double-tap Space (or ⤒) in creative or with wings: take off / land
   const now = performance.now();
-  if (creative && now - lastSpaceT < 300) { setFlying(!flying); lastSpaceT = -1e9; } else lastSpaceT = now;
+  if ((creative || wingOn() >= 0) && now - lastSpaceT < 300) { setFlying(!flying); lastSpaceT = -1e9; } else lastSpaceT = now;
 }
 function releaseInput() {                     // drop everything held (blur, tab switch, menu)
   upHold = downHold = false;
@@ -10419,7 +11028,7 @@ invGrid.onpointerup = e => {
   if (n && !p.half && n.dataset && n.dataset.e !== undefined) {   // onto what you wear: put on (if it goes there)
     const i = dragI; dragI = -1;
     const k = equipSlot(i, +n.dataset.e);
-    if (k >= 0) eqSel = k; else { if (INV[i].id) toast(isGear(INV[i].id) ? '這件不是穿在那裡的' : '這個不能穿'); }
+    if (k >= 0) eqSel = k; else { if (INV[i].id && partOf(INV[i].id) < 0) toast('這個不能穿'); }
     drawInv(); drawBar(); return;
   }
   const j = n && invGrid.contains(n) ? +n.dataset.i : -1;
@@ -10552,13 +11161,17 @@ function frame(tm) {
 
   // ---- physics + entities in ≤20 ms sub-steps, so arrows and falls stay accurate on slow frames ----
   const steps = Math.max(1, Math.ceil(dt / .02)), h = dt / steps;
-  const spd = (flying ? (sprinting ? 14 : 8) : (sprinting ? 7 : 5)) * (buffs.run > 0 ? 1.35 : 1) * (1 + facEff('ms') + gEff('spd') / 100);
+  const wing = creative ? -1 : wingOn();
+  if (flying && !creative && (wing < 0 || noFly())) { setFlying(false); if (wing >= 0) showHint('這裡不能飛,慢慢滑下去', 2); }   // took them off, or flew in
+  wingTop = flying && wing >= 0 ? wingCeil(wing) : Infinity;
+  const spd = (flying ? (wing >= 0 ? WINGS[wing].sp * (sprinting ? 1.4 : 1) : sprinting ? 14 : 8) : (sprinting ? 7 : 5)) * (buffs.run > 0 ? 1.35 : 1) * (1 + facEff('ms') + gEff('spd') / 100) * (wxSlow() ? .85 : 1);
   const lift = flying && !handsOff ? (K[' '] || upHold ? 1 : 0) - (K.shift || downHold ? 1 : 0) : 0;
   const px0 = P.x, pz0 = P.z;
   for (let i = 0; i < steps; i++) { movePlayer(h, mu, mv, spd, lift); if (guest) tickSelf(h); else { tickEntities(h); tickPets(h); tickDrops(h); } }
   pushApart(dt);
   if (!guest) { tickGrass(dt); tickLiquids(dt); } else guestPicks();
   lavaBurn(dt);
+  wxTick(dt);
   chestTick();
   netTick(dt);
   if (P.y < -10) { placeAtSpawn(); hurtPlayer(4); }
@@ -10574,7 +11187,7 @@ function frame(tm) {
 
   // ---- status ----
   if (dead && !deadEl.classList.contains('on')) {
-    deadEl.classList.add('on'); document.body.classList.add('dead'); if (invOpen) toggleInv(false); unlockPointer(); resetTouch();
+    setFlying(false); deadEl.classList.add('on'); document.body.classList.add('dead'); if (invOpen) toggleInv(false); unlockPointer(); resetTouch();
   }
   const dmg = (dead ? .55 : hurtT > 0 ? hurtT / .35 * .6 : hp < 7 ? .16 + .05 * Math.sin(tm * .006) : 0).toFixed(2);
   if (dmg !== lastDmg) { dmgEl.style.opacity = dmg; lastDmg = dmg; }
@@ -10608,7 +11221,7 @@ function frame(tm) {
     if (window.requestIdleCallback) requestIdleCallback(saveGame, { timeout: 3000 }); else saveGame();
   }
   const hh = tod * 24 | 0, mm = (tod * 24 - hh) * 60 | 0;
-  const clock = (sky.sunEl > .12 ? '☀' : sky.sunEl < -.12 ? '🌙' : '🌆') + (weather === 1 ? '🌧' : weather === 2 ? '❄' : '') +
+  const clock = (sky.sunEl > .12 ? '☀' : sky.sunEl < -.12 ? '🌙' : '🌆') + WX_IC[weather] +
                 ' ' + pad2(hh) + ':' + pad2(mm) + (creative ? ' ∞' : '') + (flying ? ' 🕊' : '');
   if (clock !== lastClock) { clockEl.textContent = clock; lastClock = clock; }
 
@@ -10646,11 +11259,19 @@ if (!hadSave) {
 rpgLoad();                                    // your job, level and skills (none yet: you pick one when play starts)
 if (!npcs.length) npcPlace();
 if (!dunDone) { dunNews = hadSave; dunBuild(); }   // a new world, or one saved before the dungeons: dug now (once)
+if (!altDone) { altNews = hadSave; altBuild(); }   // the same for the altars
 questLoad(); questHud();                      // your quests in this world
 if (npcNews) bootMsg += (bootMsg ? '\n' : '') + '👴 新功能:村民和任務!出生點附近的村長有事拜託你,頭上有 ❗ 的村民' + (isTouch() ? '點一下' : '右鍵') + '就能說話';
 if (dunNews) bootMsg += (bootMsg ? '\n' : '') + '🏰 新功能:地城!每個地區的地底下各有一座,找地上兩盞石燈籠中間往下的樓梯,最深處有寶箱(小地圖上的 🏰)';
+if (altNews) bootMsg += (bootMsg ? '\n' : '') + '⛩ 新功能:Boss 祭壇!每個地區多了一座石台,帶召喚石到祭壇旁邊才叫得出 Boss(小地圖上的紅色菱形)';
 progLoad();                                   // achievements: what your save already shows counts at once (quietly)
 { const k = progCheck(true); if (progNews && hadSave) bootMsg += (bootMsg ? '\n' : '') + '🏆 新功能:成就和進度頁!按 ' + (isTouch() ? '🎒 再點 🏆' : 'L') + ' 看' + (k ? ',依你現在的進度已經解鎖 ' + k + ' 個' : ''); }
+let wingNews = false;                         // this browser's first time with wings and job tools: a save that has a job gets its first tool
+try { wingNews = hadSave && !localStorage.voxelWT; localStorage.voxelWT = '1'; } catch (e) {}
+if (wingNews) {
+  if (rpg.job) toolGift(rpg.job);
+  bootMsg += (bootMsg ? '\n' : '') + '🕊 新功能:翅膀!找村長拿雛翼,戴在背上就能飛' + (rpg.job ? ';背包裡多了' + JOBS[rpg.job].n + '的職業道具,戴上後技能更強' : '');
+}
 relight();
 liqLive = true;
 applySettings();
